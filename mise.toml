@@ -1,0 +1,66 @@
+min_version = "2026.7.0"
+
+[tools]
+typst = "0.15.1"
+typstyle = "0.15.4"
+python = "3.14"
+node = "24.18.0"
+uv = "latest"
+"pipx:fonttools" = "4.69.1"
+
+[settings]
+pipx.uvx = true
+
+[env]
+DECK_DIR = "{{config_root}}/pitch-deck"
+
+[tasks."deck:fonts"]
+description = "Download Saira and Space Mono, then cut static Saira Expanded and Saira cuts for Typst"
+dir = "{{config_root}}/pitch-deck"
+run = "bash scripts/fonts.sh"
+outputs = ["fonts/SairaExpanded-ExtraBold.ttf", "fonts/SpaceMono-Regular.ttf"]
+
+[tasks."deck:art"]
+description = "Redraw the isometric SVG art into pitch-deck/assets (needs Google Chrome)"
+dir = "{{config_root}}/pitch-deck"
+run = "node art/plates.mjs"
+sources = ["art/*.mjs", "art/kit/*.mjs"]
+outputs = ["assets/hiding-spots.svg", "assets/unplug-steps.svg", "assets/phone-layers.svg", "../docs/hiding-spots.svg", "../docs/how-it-works.svg"]
+
+[tasks."deck:team"]
+description = "Recolour the team sketches from VoxShield into pitch-deck/assets/team"
+dir = "{{config_root}}/pitch-deck"
+run = "uv run --quiet --no-project --with pillow python art/team.py ../../VoxShield/apps/pitch-deck/assets/team assets/team"
+
+[tasks."deck:build"]
+description = "Compile the Eyeshine pitch deck to PDF"
+dir = "{{config_root}}/pitch-deck"
+depends = ["deck:fonts"]
+run = "typst compile --font-path fonts --ignore-system-fonts main.typ build/eyeshine-pitch.pdf"
+sources = ["*.typ", "assets/**/*", "fonts/*.ttf"]
+outputs = ["build/eyeshine-pitch.pdf"]
+
+[tasks."deck:png"]
+description = "Render every slide to PNG for review"
+dir = "{{config_root}}/pitch-deck"
+depends = ["deck:fonts"]
+run = "mkdir -p build/png && typst compile --font-path fonts --ignore-system-fonts --ppi 110 main.typ 'build/png/slide-{0p}.png'"
+
+[tasks."deck:watch"]
+description = "Recompile the deck on every save"
+dir = "{{config_root}}/pitch-deck"
+depends = ["deck:fonts"]
+run = "typst watch --font-path fonts --ignore-system-fonts main.typ build/eyeshine-pitch.pdf"
+
+[tasks."deck:fmt"]
+description = "Format the deck sources"
+dir = "{{config_root}}/pitch-deck"
+run = "typstyle -i *.typ"
+
+[tasks.build]
+description = "Build everything in the repo"
+depends = ["deck:build"]
+
+[tasks.fmt]
+description = "Format everything in the repo"
+depends = ["deck:fmt"]
