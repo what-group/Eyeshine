@@ -1,0 +1,153 @@
+package app.eyeshine.vision
+
+import android.content.Context
+import android.hardware.camera2.CameraCharacteristics
+import android.hardware.camera2.CameraMetadata
+import android.hardware.camera2.CaptureRequest
+import android.util.Size
+import androidx.camera.camera2.interop.Camera2CameraControl
+import androidx.camera.camera2.interop.Camera2CameraInfo
+import androidx.camera.camera2.interop.CaptureRequestOptions
+import androidx.camera.core.Camera
+import androidx.camera.core.CameraSelector
+import androidx.camera.core.ImageAnalysis
+import androidx.camera.core.Preview
+import androidx.camera.core.resolutionselector.AspectRatioStrategy
+import androidx.camera.core.resolutionselector.ResolutionSelector
+import androidx.camera.core.resolutionselector.ResolutionStrategy
+import androidx.camera.lifecycle.ProcessCameraProvider
+import androidx.camera.view.PreviewView
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.LifecycleOwner
+import kotlinx.coroutines.suspendCancellableCoroutine
+import java.util.concurrent.Executor
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
+import kotlin.math.min
+import kotlin.math.tan
+
+/** CameraX binding for the IR and lens checks: preview + a 640x480 analysis stream. */
+class CameraRig(private val context: Context) {
+    private var provider: ProcessCameraProvider? = null
+
+    var camera: Camera? = null
+        private set
+    var front: Boolean = false
+        private set
+
+    private suspend fun awaitProvider(): ProcessCameraProvider = provider ?: suspendCancellableCoroutine { cont ->
+        val future = ProcessCameraProvider.getInstance(context)
+        future.addListener({
+            try {
+                cont.resume(future.get().also { provider = it })
+            } catch (e: Exception) {
+                cont.resumeWithException(e)
+            }
+        }, ContextCompat.getMainExecutor(context))
+    }
+
+    suspend fun bind(
+        owner: LifecycleOwner,
+        previewView: PreviewView,
+        useFront: Boolean,
+        executor: Executor,
+        analyzer: ImageAnalysis.Analyzer,
+    ): Camera? {
+        val p = awaitProvider()
+        val selector = if (useFront) CameraSelector.DEFAULT_FRONT_CAMERA else CameraSelector.DEFAULT_BACK_CAMERA
+        if (!p.hasCamera(selector)) return null
+        val aspect = AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY
+        val preview = Preview.Builder()
+            .setResolutionSelector(ResolutionSelector.Builder().setAspectRatioStrategy(aspect).build())
+            .build()
+        preview.setSurfaceProvider(previewView.surfaceProvider)
+        val analysis = ImageAnalysis.Builder()
+            .setResolutionSelector(
+                ResolutionSelector.Builder()
+                    .setAspectRatioStrategy(aspect)
+                    .setResolutionStrategy(
+                        ResolutionStrategy(Size(640, 480), ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER),
+                    )
+                    .build(),
+            )
+            .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+            .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_YUV_420_888)
+            .build()
+        analysis.setAnalyzer(executor, analyzer)
+        p.unbindAll()
+        front = useFront
+        camera = p.bindToLifecycle(owner, selector, preview, analysis)
+        return camera
+    }
+
+    fun unbind() {
+        provider?.unbindAll()
+        camera = null
+    }
+
+    val hasTorch: Boolean get() = camera?.cameraInfo?.hasFlashUnit() == true
+
+    fun setTorch(on: Boolean) {
+        val cam = camera ?: return
+        if (cam.cameraInfo.hasFlashUnit()) cam.cameraControl.enableTorch(on)
+    }
+
+    val zoomRatio: Float get() = camera?.cameraInfo?.zoomState?.value?.zoomRatio ?: 1f
+    val maxZoom: Float get() = camera?.cameraInfo?.zoomState?.value?.maxZoomRatio ?: 1f
+
+    fun setZoom(ratio: Float) {
+        camera?.cameraControl?.setZoomRatio(ratio.coerceIn(1f, maxZoom))
+    }
+
+    /**
+     * Long exposure for the IR check (Camera2 manual sensor control), and/or auto-exposure
+     * lock so the lens check's torch blinking doesn't make exposure swing.
+     */
+    fun setCaptureOptions(longExposure: Boolean, aeLock: Boolean) {
+        val cam = camera ?: return
+        val control = Camera2CameraControl.from(cam.cameraControl)
+        if (!longExposure && !aeLock) {
+            control.clearCaptureRequestOptions()
+            return
+        }
+        val b = CaptureRequestOptions.Builder()
+        if (longExposure) {
+            val info = Camera2CameraInfo.from(cam.cameraInfo)
+            val expRange = info.getCameraCharacteristic(CameraCharacteristics.SENSOR_INFO_EXPOSURE_TIME_RANGE)
+            val isoRange = info.getCameraCharacteristic(CameraCharacteristics.SENSOR_INFO_SENSITIVITY_RANGE)
+            if (expRange != null && isoRange != null) {
+                val exposure = min(expRange.upper, 100_000_000L) // up to 1/10 s
+                val iso = min(isoRange.upper, 3200)
+                b.setCaptureRequestOption(CaptureRequest.CONTROL_AE_MODE, CameraMetadata.CONTROL_AE_MODE_OFF)
+                b.setCaptureRequestOption(CaptureRequest.SENSOR_EXPOSURE_TIME, exposure)
+                b.setCaptureRequestOption(CaptureRequest.SENSOR_SENSITIVITY, iso)
+                b.setCaptureRequestOption(CaptureRequest.SENSOR_FRAME_DURATION, exposure)
+            }
+        }
+        if (aeLock) b.setCaptureRequestOption(CaptureRequest.CONTROL_AE_LOCK, true)
+        control.setCaptureRequestOptions(b.build())
+    }
+
+    /** Focal length in pixels of the analysis buffer (long side = sensor x), at zoom 1. */
+    fun focalPx(bufferWidth: Int, bufferHeight: Int): Float {
+        val fallback = (bufferWidth / 2f) / tan(Math.toRadians(34.0)).toFloat()
+        val cam = camera ?: return fallback
+        return try {
+            val info = Camera2CameraInfo.from(cam.cameraInfo)
+            val focal = info.getCameraCharacteristic(CameraCharacteristics.LENS_INFO_AVAILABLE_FOCAL_LENGTHS)?.firstOrNull()
+            val physical = info.getCameraCharacteristic(CameraCharacteristics.SENSOR_INFO_PHYSICAL_SIZE)
+            val pixels = info.getCameraCharacteristic(CameraCharacteristics.SENSOR_INFO_PIXEL_ARRAY_SIZE)
+            val active = info.getCameraCharacteristic(CameraCharacteristics.SENSOR_INFO_ACTIVE_ARRAY_SIZE)
+            if (focal == null || physical == null || pixels == null || active == null || pixels.width == 0) return fallback
+            val pitchMm = physical.width / pixels.width
+            val focalSensorPx = focal / pitchMm
+            val aw = active.width().toFloat()
+            val ah = active.height().toFloat()
+            val bufAspect = bufferWidth.toFloat() / bufferHeight
+            val cropW = if (aw / ah > bufAspect) ah * bufAspect else aw
+            (focalSensorPx * bufferWidth / cropW).takeIf { it.isFinite() && it > 50f } ?: fallback
+        } catch (_: Exception) {
+            fallback
+        }
+    }
+}

@@ -1,0 +1,117 @@
+package app.eyeshine.explain
+
+import android.content.Context
+import app.eyeshine.R
+import app.eyeshine.model.CheckState
+import app.eyeshine.model.CheckStatus
+import app.eyeshine.model.Finding
+import app.eyeshine.model.FindingKind
+import app.eyeshine.model.FindingLevel
+import app.eyeshine.model.ParamKeys
+import app.eyeshine.model.Reason
+import app.eyeshine.model.SkipReason
+import app.eyeshine.vision.Directions
+import kotlin.math.abs
+import kotlin.math.roundToInt
+
+/** Renders findings and check statuses as text in the user's language. */
+object FindingText {
+
+    fun title(c: Context, f: Finding): String = when (f.kind) {
+        FindingKind.WIFI_HOTSPOT -> when {
+            Reason.CAMERA_NAME in f.reasons -> c.getString(R.string.f_title_wifi_camera, f.subject)
+            Reason.CAMERA_VENDOR in f.reasons -> c.getString(R.string.f_title_wifi_vendor, f.subject)
+            else -> c.getString(R.string.f_title_wifi_setup, f.subject)
+        }
+        FindingKind.BLE_DEVICE -> c.getString(R.string.f_title_ble, f.subject)
+        FindingKind.LAN_DEVICE -> c.getString(R.string.f_title_lan, f.subject)
+        FindingKind.IR_POINT -> c.getString(R.string.f_title_ir)
+        FindingKind.LENS_GLINT -> c.getString(R.string.f_title_lens)
+        FindingKind.UNPLUG_VANISHED -> c.getString(R.string.f_title_unplug, f.subject)
+        FindingKind.UNPLUG_NOTHING -> c.getString(R.string.f_title_unplug_nothing, f.subject)
+    }
+
+    fun reasons(c: Context, f: Finding): List<String> {
+        val p = f.params
+        val lines = f.reasons.map { r ->
+            when (r) {
+                Reason.CAMERA_NAME -> c.getString(R.string.r_camera_name, p[ParamKeys.FAMILY] ?: "")
+                Reason.SETUP_MODE_NAME -> c.getString(R.string.r_setup_mode)
+                Reason.CAMERA_VENDOR -> c.getString(R.string.r_camera_vendor, p[ParamKeys.VENDOR] ?: "")
+                Reason.MAKER_VENDOR -> c.getString(R.string.r_maker_vendor, p[ParamKeys.VENDOR] ?: "")
+                Reason.CAMERA_BT_COMPANY -> c.getString(R.string.r_camera_bt_company, p[ParamKeys.VENDOR] ?: "")
+                Reason.STRONG_SIGNAL -> c.getString(R.string.r_strong, p[ParamKeys.RSSI] ?: "")
+                Reason.WEAK_SIGNAL -> c.getString(R.string.r_weak, p[ParamKeys.RSSI] ?: "")
+                Reason.ONVIF_REPLY -> c.getString(R.string.r_onvif)
+                Reason.VIDEO_SERVICE -> c.getString(R.string.r_video_service, p[ParamKeys.SERVICE] ?: "")
+                Reason.HOMEKIT_CAMERA -> c.getString(R.string.r_homekit)
+                Reason.CAMERA_SSDP -> c.getString(R.string.r_ssdp)
+                Reason.IR_STEADY_POINT -> c.getString(R.string.r_ir, p[ParamKeys.SECONDS] ?: "")
+                Reason.LENS_TORCH_ONLY -> c.getString(R.string.r_lens)
+                Reason.VANISHED_AFTER_UNPLUG -> c.getString(R.string.r_vanished, p[ParamKeys.DEVICES] ?: "")
+                Reason.NOTHING_VANISHED -> c.getString(R.string.r_nothing_vanished)
+            }
+        }
+        val extra = listOfNotNull(
+            direction(c, f),
+            p[ParamKeys.IP],
+            p[ParamKeys.MODEL],
+            p[ParamKeys.ADDRESS]?.takeIf { f.kind == FindingKind.WIFI_HOTSPOT || f.kind == FindingKind.BLE_DEVICE },
+        )
+        return lines + extra
+    }
+
+    fun direction(c: Context, f: Finding): String? {
+        val az = f.azimuth ?: return null
+        val el = f.elevation ?: 0f
+        val tilt = when {
+            el >= 8f -> c.getString(R.string.f_direction_up, el.roundToInt())
+            el <= -8f -> c.getString(R.string.f_direction_down, abs(el.roundToInt()))
+            else -> c.getString(R.string.f_direction_level)
+        }
+        return c.getString(R.string.f_direction, Directions.compassPoint(az), tilt)
+    }
+
+    /** The fixed sentence for a finding: used on every phone, and as the model's fallback. */
+    fun fixedExplanation(c: Context, f: Finding): String = c.getString(
+        when (f.kind) {
+            FindingKind.WIFI_HOTSPOT -> if (f.level == FindingLevel.LOOK_CLOSER) R.string.ex_wifi_flag else R.string.ex_wifi_note
+            FindingKind.BLE_DEVICE -> if (f.level == FindingLevel.LOOK_CLOSER) R.string.ex_ble_flag else R.string.ex_ble_note
+            FindingKind.LAN_DEVICE -> R.string.ex_lan
+            FindingKind.IR_POINT -> R.string.ex_ir
+            FindingKind.LENS_GLINT -> R.string.ex_lens
+            FindingKind.UNPLUG_VANISHED -> R.string.ex_unplug_flag
+            FindingKind.UNPLUG_NOTHING -> R.string.ex_unplug_nothing
+        },
+    )
+
+    fun status(c: Context, s: CheckStatus): String {
+        val state = c.getString(
+            when (s.state) {
+                CheckState.DONE -> R.string.status_done
+                CheckState.PARTIAL -> R.string.status_partial
+                CheckState.SKIPPED -> R.string.status_skipped
+                CheckState.NOT_RUN -> R.string.status_not_run
+                CheckState.NOT_STARTED -> R.string.status_not_started
+            },
+        )
+        val reason = s.reason?.let { reason(c, it) } ?: return state
+        return "$state: $reason"
+    }
+
+    fun reason(c: Context, r: SkipReason): String = c.getString(
+        when (r) {
+            SkipReason.PERMISSION_REFUSED -> R.string.reason_permission
+            SkipReason.APPROXIMATE_LOCATION -> R.string.reason_approximate
+            SkipReason.LOCATION_OFF -> R.string.reason_location_off
+            SkipReason.BLUETOOTH_OFF -> R.string.reason_bluetooth_off
+            SkipReason.WIFI_OFF -> R.string.reason_wifi_off
+            SkipReason.NO_HARDWARE -> R.string.reason_no_hardware
+            SkipReason.NOT_ON_WIFI -> R.string.reason_not_on_wifi
+            SkipReason.ROOM_NOT_DARK -> R.string.reason_not_dark
+            SkipReason.SCAN_LIMIT -> R.string.reason_scan_limit
+            SkipReason.USER_SKIPPED -> R.string.reason_user_skipped
+            SkipReason.ERROR -> R.string.reason_error
+        },
+    )
+}

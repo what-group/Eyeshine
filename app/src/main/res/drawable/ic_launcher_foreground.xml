@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Eyeshine mark: an eye with a yellow iris, as on the pitch deck. 108dp adaptive canvas. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFF0B41C"
+        android:strokeWidth="4"
+        android:strokeLineJoin="round"
+        android:pathData="M28,54 C36,42 44,37 54,37 C64,37 72,42 80,54 C72,66 64,71 54,71 C44,71 36,66 28,54 Z" />
+    <path
+        android:fillColor="#FFF0B41C"
+        android:pathData="M54,44 a10,10 0 1,0 0.01,0 Z" />
+    <path
+        android:fillColor="#FF141414"
+        android:pathData="M54,50 a4,4 0 1,0 0.01,0 Z" />
+</vector>
