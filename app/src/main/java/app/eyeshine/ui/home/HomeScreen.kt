@@ -53,6 +53,7 @@ fun HomeScreen(container: AppContainer, nav: Nav) {
     val scope = rememberCoroutineScope()
     var voice by remember { mutableStateOf(container.prefs.voiceOn) }
     var vibration by remember { mutableStateOf(container.prefs.vibrationOn) }
+    var sound by remember { mutableStateOf(container.prefs.soundOn) }
     val df = remember { DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT) }
 
     Page {
@@ -121,6 +122,11 @@ fun HomeScreen(container: AppContainer, nav: Nav) {
             vibration = it
             container.prefs.vibrationOn = it
             container.haptics.enabled = it
+        }
+        ToggleRow(stringResource(R.string.home_sound), sound) {
+            sound = it
+            container.prefs.soundOn = it
+            container.beeper.enabled = it
         }
         Gap(24.dp)
     }

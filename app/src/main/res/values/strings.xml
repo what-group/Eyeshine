@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">Eyeshine</string>
     <string name="tagline">Use your phone to check a room for hidden cameras.</string>
-    <string name="tagline_sub">Wi-Fi and Bluetooth scan, infrared check, lens check and unplug test. Works offline on the phone.</string>
+    <string name="tagline_sub">Wi-Fi and Bluetooth scan, infrared check, lens check, unplug test and magnetic scan. Works offline on the phone.</string>
 
     <string name="action_continue">Continue</string>
     <string name="action_skip">Skip</string>
@@ -30,8 +30,9 @@
     <string name="limits_can_find_2">Cameras on the room’s Wi-Fi, once you’ve joined it</string>
     <string name="limits_can_find_3">Cameras with visible infrared night-vision LEDs</string>
     <string name="limits_can_find_4">Lenses in line of sight that throw back torchlight</string>
+    <string name="limits_can_find_5">Hidden electronics that use power or hold a battery or magnet, with the magnetic checks (phones with a compass)</string>
     <string name="limits_cant_find">Can’t find</string>
-    <string name="limits_cant_find_1">Wired cameras without infrared LEDs</string>
+    <string name="limits_cant_find_1">Wired cameras without infrared LEDs, if you can’t see the lens and the magnetic checks miss them</string>
     <string name="limits_cant_find_2">Cameras on a network you haven’t joined</string>
     <string name="limits_cant_find_3">940 nm “no-glow” infrared, which phone cameras barely pick up</string>
 
@@ -69,7 +70,7 @@
 
     <!-- Capabilities -->
     <string name="caps_title">What this phone can do</string>
-    <string name="caps_intro">Eyeshine needs Android 10 or newer. It checked what this phone has and switched on the extras it can.</string>
+    <string name="caps_intro">Eyeshine needs Android 10 or newer. Each time it starts, it checks what this phone has and turns each feature on or off by itself.</string>
     <string name="caps_every">Every phone, Android 10+</string>
     <string name="caps_extras">If the phone has it</string>
     <string name="caps_wifi_bt">Wi-Fi + Bluetooth</string>
@@ -82,12 +83,22 @@
     <string name="caps_accel_desc">Notices when the phone is held still for a scan</string>
     <string name="caps_llm">GPU or NPU + 6 GB RAM</string>
     <string name="caps_llm_desc">A language model explains each result offline. Other phones get fixed sentences</string>
-    <string name="caps_manual">Manual camera control</string>
-    <string name="caps_manual_desc">Longer exposures for the IR check on Camera2 FULL or LEVEL_3 phones</string>
+    <string name="caps_manual">Pro camera controls</string>
+    <string name="caps_manual_desc">Longer exposures and noise reduction off, so the IR check sees faint points</string>
+    <string name="caps_pro_exposure">Long exposure</string>
+    <string name="caps_pro_noise">Noise reduction off</string>
     <string name="caps_gyro">Gyroscope</string>
     <string name="caps_gyro_desc">A map of which directions you checked</string>
-    <string name="caps_tele">Telephoto or strong vibration</string>
-    <string name="caps_tele_desc">Zoom on a suspect spot, and a buzz when you point at it</string>
+    <string name="caps_compass">Compass (magnetometer)</string>
+    <string name="caps_compass_desc">Magnetic scan, and a magnetic reading in the unplug test for wired cameras</string>
+    <string name="caps_tele">Telephoto lens</string>
+    <string name="caps_tele_on">%1$s optical zoom for close looks</string>
+    <string name="caps_tele_off">No telephoto: close looks use digital zoom</string>
+    <string name="caps_vibration">Strong vibration</string>
+    <string name="caps_vibration_desc">A buzz that grows as you point at a marked spot</string>
+    <string name="caps_photo">Evidence photos</string>
+    <string name="caps_photo_desc">A %1$s MP photo of every marked spot</string>
+    <string name="caps_photo_unknown">A photo of every marked spot</string>
     <string name="caps_on">On</string>
     <string name="caps_off">Off</string>
     <string name="caps_needs_model">Needs model file</string>
@@ -106,6 +117,7 @@
     <string name="home_limits">What it can and can’t find</string>
     <string name="home_voice">Voice</string>
     <string name="home_vibration">Vibration</string>
+    <string name="home_sound">Sound</string>
     <string name="home_delete">Delete</string>
     <plurals name="home_flag_count">
         <item quantity="one">%d to look closer at</item>
@@ -288,6 +300,29 @@
     <string name="lens_intro">The torch blinks as you pan the phone slowly. Anything that reflects like a lens gets marked. Keep 1–3 m from what you’re checking.</string>
     <string name="lens_no_torch">This phone has no torch, so the lens check can’t run.</string>
     <string name="lens_done">Next: unplug test</string>
+    <string name="lens_next_close">Next: close look</string>
+    <string name="lens_skip_close">Skip close look</string>
+    <string name="close_title">Close look</string>
+    <string name="close_progress">%1$d of %2$d checked</string>
+    <string name="close_angle_1">Angle 1 of 3: stand 1–2 m away, face it straight on and hold the phone on it.</string>
+    <string name="close_angle_2">Angle 2 of 3: take a step to the left, aim at it again and hold.</string>
+    <string name="close_angle_3">Angle 3 of 3: take a step to the right of where you started, aim at it again and hold.</string>
+    <string name="close_move">Step to the side so the phone sees it from a new angle, then hold.</string>
+    <string name="close_spot_done">Checked from 3 angles. Pick another spot below.</string>
+    <string name="close_all_done">Every spot has been looked at up close. Go on to the unplug test, or pick a spot to look at again.</string>
+    <string name="close_skip_spot">Skip spot</string>
+    <string name="close_watch_tip">A lens only throws the torch back if you’re in its view, so look from where a camera would watch: the bed, the shower, the mirror.</string>
+    <string name="cam_zoom_optical">%1$s optical</string>
+    <string name="cam_zoom_digital">%1$s digital</string>
+    <string name="cam_zoom_plain">%1$s zoom</string>
+    <string name="tube_link">Tube trick: check by eye</string>
+    <string name="tube_title">Tube trick</string>
+    <string name="tube_1">Roll a sheet of paper into a tube, or use an empty toilet-roll tube.</string>
+    <string name="tube_2">Hold a torch right next to your eye, pointing the way you look.</string>
+    <string name="tube_3">Look through the tube at each spot and move your head slowly.</string>
+    <string name="tube_4">A camera lens shows up as a tiny bright dot that stays in place as you move. The tube blocks the light around it, so the dot stands out.</string>
+    <string name="tube_torch_on">Turn torch on</string>
+    <string name="tube_torch_off">Turn torch off</string>
     <string name="cam_marked">%d marked</string>
     <string name="cam_hold_still">Hold still</string>
     <string name="cam_steady">Steady</string>
@@ -329,6 +364,44 @@
     <string name="unplug_next">Next: summary</string>
     <string name="unplug_skip">Skip the unplug test</string>
     <string name="unplug_flag">Flag</string>
+    <string name="unplug_tab">Unplug test</string>
+
+    <!-- Magnetic checks -->
+    <string name="mag_tab">Magnetic scan</string>
+    <string name="mag_title">Magnetic scan</string>
+    <string name="mag_intro">For things that shouldn’t have electronics inside: picture frames, tissue boxes, hooks, decorations. A battery, magnet, motor or metal inside makes the reading jump.</string>
+    <string name="mag_no_sensor">This phone has no compass (magnetometer), so the magnetic checks can’t run.</string>
+    <string name="mag_choose">What will you scan?</string>
+    <string name="mag_baseline_hint">First the phone takes a 2-second reading in the air, away from metal.</string>
+    <string name="mag_start">Start the magnetic scan</string>
+    <string name="mag_baseline">Hold the phone in the air, away from metal…</string>
+    <string name="mag_move">Move the phone slowly over every side of it, almost touching. Faster beeps mean a bigger change.</string>
+    <string name="mag_field">Now %1$s µT · in the air %2$s µT · biggest change %3$s µT</string>
+    <string name="mag_field_now">Field: %1$s µT</string>
+    <string name="mag_level_little">Little change</string>
+    <string name="mag_level_some">Some change</string>
+    <string name="mag_level_strong">Strong reading</string>
+    <string name="mag_calibrate">The compass needs calibrating: wave the phone in a figure 8 a few times.</string>
+    <string name="mag_sound_on">Sound on</string>
+    <string name="mag_sound_off">Sound off</string>
+    <string name="mag_done_object">Done with %1$s</string>
+    <string name="mag_scanned">Scanned</string>
+    <string name="mag_peak">up to %1$s µT</string>
+    <string name="umag_title">Magnetic check (wired cameras)</string>
+    <string name="umag_intro">Wired cameras don’t show up in radio scans, but they use power, and that current makes a small magnetic field the phone can sense.</string>
+    <string name="umag_idle">Nothing is connected to it or switched on</string>
+    <string name="umag_steps">Hold the phone against it, or rest the phone on it, and keep it still. When the phone beeps twice, switch it off at the wall.</string>
+    <string name="umag_start">Start magnetic check</string>
+    <string name="umag_skip">Skip it: I’ve unplugged it</string>
+    <string name="umag_settle">Keep the phone still…</string>
+    <string name="umag_measuring">Measuring… keep still</string>
+    <string name="umag_switch">Switch it off at the wall now. Keep the phone where it is.</string>
+    <string name="umag_switched">It’s off</string>
+    <string name="umag_measuring_again">Measuring again… keep still</string>
+    <string name="umag_speak_switch">Switch it off now.</string>
+    <string name="umag_changed">The magnetic field next to it changed by %1$s µT when it was switched off.</string>
+    <string name="umag_same">The magnetic field next to it didn’t change (%1$s µT).</string>
+    <string name="umag_moved">The phone moved during the magnetic check, so the two readings can’t be compared.</string>
 
     <!-- Summary -->
     <string name="summary_title">Summary</string>
@@ -354,6 +427,7 @@
     <string name="summary_dismiss">I know this one</string>
     <string name="summary_dismissed">Marked as known</string>
     <string name="summary_undo">Undo</string>
+    <string name="summary_photo">Open photo</string>
     <string name="summary_location">%1$.5f, %2$.5f (±%3$d m)</string>
     <string name="summary_no_location">No location stamp</string>
     <string name="summary_room_place">%1$s · %2$s</string>
@@ -363,6 +437,9 @@
     <string name="check_ir">Infrared check</string>
     <string name="check_lens">Lens check</string>
     <string name="check_unplug">Unplug test</string>
+    <string name="check_magnetic">Magnetic scan</string>
+    <string name="check_magnetic_detail">%1$d objects, %2$d strong</string>
+    <string name="check_close_look">%1$d of %2$d spots up close</string>
     <string name="check_seen">%1$d seen, %2$d flagged</string>
     <string name="check_marked_coverage">%1$d marked, %2$d%% of directions</string>
     <string name="check_marked">%1$d marked</string>
@@ -410,8 +487,11 @@
     <string name="f_title_lan">Camera on this Wi-Fi: %1$s</string>
     <string name="f_title_ir">Light point that stays in the dark</string>
     <string name="f_title_lens">Lens-like reflection</string>
+    <string name="f_title_lens_at">Lens-like reflection: %1$s</string>
     <string name="f_title_unplug">A device disappeared when you unplugged: %1$s</string>
     <string name="f_title_unplug_nothing">Nothing disappeared when you unplugged: %1$s</string>
+    <string name="f_title_unplug_magnetic">It used power until you switched it off: %1$s</string>
+    <string name="f_title_magnetic">Strong magnetic reading: %1$s</string>
     <string name="f_direction">Facing %1$s, %2$s</string>
     <string name="f_direction_up">%1$d° up</string>
     <string name="f_direction_down">%1$d° down</string>
@@ -433,6 +513,11 @@
     <string name="r_lens">It shone only while the torch was on, and stayed put as you moved.</string>
     <string name="r_vanished">Gone after the unplug: %1$s.</string>
     <string name="r_nothing_vanished">No Wi-Fi or Bluetooth device disappeared.</string>
+    <string name="r_close_look">Found during the close look at %1$s.</string>
+    <string name="r_magnetic_strong">The magnetic reading changed by up to %1$s µT next to it.</string>
+    <string name="r_magnetic_changed">The magnetic field next to it changed by %1$s µT when it was switched off, so something inside was using power.</string>
+    <string name="r_magnetic_same">The magnetic field next to it didn’t change when it was switched off (%1$s µT).</string>
+    <string name="r_magnetic_idle">You said nothing was connected to it or switched on.</string>
 
     <!-- Fixed explanations (used when no language model runs, or its answer breaks a rule) -->
     <string name="ex_wifi_flag">Cheap Wi-Fi cameras often broadcast their own hotspot with a name like this, and the strong signal means it’s probably close. Look closely at chargers, clocks, smoke detectors and decorations, and try the unplug test on anything plugged in.</string>
@@ -444,6 +529,8 @@
     <string name="ex_lens">Something here reflects the torch the way a camera lens does. Shiny screws, glass and plastic can do this too, so look at the spot closely with your torch.</string>
     <string name="ex_unplug_flag">A device disappeared when you unplugged this. Look closer at it. Don’t open or damage it: take a photo and ask for help.</string>
     <string name="ex_unplug_nothing">No Wi-Fi or Bluetooth device disappeared when you unplugged this. A camera that records to a memory card wouldn’t show up in this test, so still look at it closely.</string>
+    <string name="ex_unplug_magnetic">Something inside this was using power until you switched it off. That’s expected for a clock, lamp or TV, but a charger or adapter with nothing connected should use almost none. If nothing was connected, look closer at it: don’t open it, take a photo and ask for help.</string>
+    <string name="ex_magnetic">Something magnetic is inside or behind this: a battery, a magnet, a motor or metal. If it shouldn’t hold any of these, look at it closely for a small hole or lens, and check its back and base.</string>
 
     <!-- PDF record -->
     <string name="pdf_title">Eyeshine room check record</string>

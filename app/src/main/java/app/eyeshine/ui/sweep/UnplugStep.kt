@@ -18,6 +18,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -25,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -33,6 +35,8 @@ import app.eyeshine.R
 import app.eyeshine.explain.FindingText
 import app.eyeshine.model.ChangedDevice
 import app.eyeshine.model.DeviceChannel
+import app.eyeshine.model.FindingLevel
+import app.eyeshine.model.MagneticVerdict
 import app.eyeshine.model.RadioSnapshot
 import app.eyeshine.model.RoomCatalog
 import app.eyeshine.ui.components.ButtonRow
@@ -50,21 +54,63 @@ import app.eyeshine.ui.components.Tone
 import app.eyeshine.ui.theme.Es
 import app.eyeshine.ui.theme.EsType
 
-/** 05: switch off a suspect object, scan again and see which device has gone. */
-@OptIn(ExperimentalLayoutApi::class)
+/** Two tabs: plugged-in objects get the unplug test, other objects the magnetic scan. */
+@Composable
+private fun Tabs(selected: Int, labels: List<String>, onSelect: (Int) -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(50))
+            .background(Es.Panel2)
+            .padding(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        labels.forEachIndexed { i, label ->
+            val on = i == selected
+            Box(
+                Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(50))
+                    .background(if (on) Es.Yellow else Color.Transparent)
+                    .clickableSimple { onSelect(i) }
+                    .padding(vertical = 10.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(label.uppercase(), style = EsType.Label.copy(color = if (on) Es.OnYellow else Es.Text))
+            }
+        }
+    }
+}
+
+/**
+ * 05: switch off a suspect object, scan again and see which device has gone. A magnetic
+ * reading as it is switched off catches wired cameras too. The second tab scans objects
+ * that aren't plugged in with the compass.
+ */
 @Composable
 fun UnplugStep(vm: SweepViewModel, ui: SweepUi, container: AppContainer) {
+    var tab by rememberSaveable { mutableIntStateOf(0) }
+    Page {
+        StepHeader(5, stringResource(R.string.step_unplug))
+        Gap(10.dp)
+        Headline(stringResource(if (tab == 0) R.string.unplug_title else R.string.mag_title))
+        Gap(12.dp)
+        Tabs(tab, listOf(stringResource(R.string.unplug_tab), stringResource(R.string.mag_tab))) { tab = it }
+        Gap(14.dp)
+        if (tab == 0) UnplugTab(vm, ui, container) else MagneticScanTab(vm, ui, container)
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun UnplugTab(vm: SweepViewModel, ui: SweepUi, container: AppContainer) {
     val context = LocalContext.current
     val u = ui.unplug
     val now = rememberNow()
     val suspects = remember(ui.room) { ui.room?.let { RoomCatalog.plugSuspects(context, it) }.orEmpty() }
     var custom by rememberSaveable { mutableStateOf("") }
 
-    Page {
-        StepHeader(5, stringResource(R.string.step_unplug))
-        Gap(10.dp)
-        Headline(stringResource(R.string.unplug_title))
-        Gap(6.dp)
+    Column {
         Text(stringResource(R.string.unplug_intro), style = EsType.BodyDim)
         Gap(14.dp)
         Panel(Modifier.fillMaxWidth()) {
@@ -147,14 +193,22 @@ fun UnplugStep(vm: SweepViewModel, ui: SweepUi, container: AppContainer) {
                     Gap(6.dp)
                     Text(stringResource(R.string.unplug_now, u.objectName), style = EsType.Title)
                 }
-                Gap(16.dp)
-                PrimaryButton(stringResource(R.string.unplug_unplugged), vm::unplugUnplugged, Modifier.fillMaxWidth())
+                Gap(14.dp)
+                MagneticUnplugPanel(vm, container)
             }
 
             UnplugPhase.WAITING -> {
                 val waited = now - u.waitStartedAt
                 val remaining = UNPLUG_WAIT_MS - waited
                 val budgetLeft = u.scanNotBefore - now
+                u.magnetic?.let { m ->
+                    Panel(Modifier.fillMaxWidth(), padding = 12.dp) {
+                        Label(stringResource(R.string.umag_title))
+                        Gap(4.dp)
+                        Text(FindingText.magnetic(context, m), style = EsType.Body)
+                    }
+                    Gap(10.dp)
+                }
                 Panel(Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.unplug_waiting, ((remaining.coerceAtLeast(0) + 999) / 1000).toInt()), style = EsType.Title)
                     Gap(10.dp)
@@ -192,12 +246,21 @@ fun UnplugStep(vm: SweepViewModel, ui: SweepUi, container: AppContainer) {
                         highlight = true,
                         weaker = r.weaker,
                     )
+                    r.magnetic?.let { m ->
+                        Gap(10.dp)
+                        Panel(Modifier.fillMaxWidth(), padding = 12.dp, highlight = m.verdict == MagneticVerdict.CHANGED) {
+                            Label(stringResource(R.string.umag_title), color = if (m.verdict == MagneticVerdict.CHANGED) Es.Yellow else Es.TextDim)
+                            Gap(4.dp)
+                            Text(FindingText.magnetic(context, m), style = EsType.Body)
+                        }
+                    }
                     Gap(10.dp)
-                    Panel(Modifier.fillMaxWidth(), highlight = r.vanished.isNotEmpty()) {
+                    val finding = remember(r) { container.rules.unplugFinding(r) }
+                    Panel(Modifier.fillMaxWidth(), highlight = finding.level == FindingLevel.LOOK_CLOSER) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             EyeMark(size = 30.dp)
                             Text(
-                                stringResource(if (r.vanished.isNotEmpty()) R.string.ex_unplug_flag else R.string.ex_unplug_nothing),
+                                FindingText.fixedExplanation(context, finding),
                                 style = EsType.Body,
                                 modifier = Modifier.padding(start = 12.dp),
                             )

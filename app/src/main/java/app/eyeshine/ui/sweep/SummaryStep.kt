@@ -15,6 +15,7 @@ import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -32,6 +33,8 @@ import app.eyeshine.R
 import app.eyeshine.model.CheckStatus
 import app.eyeshine.model.FindingLevel
 import app.eyeshine.model.RoomCatalog
+import app.eyeshine.model.SweepChecks
+import app.eyeshine.sensors.SystemTorch
 import app.eyeshine.ui.Nav
 import app.eyeshine.ui.Route
 import app.eyeshine.ui.components.ButtonRow
@@ -40,6 +43,7 @@ import app.eyeshine.ui.components.Gap
 import app.eyeshine.ui.components.GhostButton
 import app.eyeshine.ui.components.Headline
 import app.eyeshine.ui.components.Label
+import app.eyeshine.ui.components.LinkText
 import app.eyeshine.ui.components.Page
 import app.eyeshine.ui.components.Panel
 import app.eyeshine.ui.components.PrimaryButton
@@ -67,6 +71,9 @@ fun SummaryStep(vm: SweepViewModel, ui: SweepUi, container: AppContainer, nav: N
     val dismissed = ui.findings.filter { it.finding.level == FindingLevel.LOOK_CLOSER && it.dismissed }
     val notes = ui.findings.filter { it.finding.level == FindingLevel.NOTE }
     val spots = remember(room) { RoomCatalog.spots(context, room) }
+    var showTube by remember { mutableStateOf(false) }
+    val torch = remember { SystemTorch(context) }
+    DisposableEffect(Unit) { onDispose { torch.release() } }
 
     Page(onBack = if (ui.readOnly) ({ nav.pop() }) else null) {
         StepHeader(6, stringResource(R.string.step_summary))
@@ -122,12 +129,17 @@ fun SummaryStep(vm: SweepViewModel, ui: SweepUi, container: AppContainer, nav: N
             CheckLine(stringResource(R.string.check_ble), ch.ble, seenDetail(context, ch.ble))
             CheckLine(stringResource(R.string.check_lan), ch.lan, listOfNotNull(ch.networkName, seenDetail(context, ch.lan)).joinToString(" · "))
             CheckLine(stringResource(R.string.check_ir), ch.ir, markDetail(context, ch.ir, ch.irCoverage, ch.coverageAvailable))
-            CheckLine(stringResource(R.string.check_lens), ch.lens, markDetail(context, ch.lens, ch.lensCoverage, ch.coverageAvailable))
+            CheckLine(
+                stringResource(R.string.check_lens),
+                ch.lens,
+                listOfNotNull(markDetail(context, ch.lens, ch.lensCoverage, ch.coverageAvailable), closeLookDetail(context, ch)).joinToString(" · ").ifBlank { null },
+            )
             CheckLine(
                 stringResource(R.string.check_unplug),
                 ch.unplug,
                 if (ui.unplugResults.isNotEmpty()) pluralStringResource(R.plurals.check_objects, ui.unplugResults.size, ui.unplugResults.size) else null,
             )
+            CheckLine(stringResource(R.string.check_magnetic), ch.magnetic, magneticDetail(context, ch))
             if (ch.coverageAvailable && (ch.irCoverage.isNotEmpty() || ch.lensCoverage.isNotEmpty())) {
                 Gap(10.dp)
                 Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
@@ -151,6 +163,7 @@ fun SummaryStep(vm: SweepViewModel, ui: SweepUi, container: AppContainer, nav: N
         Label(stringResource(R.string.summary_manual))
         Gap(4.dp)
         Text(stringResource(R.string.summary_manual_hint), style = EsType.Small)
+        if (!ui.readOnly) LinkText(stringResource(R.string.tube_link), { showTube = true })
         Gap(6.dp)
         Panel(Modifier.fillMaxWidth(), padding = 8.dp) {
             spots.forEachIndexed { i, spot ->
@@ -199,7 +212,25 @@ fun SummaryStep(vm: SweepViewModel, ui: SweepUi, container: AppContainer, nav: N
         GhostButton(stringResource(R.string.summary_done), { if (ui.readOnly) nav.pop() else nav.replaceAll(Route.Home) }, Modifier.fillMaxWidth())
         Gap(16.dp)
     }
+
+    if (showTube) {
+        TubeTrickDialog(torchAvailable = torch.available, onTorch = { torch.set(it) }, onClose = {
+            torch.release()
+            showTube = false
+        })
+    }
 }
+
+private fun closeLookDetail(c: Context, ch: SweepChecks): String? {
+    if (!ch.lens.ran || ch.closeLookSpots == 0) return null
+    val base = c.getString(R.string.check_close_look, ch.closeLookChecked, ch.closeLookSpots)
+    if (ch.closeLookChecked == 0 || ch.closeLookZoom <= 1.05f) return base
+    val zoom = zoomText(ch.closeLookZoom)
+    return base + " (" + c.getString(if (ch.closeLookOptical) R.string.cam_zoom_optical else R.string.cam_zoom_plain, zoom) + ")"
+}
+
+private fun magneticDetail(c: Context, ch: SweepChecks): String? =
+    if (ch.magnetic.ran) c.getString(R.string.check_magnetic_detail, ch.magnetic.count, ch.magnetic.flagged) else null
 
 @Composable
 private fun CheckLine(label: String, status: CheckStatus, detail: String?) {

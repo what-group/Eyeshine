@@ -24,8 +24,9 @@
     <string name="limits_can_find_2">कमरे के Wi-Fi पर लगे कैमरे, जब आप उस Wi-Fi से जुड़ जाएँ</string>
     <string name="limits_can_find_3">ऐसे कैमरे जिनकी नाइट-विज़न इन्फ़्रारेड LED दिखती हैं</string>
     <string name="limits_can_find_4">सामने दिखने वाले लेंस जो टॉर्च की रोशनी लौटाते हैं</string>
+    <string name="limits_can_find_5">बिजली लेने वाले, या बैटरी या चुंबक वाले छिपे इलेक्ट्रॉनिक्स, चुंबकीय जाँच से (जिन फ़ोन में कम्पास है)</string>
     <string name="limits_cant_find">नहीं ढूँढ सकता</string>
-    <string name="limits_cant_find_1">तार वाले कैमरे जिनमें इन्फ़्रारेड LED नहीं हैं</string>
+    <string name="limits_cant_find_1">तार वाले कैमरे जिनमें इन्फ़्रारेड LED नहीं हैं, अगर उनका लेंस न दिखे और चुंबकीय जाँच उन्हें न पकड़े</string>
     <string name="limits_cant_find_2">ऐसे नेटवर्क के कैमरे जिससे आप जुड़े नहीं हैं</string>
     <string name="limits_cant_find_3">940 nm “नो-ग्लो” इन्फ़्रारेड, जिसे फ़ोन कैमरे मुश्किल से पकड़ते हैं</string>
 
@@ -150,8 +151,11 @@
     <string name="f_title_lan">इस Wi-Fi पर कैमरा: %1$s</string>
     <string name="f_title_ir">अँधेरे में टिकी रहने वाली रोशनी</string>
     <string name="f_title_lens">लेंस जैसी चमक</string>
+    <string name="f_title_lens_at">लेंस जैसी चमक: %1$s</string>
     <string name="f_title_unplug">अनप्लग करने पर एक डिवाइस गायब हो गया: %1$s</string>
     <string name="f_title_unplug_nothing">अनप्लग करने पर कुछ गायब नहीं हुआ: %1$s</string>
+    <string name="f_title_unplug_magnetic">बंद करने तक यह बिजली ले रहा था: %1$s</string>
+    <string name="f_title_magnetic">तेज़ चुंबकीय रीडिंग: %1$s</string>
     <string name="f_direction">%1$s की ओर, %2$s</string>
     <string name="f_direction_up">%1$d° ऊपर</string>
     <string name="f_direction_down">%1$d° नीचे</string>
@@ -172,6 +176,11 @@
     <string name="r_lens">यह सिर्फ़ टॉर्च जलने पर चमका, और फ़ोन हिलाने पर भी अपनी जगह पर रहा।</string>
     <string name="r_vanished">अनप्लग के बाद गायब: %1$s।</string>
     <string name="r_nothing_vanished">कोई Wi-Fi या Bluetooth डिवाइस गायब नहीं हुआ।</string>
+    <string name="r_close_look">%1$s को पास से देखते समय मिला।</string>
+    <string name="r_magnetic_strong">इसके पास चुंबकीय रीडिंग %1$s µT तक बदली।</string>
+    <string name="r_magnetic_changed">बंद करने पर इसके पास का चुंबकीय क्षेत्र %1$s µT बदल गया, यानी इसके अंदर कुछ बिजली ले रहा था।</string>
+    <string name="r_magnetic_same">बंद करने पर इसके पास का चुंबकीय क्षेत्र नहीं बदला (%1$s µT)।</string>
+    <string name="r_magnetic_idle">आपने बताया कि इससे कुछ जुड़ा नहीं था और यह चालू नहीं था।</string>
 
     <string name="ex_wifi_flag">सस्ते Wi-Fi कैमरे अक्सर ऐसे ही नाम से अपना हॉटस्पॉट चलाते हैं, और तेज़ सिग्नल का मतलब है कि यह शायद पास में है। चार्जर, घड़ी, स्मोक डिटेक्टर और सजावट को ध्यान से देखें, और प्लग में लगी किसी भी चीज़ पर अनप्लग टेस्ट करें।</string>
     <string name="ex_wifi_note">यह हॉटस्पॉट कैमरे से जुड़ा लगता है, लेकिन सिग्नल कमज़ोर है या मेल पक्का नहीं है, इसलिए यह दूसरे कमरे में हो सकता है। अगर घूमते हुए सिग्नल तेज़ हो, तो वहाँ ध्यान से देखें।</string>
@@ -182,6 +191,23 @@
     <string name="ex_lens">यहाँ कोई चीज़ टॉर्च की रोशनी को वैसे ही लौटाती है जैसे कैमरे का लेंस। चमकदार पेंच, काँच और प्लास्टिक भी ऐसा कर सकते हैं, इसलिए टॉर्च से उस जगह को पास से देखें।</string>
     <string name="ex_unplug_flag">इसे अनप्लग करने पर एक डिवाइस गायब हो गया। इसे ध्यान से देखें। इसे खोलें या तोड़ें नहीं: फ़ोटो लें और मदद माँगें।</string>
     <string name="ex_unplug_nothing">इसे अनप्लग करने पर कोई Wi-Fi या Bluetooth डिवाइस गायब नहीं हुआ। मेमोरी कार्ड पर रिकॉर्ड करने वाला कैमरा इस टेस्ट में नहीं दिखेगा, इसलिए इसे फिर भी ध्यान से देखें।</string>
+    <string name="ex_unplug_magnetic">बंद करने तक इसके अंदर कुछ बिजली ले रहा था। घड़ी, लैंप या टीवी में यह आम है, लेकिन जिस चार्जर या एडैप्टर से कुछ जुड़ा न हो, वह लगभग कोई बिजली नहीं लेता। अगर इससे कुछ जुड़ा नहीं था, तो इसे ध्यान से देखें: इसे खोलें नहीं, फ़ोटो लें और मदद माँगें।</string>
+    <string name="ex_magnetic">इसके अंदर या पीछे कुछ चुंबकीय है: बैटरी, चुंबक, मोटर या धातु। अगर इसमें इनमें से कुछ नहीं होना चाहिए, तो किसी छोटे छेद या लेंस के लिए इसे ध्यान से देखें, और इसका पिछला हिस्सा और तला जाँचें।</string>
+
+    <!-- Magnetic checks and the tube trick -->
+    <string name="umag_changed">बंद करने पर इसके पास का चुंबकीय क्षेत्र %1$s µT बदल गया।</string>
+    <string name="umag_same">इसके पास का चुंबकीय क्षेत्र नहीं बदला (%1$s µT)।</string>
+    <string name="umag_moved">चुंबकीय जाँच के दौरान फ़ोन हिल गया, इसलिए दोनों रीडिंग की तुलना नहीं हो सकती।</string>
+    <string name="mag_level_little">थोड़ा बदलाव</string>
+    <string name="mag_level_some">कुछ बदलाव</string>
+    <string name="mag_level_strong">तेज़ रीडिंग</string>
+    <string name="mag_peak">%1$s µT तक</string>
+    <string name="tube_link">ट्यूब तरीका: आँख से जाँचें</string>
+    <string name="tube_title">ट्यूब तरीका</string>
+    <string name="tube_1">काग़ज़ को ट्यूब की तरह मोड़ें, या टॉयलेट-रोल की खाली ट्यूब लें।</string>
+    <string name="tube_2">टॉर्च को अपनी आँख के ठीक पास रखें, उसी ओर जिधर आप देख रहे हैं।</string>
+    <string name="tube_3">ट्यूब से हर जगह को देखें और सिर धीरे-धीरे हिलाएँ।</string>
+    <string name="tube_4">कैमरे का लेंस एक छोटे चमकीले बिंदु जैसा दिखता है जो आपके हिलने पर भी अपनी जगह रहता है। ट्यूब आसपास की रोशनी रोकती है, इसलिए बिंदु अलग से दिखता है।</string>
 
     <!-- Summary -->
     <string name="summary_title">सारांश</string>
@@ -204,6 +230,7 @@
     <string name="summary_dismiss">यह मेरा जाना-पहचाना है</string>
     <string name="summary_dismissed">जाना-पहचाना</string>
     <string name="summary_undo">वापस लें</string>
+    <string name="summary_photo">फ़ोटो खोलें</string>
     <string name="summary_explaining">इस फ़ोन पर नतीजे समझाए जा रहे हैं…</string>
     <string name="summary_by_model">इस फ़ोन पर भाषा मॉडल ने समझाया</string>
     <string name="check_wifi">Wi-Fi हॉटस्पॉट</string>
@@ -212,6 +239,9 @@
     <string name="check_ir">इन्फ़्रारेड जाँच</string>
     <string name="check_lens">लेंस जाँच</string>
     <string name="check_unplug">अनप्लग टेस्ट</string>
+    <string name="check_magnetic">चुंबकीय स्कैन</string>
+    <string name="check_magnetic_detail">%1$d चीज़ें, %2$d तेज़</string>
+    <string name="check_close_look">%2$d में से %1$d जगहें पास से जाँचीं</string>
     <string name="check_seen">%1$d दिखे, %2$d चिह्नित</string>
     <string name="check_marked_coverage">%1$d चिह्नित, %2$d%% दिशाएँ</string>
     <string name="check_marked">%1$d चिह्नित</string>

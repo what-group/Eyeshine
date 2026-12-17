@@ -7,9 +7,13 @@ import app.eyeshine.model.CheckStatus
 import app.eyeshine.model.Finding
 import app.eyeshine.model.FindingKind
 import app.eyeshine.model.FindingLevel
+import app.eyeshine.model.MagneticComparison
+import app.eyeshine.model.MagneticLevel
+import app.eyeshine.model.MagneticVerdict
 import app.eyeshine.model.ParamKeys
 import app.eyeshine.model.Reason
 import app.eyeshine.model.SkipReason
+import app.eyeshine.rules.RulesEngine
 import app.eyeshine.vision.Directions
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -26,9 +30,12 @@ object FindingText {
         FindingKind.BLE_DEVICE -> c.getString(R.string.f_title_ble, f.subject)
         FindingKind.LAN_DEVICE -> c.getString(R.string.f_title_lan, f.subject)
         FindingKind.IR_POINT -> c.getString(R.string.f_title_ir)
-        FindingKind.LENS_GLINT -> c.getString(R.string.f_title_lens)
+        FindingKind.LENS_GLINT -> f.params[ParamKeys.OBJECT]?.let { c.getString(R.string.f_title_lens_at, it) }
+            ?: c.getString(R.string.f_title_lens)
         FindingKind.UNPLUG_VANISHED -> c.getString(R.string.f_title_unplug, f.subject)
         FindingKind.UNPLUG_NOTHING -> c.getString(R.string.f_title_unplug_nothing, f.subject)
+        FindingKind.UNPLUG_MAGNETIC -> c.getString(R.string.f_title_unplug_magnetic, f.subject)
+        FindingKind.MAGNETIC_OBJECT -> c.getString(R.string.f_title_magnetic, f.subject)
     }
 
     fun reasons(c: Context, f: Finding): List<String> {
@@ -50,6 +57,11 @@ object FindingText {
                 Reason.LENS_TORCH_ONLY -> c.getString(R.string.r_lens)
                 Reason.VANISHED_AFTER_UNPLUG -> c.getString(R.string.r_vanished, p[ParamKeys.DEVICES] ?: "")
                 Reason.NOTHING_VANISHED -> c.getString(R.string.r_nothing_vanished)
+                Reason.CLOSE_LOOK -> c.getString(R.string.r_close_look, p[ParamKeys.OBJECT] ?: "")
+                Reason.MAGNETIC_STRONG -> c.getString(R.string.r_magnetic_strong, p[ParamKeys.MICROTESLA] ?: "")
+                Reason.MAGNETIC_CHANGED -> c.getString(R.string.r_magnetic_changed, p[ParamKeys.MICROTESLA] ?: "")
+                Reason.MAGNETIC_SAME -> c.getString(R.string.r_magnetic_same, p[ParamKeys.MICROTESLA] ?: "")
+                Reason.MAGNETIC_IDLE -> c.getString(R.string.r_magnetic_idle)
             }
         }
         val extra = listOfNotNull(
@@ -82,6 +94,23 @@ object FindingText {
             FindingKind.LENS_GLINT -> R.string.ex_lens
             FindingKind.UNPLUG_VANISHED -> R.string.ex_unplug_flag
             FindingKind.UNPLUG_NOTHING -> R.string.ex_unplug_nothing
+            FindingKind.UNPLUG_MAGNETIC -> R.string.ex_unplug_magnetic
+            FindingKind.MAGNETIC_OBJECT -> R.string.ex_magnetic
+        },
+    )
+
+    /** One line for the magnetic part of an unplug test, for the step and the PDF. */
+    fun magnetic(c: Context, m: MagneticComparison): String = when (m.verdict) {
+        MagneticVerdict.CHANGED -> c.getString(R.string.umag_changed, RulesEngine.ut(m.changeUt))
+        MagneticVerdict.SAME -> c.getString(R.string.umag_same, RulesEngine.ut(m.changeUt))
+        MagneticVerdict.MOVED -> c.getString(R.string.umag_moved)
+    }
+
+    fun magneticLevel(c: Context, level: MagneticLevel): String = c.getString(
+        when (level) {
+            MagneticLevel.LITTLE -> R.string.mag_level_little
+            MagneticLevel.SOME -> R.string.mag_level_some
+            MagneticLevel.STRONG -> R.string.mag_level_strong
         },
     )
 

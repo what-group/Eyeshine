@@ -8,6 +8,11 @@ import app.eyeshine.model.FindingKind
 import app.eyeshine.model.FindingLevel
 import app.eyeshine.model.LanDevice
 import app.eyeshine.model.LanSource
+import app.eyeshine.model.MagWindow
+import app.eyeshine.model.MagneticComparison
+import app.eyeshine.model.MagneticLevel
+import app.eyeshine.model.MagneticScan
+import app.eyeshine.model.MagneticVerdict
 import app.eyeshine.model.ParamKeys
 import app.eyeshine.model.RadioSnapshot
 import app.eyeshine.model.Reason
@@ -18,6 +23,10 @@ import app.eyeshine.model.WifiAp
 import app.eyeshine.radio.CameraSignatures
 import app.eyeshine.radio.OuiDatabase
 import java.util.Locale
+import kotlin.math.abs
+import kotlin.math.acos
+import kotlin.math.max
+import kotlin.math.sqrt
 
 /**
  * Fixed rules decide what to flag. The language model only explains these results; it
@@ -29,6 +38,9 @@ import java.util.Locale
  *  3. Small IR point that stays in the dark (vision engine).
  *  4. Glint only with the torch on, fixed as you move (vision engine).
  *  5. A device vanishes after the unplug test.
+ *  6. The magnetic field next to an idle object changes when it is switched off.
+ *
+ * The magnetic scan only adds notes: metal and magnets move the reading too.
  */
 class RulesEngine(private val oui: OuiDatabase, val t: Thresholds = Thresholds()) {
 
@@ -41,6 +53,19 @@ class RulesEngine(private val oui: OuiDatabase, val t: Thresholds = Thresholds()
         val unplugBleMinDbm: Int = -85,
         val unplugAnonymousBleMinDbm: Int = -70,
         val unplugWeakerDb: Int = 20,
+        /** Magnetic scan: change from the open-air reading, in µT. */
+        val magSomeUt: Float = 8f,
+        val magStrongUt: Float = 20f,
+        /** Magnetic unplug test: change between the two readings, in µT. */
+        val magChangeVectorUt: Float = 2f,
+        val magChangeStrengthUt: Float = 3f,
+        /** The readings only count if the phone stayed put. */
+        val magMaxTurnDeg: Float = 2f,
+        val magMaxTiltDeg: Float = 3f,
+        val magMaxTurnDps: Float = 25f,
+        val magMinSamples: Int = 20,
+        /** A shift this big in Android's own-magnetism estimate means it re-calibrated the compass. */
+        val magRecalibratedUt: Float = 0.5f,
     )
 
     fun wifiFindings(aps: List<WifiAp>): List<Finding> = aps.mapNotNull { ap ->
@@ -143,19 +168,86 @@ class RulesEngine(private val oui: OuiDatabase, val t: Thresholds = Thresholds()
         )
     }
 
+    fun visionKey(mark: VisionMark): String = "${mark.kind.name.lowercase(Locale.ROOT)}:${mark.id}:${mark.seenAt}"
+
     fun visionFinding(mark: VisionMark): Finding {
         val ir = mark.kind == VisionKind.IR
+        val reasons = mutableListOf(if (ir) Reason.IR_STEADY_POINT else Reason.LENS_TORCH_ONLY)
+        val params = mutableMapOf(ParamKeys.SECONDS to String.format(Locale.ROOT, "%.1f", mark.seconds))
+        mark.spot?.let {
+            reasons += Reason.CLOSE_LOOK
+            params[ParamKeys.OBJECT] = it
+        }
         return Finding(
-            key = "${mark.kind.name.lowercase(Locale.ROOT)}:${mark.id}:${mark.seenAt}",
+            key = visionKey(mark),
             kind = if (ir) FindingKind.IR_POINT else FindingKind.LENS_GLINT,
             level = FindingLevel.LOOK_CLOSER,
-            subject = if (ir) "IR" else "Lens",
-            reasons = listOf(if (ir) Reason.IR_STEADY_POINT else Reason.LENS_TORCH_ONLY),
-            params = mapOf(ParamKeys.SECONDS to String.format(Locale.ROOT, "%.1f", mark.seconds)),
+            subject = mark.spot ?: if (ir) "IR" else "Lens",
+            reasons = reasons,
+            params = params,
             azimuth = mark.azimuth,
             elevation = mark.elevation,
             imagePath = mark.imagePath,
         )
+    }
+
+    fun magneticLevel(peakUt: Float): MagneticLevel = when {
+        peakUt >= t.magStrongUt -> MagneticLevel.STRONG
+        peakUt >= t.magSomeUt -> MagneticLevel.SOME
+        else -> MagneticLevel.LITTLE
+    }
+
+    /** Only a strong reading becomes a note: a battery, magnet, motor or metal is close. */
+    fun magneticScanFinding(scan: MagneticScan): Finding? {
+        if (scan.level != MagneticLevel.STRONG) return null
+        return Finding(
+            key = "magnetic:${scan.at}",
+            kind = FindingKind.MAGNETIC_OBJECT,
+            level = FindingLevel.NOTE,
+            subject = scan.objectName,
+            reasons = listOf(Reason.MAGNETIC_STRONG),
+            params = mapOf(ParamKeys.OBJECT to scan.objectName, ParamKeys.MICROTESLA to ut(scan.peakUt)),
+        )
+    }
+
+    /**
+     * Compares the readings taken next to an object before and after it was switched off.
+     * With a gyroscope, whole field vectors are compared and any turn of the phone voids
+     * the result; without one, only field strength is compared, with a higher threshold.
+     *
+     * If Android re-calibrated the compass between the readings, the calibrated values
+     * jumped by themselves, so the raw (uncalibrated) ones are compared instead.
+     */
+    fun magneticUnplug(before: MagWindow, after: MagWindow, expectIdle: Boolean): MagneticComparison {
+        val turned = turnDegrees(before.rotation, after.rotation)
+        val tilted = tiltDegrees(before.gravity, after.gravity)
+        val moved = before.samples < t.magMinSamples || after.samples < t.magMinSamples ||
+            max(before.maxTurnDps, after.maxTurnDps) > t.magMaxTurnDps ||
+            (turned != null && turned > t.magMaxTurnDeg) ||
+            (tilted != null && tilted > t.magMaxTiltDeg)
+        val vector = turned != null
+        val rawBefore = before.raw
+        val rawAfter = after.raw
+        val ownBefore = before.bias
+        val ownAfter = after.bias
+        val recalibrated = ownBefore != null && ownAfter != null && distance(ownBefore, ownAfter) > t.magRecalibratedUt
+        val change = when {
+            recalibrated && rawBefore != null && rawAfter != null ->
+                if (vector) {
+                    distance(rawBefore, rawAfter)
+                } else {
+                    // Take the phone's own magnetism out with one fixed estimate for both.
+                    abs(distance(rawAfter, ownBefore) - distance(rawBefore, ownBefore))
+                }
+            vector -> distance(before.field, after.field)
+            else -> abs(after.strength - before.strength)
+        }
+        val verdict = when {
+            moved -> MagneticVerdict.MOVED
+            change >= (if (vector) t.magChangeVectorUt else t.magChangeStrengthUt) -> MagneticVerdict.CHANGED
+            else -> MagneticVerdict.SAME
+        }
+        return MagneticComparison(before.strength, after.strength, change, verdict, vector, expectIdle)
     }
 
     /**
@@ -223,26 +315,87 @@ class RulesEngine(private val oui: OuiDatabase, val t: Thresholds = Thresholds()
         )
     }
 
-    fun unplugFinding(r: UnplugResult): Finding = if (r.vanished.isNotEmpty()) {
-        Finding(
-            key = "unplug:${r.startedAt}",
-            kind = FindingKind.UNPLUG_VANISHED,
-            level = FindingLevel.LOOK_CLOSER,
-            subject = r.objectName,
-            reasons = listOf(Reason.VANISHED_AFTER_UNPLUG),
-            params = mapOf(
-                ParamKeys.OBJECT to r.objectName,
-                ParamKeys.DEVICES to r.vanished.joinToString(", ") { it.label },
-            ),
-        )
-    } else {
-        Finding(
-            key = "unplug:${r.startedAt}",
-            kind = FindingKind.UNPLUG_NOTHING,
-            level = FindingLevel.NOTE,
-            subject = r.objectName,
-            reasons = listOf(Reason.NOTHING_VANISHED),
-            params = mapOf(ParamKeys.OBJECT to r.objectName),
-        )
+    /**
+     * A vanished device is the strongest evidence. Without one, a magnetic change is a
+     * flag when the user said the object should be idle (a charger with nothing
+     * connected), and a note otherwise (clocks and lamps use power anyway).
+     */
+    fun unplugFinding(r: UnplugResult): Finding {
+        val m = r.magnetic
+        val magReasons = buildList {
+            if (m != null) {
+                when (m.verdict) {
+                    MagneticVerdict.CHANGED -> {
+                        add(Reason.MAGNETIC_CHANGED)
+                        if (m.expectIdle) add(Reason.MAGNETIC_IDLE)
+                    }
+                    MagneticVerdict.SAME -> add(Reason.MAGNETIC_SAME)
+                    MagneticVerdict.MOVED -> Unit
+                }
+            }
+        }
+        val params = buildMap {
+            put(ParamKeys.OBJECT, r.objectName)
+            if (m != null && m.verdict != MagneticVerdict.MOVED) put(ParamKeys.MICROTESLA, ut(m.changeUt))
+        }
+        val key = "unplug:${r.startedAt}"
+        return when {
+            r.vanished.isNotEmpty() -> Finding(
+                key = key,
+                kind = FindingKind.UNPLUG_VANISHED,
+                level = FindingLevel.LOOK_CLOSER,
+                subject = r.objectName,
+                reasons = listOf(Reason.VANISHED_AFTER_UNPLUG) + magReasons,
+                params = params + (ParamKeys.DEVICES to r.vanished.joinToString(", ") { it.label }),
+            )
+            m != null && m.verdict == MagneticVerdict.CHANGED -> Finding(
+                key = key,
+                kind = FindingKind.UNPLUG_MAGNETIC,
+                level = if (m.expectIdle) FindingLevel.LOOK_CLOSER else FindingLevel.NOTE,
+                subject = r.objectName,
+                reasons = magReasons + Reason.NOTHING_VANISHED,
+                params = params,
+            )
+            else -> Finding(
+                key = key,
+                kind = FindingKind.UNPLUG_NOTHING,
+                level = FindingLevel.NOTE,
+                subject = r.objectName,
+                reasons = listOf(Reason.NOTHING_VANISHED) + magReasons,
+                params = params,
+            )
+        }
+    }
+
+    companion object {
+        fun ut(v: Float): String = String.format(Locale.ROOT, "%.1f", v)
+
+        /** Distance between two 3-axis readings. */
+        fun distance(a: FloatArray, b: FloatArray): Float {
+            val dx = a[0] - b[0]
+            val dy = a[1] - b[1]
+            val dz = a[2] - b[2]
+            return sqrt(dx * dx + dy * dy + dz * dz)
+        }
+
+        /** Angle of the rotation between two row-major rotation matrices, or null. */
+        fun turnDegrees(a: FloatArray?, b: FloatArray?): Float? {
+            if (a == null || b == null || a.size < 9 || b.size < 9) return null
+            // trace(Aᵀ·B) is the sum of the element-wise products.
+            var trace = 0f
+            for (i in 0 until 9) trace += a[i] * b[i]
+            val c = ((trace - 1f) / 2f).coerceIn(-1f, 1f)
+            return Math.toDegrees(acos(c).toDouble()).toFloat()
+        }
+
+        /** Angle between two gravity vectors, or null. */
+        fun tiltDegrees(a: FloatArray?, b: FloatArray?): Float? {
+            if (a == null || b == null || a.size < 3 || b.size < 3) return null
+            val na = sqrt(a[0] * a[0] + a[1] * a[1] + a[2] * a[2])
+            val nb = sqrt(b[0] * b[0] + b[1] * b[1] + b[2] * b[2])
+            if (na < 1e-3f || nb < 1e-3f) return null
+            val c = ((a[0] * b[0] + a[1] * b[1] + a[2] * b[2]) / (na * nb)).coerceIn(-1f, 1f)
+            return Math.toDegrees(acos(c).toDouble()).toFloat()
+        }
     }
 }

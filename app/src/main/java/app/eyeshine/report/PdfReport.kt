@@ -26,6 +26,7 @@ import app.eyeshine.radio.CameraSignatures
 import java.io.File
 import java.text.DateFormat
 import java.util.Date
+import java.util.Locale
 import kotlin.math.roundToInt
 
 /** Builds the PDF record of a sweep: what was checked, when and where, and what to look at. */
@@ -82,10 +83,19 @@ class PdfReport(private val context: Context) {
         row(c.getString(R.string.check_ble), status(ch.ble) + detailCount(ch.ble))
         row(c.getString(R.string.check_lan), status(ch.lan) + (ch.networkName?.let { " ($it)" } ?: "") + detailCount(ch.lan))
         row(c.getString(R.string.check_ir), status(ch.ir) + coverageDetail(ch.ir, ch.irCoverage, ch.coverageAvailable))
-        row(c.getString(R.string.check_lens), status(ch.lens) + coverageDetail(ch.lens, ch.lensCoverage, ch.coverageAvailable))
+        val closeLook = if (ch.lens.ran && ch.closeLookSpots > 0) {
+            " · " + c.getString(R.string.check_close_look, ch.closeLookChecked, ch.closeLookSpots)
+        } else {
+            ""
+        }
+        row(c.getString(R.string.check_lens), status(ch.lens) + coverageDetail(ch.lens, ch.lensCoverage, ch.coverageAvailable) + closeLook)
         row(
             c.getString(R.string.check_unplug),
             status(ch.unplug) + if (unplug.isNotEmpty()) " · " + c.resources.getQuantityString(R.plurals.check_objects, unplug.size, unplug.size) else "",
+        )
+        row(
+            c.getString(R.string.check_magnetic),
+            status(ch.magnetic) + if (ch.magnetic.ran) " · " + c.getString(R.string.check_magnetic_detail, ch.magnetic.count, ch.magnetic.flagged) else "",
         )
 
         if (ch.coverageAvailable && (ch.irCoverage.isNotEmpty() || ch.lensCoverage.isNotEmpty())) {
@@ -116,7 +126,16 @@ class PdfReport(private val context: Context) {
             heading(c.getString(R.string.pdf_unplug))
             unplug.forEach { u ->
                 val gone = if (u.vanished.isEmpty()) c.getString(R.string.r_nothing_vanished) else c.getString(R.string.r_vanished, u.vanished.joinToString { it.label })
-                text("• ${u.objectName}: $gone", 10f)
+                val magnetic = u.magnetic?.let { " " + FindingText.magnetic(c, it) }.orEmpty()
+                text("• ${u.objectName}: $gone$magnetic", 10f)
+            }
+        }
+
+        if (ch.magneticScans.isNotEmpty()) {
+            heading(c.getString(R.string.check_magnetic))
+            ch.magneticScans.forEach { s ->
+                val peak = c.getString(R.string.mag_peak, String.format(Locale.getDefault(), "%.1f", s.peakUt))
+                text("• ${s.objectName}: $peak, ${FindingText.magneticLevel(c, s.level)}", 10f)
             }
         }
 
@@ -171,9 +190,23 @@ class PdfReport(private val context: Context) {
                 val bmp = runCatching { BitmapFactory.decodeFile(path) }.getOrNull()
                 if (bmp != null) image(bmp, 160f)
             }
+            f.photoPath?.let { path ->
+                decodeScaled(path, 1280)?.let { image(it, 300f) }
+            }
         }
         gap(8f)
     }
+
+    /** Decodes a large photo at a fraction of its size, so a 50 MP photo doesn't run out of memory. */
+    private fun decodeScaled(path: String, maxSide: Int): Bitmap? = runCatching {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(path, bounds)
+        val longSide = maxOf(bounds.outWidth, bounds.outHeight)
+        if (longSide <= 0) return@runCatching null
+        var sample = 1
+        while (longSide / sample > maxSide) sample *= 2
+        BitmapFactory.decodeFile(path, BitmapFactory.Options().apply { inSampleSize = sample })
+    }.getOrNull()
 
     // --- tiny layout engine ---------------------------------------------------------
 

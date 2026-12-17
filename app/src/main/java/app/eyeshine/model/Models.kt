@@ -96,7 +96,19 @@ data class RadioSnapshot(
 )
 
 @Serializable
-enum class FindingKind { WIFI_HOTSPOT, BLE_DEVICE, LAN_DEVICE, IR_POINT, LENS_GLINT, UNPLUG_VANISHED, UNPLUG_NOTHING }
+enum class FindingKind {
+    WIFI_HOTSPOT,
+    BLE_DEVICE,
+    LAN_DEVICE,
+    IR_POINT,
+    LENS_GLINT,
+    UNPLUG_VANISHED,
+    UNPLUG_NOTHING,
+    /** Nothing vanished from the radio scans, but the magnetic field changed when it was switched off. */
+    UNPLUG_MAGNETIC,
+    /** The magnetic scan read a strong field next to an object. */
+    MAGNETIC_OBJECT,
+}
 
 /** There is deliberately no "safe" level: the app only ever says "look closer" or "note". */
 @Serializable
@@ -119,6 +131,11 @@ enum class Reason {
     LENS_TORCH_ONLY,
     VANISHED_AFTER_UNPLUG,
     NOTHING_VANISHED,
+    CLOSE_LOOK,
+    MAGNETIC_STRONG,
+    MAGNETIC_CHANGED,
+    MAGNETIC_SAME,
+    MAGNETIC_IDLE,
 }
 
 /**
@@ -136,6 +153,8 @@ data class Finding(
     val azimuth: Float? = null,
     val elevation: Float? = null,
     val imagePath: String? = null,
+    /** Full-resolution photo taken when the mark was made, if the camera could take one. */
+    val photoPath: String? = null,
 )
 
 object ParamKeys {
@@ -149,6 +168,7 @@ object ParamKeys {
     const val ADDRESS = "address"
     const val IP = "ip"
     const val MODEL = "model"
+    const val MICROTESLA = "microtesla"
 }
 
 @Serializable
@@ -168,6 +188,50 @@ data class UnplugResult(
     val comparedLan: Boolean,
     val beforeCount: Int,
     val afterCount: Int,
+    /** The magnetic part of the test, when the user ran it. */
+    val magnetic: MagneticComparison? = null,
+)
+
+/** MOVED: the phone moved between the two readings, so they can't be compared. */
+@Serializable
+enum class MagneticVerdict { CHANGED, SAME, MOVED }
+
+/** How the magnetic field next to an object changed when it was switched off. */
+@Serializable
+data class MagneticComparison(
+    val beforeUt: Float,
+    val afterUt: Float,
+    val changeUt: Float,
+    val verdict: MagneticVerdict,
+    /** True when whole field vectors were compared (the phone's turn was measured). */
+    val vector: Boolean,
+    /** The user said nothing was connected to it or switched on. */
+    val expectIdle: Boolean = false,
+)
+
+@Serializable
+enum class MagneticLevel { LITTLE, SOME, STRONG }
+
+/** One object from the magnetic scan: the biggest change from the open-air reading. */
+@Serializable
+data class MagneticScan(val objectName: String, val peakUt: Float, val level: MagneticLevel, val at: Long)
+
+/**
+ * Averages over one measuring window of the magnetic unplug test, in µT and the phone's
+ * own frame. [field] is the calibrated vector. [raw] and [bias] are the uncalibrated
+ * vector and Android's estimate of the phone's own magnetism, when the phone reports
+ * them. [rotation] comes from the gyroscope (not the compass), so a changing field can't
+ * fake a turn.
+ */
+class MagWindow(
+    val field: FloatArray,
+    val strength: Float,
+    val samples: Int,
+    val raw: FloatArray? = null,
+    val bias: FloatArray? = null,
+    val rotation: FloatArray? = null,
+    val gravity: FloatArray? = null,
+    val maxTurnDps: Float = 0f,
 )
 
 @Serializable
@@ -185,6 +249,8 @@ data class VisionMark(
     val area: Int,
     val imagePath: String? = null,
     val seenAt: Long,
+    /** The hiding spot the user was looking at in the close look, if any. */
+    val spot: String? = null,
 )
 
 /** Status of every check in one sweep; drives the summary and the PDF. */
@@ -200,6 +266,13 @@ data class SweepChecks(
     val lensCoverage: List<Boolean> = emptyList(),
     val coverageAvailable: Boolean = false,
     val networkName: String? = null,
+    /** Lens check close look: spots offered, spots checked from every angle, and the zoom used. */
+    val closeLookSpots: Int = 0,
+    val closeLookChecked: Int = 0,
+    val closeLookZoom: Float = 1f,
+    val closeLookOptical: Boolean = false,
+    val magnetic: CheckStatus = CheckStatus(),
+    val magneticScans: List<MagneticScan> = emptyList(),
 )
 
 @Serializable

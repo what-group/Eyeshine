@@ -68,6 +68,7 @@ fun LimitsScreen(onBack: () -> Unit) {
             Bullet(stringResource(R.string.limits_can_find_2))
             Bullet(stringResource(R.string.limits_can_find_3))
             Bullet(stringResource(R.string.limits_can_find_4))
+            Bullet(stringResource(R.string.limits_can_find_5))
         }
         Gap(12.dp)
         Panel(Modifier.fillMaxWidth()) {

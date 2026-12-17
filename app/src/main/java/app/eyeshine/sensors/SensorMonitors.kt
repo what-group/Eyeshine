@@ -61,6 +61,11 @@ class MotionMonitor(context: Context) {
     var angularSpeedDps: Float = 0f
         private set
 
+    /** Smoothed accelerometer vector: which way is down, for spotting a tilted phone. */
+    @Volatile
+    var gravity: FloatArray? = null
+        private set
+
     private val window = ArrayDeque<Pair<Long, Float>>()
 
     private val listener = object : SensorEventListener {
@@ -78,6 +83,12 @@ class MotionMonitor(context: Context) {
     }
 
     private fun onAccel(v: FloatArray) {
+        val g = gravity
+        gravity = if (g == null) {
+            floatArrayOf(v[0], v[1], v[2])
+        } else {
+            floatArrayOf(g[0] * 0.9f + v[0] * 0.1f, g[1] * 0.9f + v[1] * 0.1f, g[2] * 0.9f + v[2] * 0.1f)
+        }
         val now = SystemClock.elapsedRealtime()
         val mag = sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2])
         synchronized(window) {
@@ -105,11 +116,18 @@ class MotionMonitor(context: Context) {
 /**
  * Device orientation from the rotation-vector sensor (gyroscope fused). Used to mark
  * each finding with a direction and to build the 10° coverage map.
+ *
+ * With [useCompass] false it uses the game rotation vector (gyroscope and accelerometer
+ * only): the magnetic checks need that, because a changing magnetic field would
+ * otherwise look like the phone turning.
  */
-class OrientationMonitor(context: Context) {
+class OrientationMonitor(context: Context, useCompass: Boolean = true) {
     private val sm = context.getSystemService(SensorManager::class.java)
-    private val sensor: Sensor? = sm?.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
-        ?: sm?.getDefaultSensor(Sensor.TYPE_GAME_ROTATION_VECTOR)
+    private val sensor: Sensor? = if (useCompass) {
+        sm?.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR) ?: sm?.getDefaultSensor(Sensor.TYPE_GAME_ROTATION_VECTOR)
+    } else {
+        sm?.getDefaultSensor(Sensor.TYPE_GAME_ROTATION_VECTOR)
+    }
 
     val available: Boolean get() = sensor != null
 

@@ -18,6 +18,10 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("vibration_on", true)
         set(v) = sp.edit { putBoolean("vibration_on", v) }
 
+    var soundOn: Boolean
+        get() = sp.getBoolean("sound_on", true)
+        set(v) = sp.edit { putBoolean("sound_on", v) }
+
     var languageModelOn: Boolean
         get() = sp.getBoolean("llm_on", true)
         set(v) = sp.edit { putBoolean("llm_on", v) }

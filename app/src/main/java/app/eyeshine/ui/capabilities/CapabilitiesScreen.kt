@@ -21,8 +21,11 @@ import app.eyeshine.ui.components.Panel
 import app.eyeshine.ui.components.PrimaryButton
 import app.eyeshine.ui.components.Tag
 import app.eyeshine.ui.components.Tone
+import app.eyeshine.ui.sweep.zoomText
 import app.eyeshine.ui.theme.Es
 import app.eyeshine.ui.theme.EsType
+import java.util.Locale
+import kotlin.math.roundToInt
 
 /** "Runs on most phones, does more on better ones." */
 @Composable
@@ -54,22 +57,55 @@ fun CapabilitiesScreen(container: AppContainer, onContinue: () -> Unit) {
             extra = true,
             note = if (caps.languageModelCapable && !hasModel) stringResource(R.string.caps_needs_model) else null,
         )
-        CapRow(stringResource(R.string.caps_manual), stringResource(R.string.caps_manual_desc) + " (${caps.hardwareLevel})", caps.manualCameraControl, extra = true)
+        val pro = listOfNotNull(
+            stringResource(R.string.caps_pro_exposure).takeIf { caps.manualCameraControl },
+            stringResource(R.string.caps_pro_noise).takeIf { caps.noiseReductionOff },
+        )
+        CapRow(
+            stringResource(R.string.caps_manual),
+            stringResource(R.string.caps_manual_desc) + " (${caps.hardwareLevel})",
+            caps.proCamera,
+            extra = true,
+            detail = pro.joinToString(" · ").ifBlank { null },
+        )
         CapRow(stringResource(R.string.caps_gyro), stringResource(R.string.caps_gyro_desc), caps.directionMap, extra = true)
-        CapRow(stringResource(R.string.caps_tele), stringResource(R.string.caps_tele_desc), caps.telephoto || caps.strongVibration, extra = true)
+        CapRow(stringResource(R.string.caps_compass), stringResource(R.string.caps_compass_desc), caps.magnetometer, extra = true)
+        val tele = caps.teleRatio
+        CapRow(
+            stringResource(R.string.caps_tele),
+            if (tele != null) stringResource(R.string.caps_tele_on, zoomText(tele)) else stringResource(R.string.caps_tele_off),
+            caps.telephoto,
+            extra = true,
+        )
+        CapRow(stringResource(R.string.caps_vibration), stringResource(R.string.caps_vibration_desc), caps.strongVibration, extra = true)
+        CapRow(
+            stringResource(R.string.caps_photo),
+            if (caps.photoMegapixels > 0f) {
+                stringResource(R.string.caps_photo_desc, megapixels(caps.photoMegapixels))
+            } else {
+                stringResource(R.string.caps_photo_unknown)
+            },
+            caps.rearCamera,
+            extra = true,
+        )
         Gap(24.dp)
         PrimaryButton(stringResource(R.string.action_continue), onContinue, Modifier.fillMaxWidth())
     }
 }
 
+/** "12.5", "50". */
+private fun megapixels(mp: Float): String =
+    if (mp >= 10f) mp.roundToInt().toString() else String.format(Locale.US, "%.1f", mp)
+
 @Composable
-private fun CapRow(title: String, desc: String, on: Boolean, extra: Boolean, note: String? = null) {
+private fun CapRow(title: String, desc: String, on: Boolean, extra: Boolean, note: String? = null, detail: String? = null) {
     Panel(Modifier.fillMaxWidth().padding(vertical = 4.dp), highlight = extra && on, padding = 14.dp) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Label(title, color = if (extra) Es.Yellow else Es.Text)
                 Gap(4.dp)
                 Text(desc, style = EsType.Small)
+                if (detail != null) Text(detail, style = EsType.Mono)
             }
             when {
                 note != null -> Tag(note, Tone.NOTE)

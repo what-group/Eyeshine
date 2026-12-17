@@ -14,6 +14,9 @@ import app.eyeshine.model.Finding
 import app.eyeshine.model.FindingKind
 import app.eyeshine.model.FindingLevel
 import app.eyeshine.model.LocationStamp
+import app.eyeshine.model.MagneticComparison
+import app.eyeshine.model.MagneticLevel
+import app.eyeshine.model.MagneticScan
 import app.eyeshine.model.RadioSnapshot
 import app.eyeshine.model.RoomType
 import app.eyeshine.model.SkipReason
@@ -61,6 +64,8 @@ data class UnplugUi(
     val waitStartedAt: Long = 0L,
     val scanNotBefore: Long = 0L,
     val result: UnplugResult? = null,
+    /** The magnetic reading taken as the object was switched off, if the user ran it. */
+    val magnetic: MagneticComparison? = null,
 )
 
 data class SweepUi(
@@ -274,23 +279,38 @@ class SweepViewModel(app: Application) : AndroidViewModel(app) {
 
     fun onVisionMark(mark: VisionMark) = viewModelScope.launch { addFinding(c.rules.visionFinding(mark)) }
 
-    fun finishIr(coverage: List<Boolean>, marks: Int, coverageAvailable: Boolean) = viewModelScope.launch {
+    /** The full-resolution photo arrives a moment after its mark; attach it to that finding. */
+    fun attachPhoto(mark: VisionMark, path: String) = viewModelScope.launch {
+        val id = _ui.value.sweepId
+        if (id == 0L) return@launch
+        val key = c.rules.visionKey(mark)
+        if (!c.repository.setFindingPhoto(id, key, path)) {
+            delay(800)
+            c.repository.setFindingPhoto(id, key, path)
+        }
+    }
+
+    fun finishIr(r: CameraCheckResult) = viewModelScope.launch {
         updateChecks {
             it.copy(
-                ir = CheckStatus(CheckState.DONE, count = marks, flagged = marks),
-                irCoverage = coverage,
-                coverageAvailable = coverageAvailable,
+                ir = CheckStatus(CheckState.DONE, count = r.marks, flagged = r.marks),
+                irCoverage = r.coverage,
+                coverageAvailable = r.coverageAvailable,
             )
         }
         _ui.update { it.copy(step = Step.LENS, irStarted = false) }
     }
 
-    fun finishLens(coverage: List<Boolean>, marks: Int, coverageAvailable: Boolean) = viewModelScope.launch {
+    fun finishLens(r: CameraCheckResult) = viewModelScope.launch {
         updateChecks {
             it.copy(
-                lens = CheckStatus(CheckState.DONE, count = marks, flagged = marks),
-                lensCoverage = coverage,
-                coverageAvailable = coverageAvailable || it.coverageAvailable,
+                lens = CheckStatus(CheckState.DONE, count = r.marks, flagged = r.marks),
+                lensCoverage = r.coverage,
+                coverageAvailable = r.coverageAvailable || it.coverageAvailable,
+                closeLookSpots = r.closeLookSpots,
+                closeLookChecked = r.closeLookChecked,
+                closeLookZoom = r.closeLookZoom,
+                closeLookOptical = r.closeLookOptical,
             )
         }
         goTo(Step.UNPLUG)
@@ -343,6 +363,23 @@ class SweepViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /**
+     * The magnetic check ran while the user switched the object off: the radio test goes
+     * on from the moment it was switched off, as if they had tapped "I've unplugged it".
+     */
+    fun unplugMagneticDone(m: MagneticComparison, switchedOffAt: Long) {
+        _ui.update {
+            it.copy(
+                unplug = it.unplug.copy(
+                    phase = UnplugPhase.WAITING,
+                    magnetic = m,
+                    waitStartedAt = switchedOffAt,
+                    scanNotBefore = SystemClock.elapsedRealtime() + c.wifiScanner.budgetWaitMs(1),
+                ),
+            )
+        }
+    }
+
     private suspend fun waitForWifiBudget(scans: Int) {
         if (c.wifiScanner.precheck() != null) return
         val wait = c.wifiScanner.budgetWaitMs(scans)
@@ -359,7 +396,7 @@ class SweepViewModel(app: Application) : AndroidViewModel(app) {
             _ui.update { it.copy(unplug = it.unplug.copy(phase = UnplugPhase.SCANNING)) }
             waitForWifiBudget(1)
             val after = snapshot(UNPLUG_BLE_MS, UNPLUG_LAN_MS, live = false)
-            val result = c.rules.unplug(u.objectName, u.startedAt, before, after)
+            val result = c.rules.unplug(u.objectName, u.startedAt, before, after).copy(magnetic = u.magnetic)
             c.repository.addUnplug(_ui.value.sweepId, result, before, after)
             addFinding(c.rules.unplugFinding(result))
             _ui.update {
@@ -377,9 +414,32 @@ class SweepViewModel(app: Application) : AndroidViewModel(app) {
 
     fun unplugAnother() = _ui.update { it.copy(unplug = UnplugUi()) }
 
+    // --- 05 magnetic scan ---------------------------------------------------------
+
+    /** One object from the magnetic scan, with the biggest change from the open-air reading. */
+    fun addMagneticScan(objectName: String, peakUt: Float) = viewModelScope.launch {
+        val scan = MagneticScan(objectName.trim(), peakUt, c.rules.magneticLevel(peakUt), System.currentTimeMillis())
+        c.rules.magneticScanFinding(scan)?.let { addFinding(it) }
+        updateChecks {
+            val scans = it.magneticScans + scan
+            it.copy(
+                magneticScans = scans,
+                magnetic = CheckStatus(CheckState.DONE, count = scans.size, flagged = scans.count { s -> s.level == MagneticLevel.STRONG }),
+            )
+        }
+    }
+
     fun unplugFinish() = viewModelScope.launch {
         if (_ui.value.unplugResults.isEmpty()) {
             updateChecks { it.copy(unplug = CheckStatus(CheckState.SKIPPED, SkipReason.USER_SKIPPED)) }
+        }
+        val hasCompass = c.capabilities().magnetometer
+        updateChecks {
+            when {
+                it.magnetic.ran -> it
+                hasCompass -> it.copy(magnetic = CheckStatus(CheckState.SKIPPED, SkipReason.USER_SKIPPED))
+                else -> it.copy(magnetic = CheckStatus(CheckState.NOT_RUN, SkipReason.NO_HARDWARE))
+            }
         }
         enterSummary()
     }

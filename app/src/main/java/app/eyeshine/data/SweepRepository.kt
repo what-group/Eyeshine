@@ -136,6 +136,14 @@ class SweepRepository(private val dao: SweepDao) {
 
     suspend fun setDismissed(id: Long, dismissed: Boolean) = dao.setDismissed(id, dismissed)
 
+    /** Adds the full-resolution photo to a finding saved earlier. False if it isn't stored yet. */
+    suspend fun setFindingPhoto(sweepId: Long, key: String, path: String): Boolean {
+        val row = dao.findingByKey(sweepId, key) ?: return false
+        val f = runCatching { json.decodeFromString<Finding>(row.findingJson) }.getOrNull() ?: return false
+        dao.updateFinding(row.copy(findingJson = json.encodeToString(f.copy(photoPath = path))))
+        return true
+    }
+
     suspend fun addUnplug(sweepId: Long, r: UnplugResult, before: RadioSnapshot, after: RadioSnapshot) {
         dao.insertUnplug(
             UnplugEntity(

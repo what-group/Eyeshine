@@ -7,13 +7,28 @@ import app.eyeshine.model.FindingKind
 import app.eyeshine.model.FindingLevel
 import app.eyeshine.model.LanDevice
 import app.eyeshine.model.LanSource
+import app.eyeshine.model.MagWindow
+import app.eyeshine.model.MagneticComparison
+import app.eyeshine.model.MagneticLevel
+import app.eyeshine.model.MagneticScan
+import app.eyeshine.model.MagneticVerdict
+import app.eyeshine.model.ParamKeys
 import app.eyeshine.model.RadioSnapshot
 import app.eyeshine.model.Reason
+import app.eyeshine.model.UnplugResult
+import app.eyeshine.model.VisionKind
+import app.eyeshine.model.VisionMark
 import app.eyeshine.model.WifiAp
 import app.eyeshine.radio.OuiDatabase
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.math.cos
+import kotlin.math.sin
+import kotlin.math.sqrt
 
 class RulesEngineTest {
     private val oui = OuiDatabase.parse(
@@ -131,6 +146,121 @@ class RulesEngineTest {
         val before = RadioSnapshot(0, ble = listOf(phoneA), wifiStatus = done, bleStatus = done)
         val after = RadioSnapshot(1, ble = listOf(phoneB), wifiStatus = done, bleStatus = done)
         assertTrue(rules.unplug("Lamp", 1L, before, after).vanished.isEmpty())
+    }
+
+    @Test
+    fun `lens mark from the close look names the spot`() {
+        val mark = VisionMark(id = 3, kind = VisionKind.LENS, azimuth = 10f, elevation = 0f, seconds = 1.4f, peak = 250, area = 4, seenAt = 99L, spot = "Smoke detector")
+        val f = rules.visionFinding(mark)
+        assertEquals(FindingKind.LENS_GLINT, f.kind)
+        assertEquals("Smoke detector", f.params[ParamKeys.OBJECT])
+        assertTrue(Reason.CLOSE_LOOK in f.reasons)
+        assertEquals(rules.visionKey(mark), f.key)
+    }
+
+    @Test
+    fun `magnetic scan levels, and only a strong reading becomes a note`() {
+        assertEquals(MagneticLevel.LITTLE, rules.magneticLevel(3f))
+        assertEquals(MagneticLevel.SOME, rules.magneticLevel(12f))
+        assertEquals(MagneticLevel.STRONG, rules.magneticLevel(35f))
+        assertNull(rules.magneticScanFinding(MagneticScan("Tissue box", 12f, MagneticLevel.SOME, 1L)))
+        val f = rules.magneticScanFinding(MagneticScan("Photo frame", 35f, MagneticLevel.STRONG, 2L))
+        assertNotNull(f)
+        assertEquals(FindingKind.MAGNETIC_OBJECT, f!!.kind)
+        assertEquals(FindingLevel.NOTE, f.level)
+    }
+
+    private val still = floatArrayOf(1f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 1f)
+
+    private fun yaw(deg: Double): FloatArray {
+        val a = Math.toRadians(deg)
+        val c = cos(a).toFloat()
+        val s = sin(a).toFloat()
+        return floatArrayOf(c, -s, 0f, s, c, 0f, 0f, 0f, 1f)
+    }
+
+    private fun window(
+        x: Float,
+        y: Float,
+        z: Float,
+        rotation: FloatArray? = still,
+        raw: FloatArray? = null,
+        bias: FloatArray? = null,
+    ) = MagWindow(
+        field = floatArrayOf(x, y, z),
+        strength = sqrt(x * x + y * y + z * z),
+        samples = 150,
+        raw = raw,
+        bias = bias,
+        rotation = rotation,
+        gravity = floatArrayOf(0f, 0f, 9.8f),
+        maxTurnDps = 2f,
+    )
+
+    @Test
+    fun `a compass re-calibration between readings is not a change`() {
+        // The calibrated values jumped because Android's own-magnetism estimate moved; the raw ones didn't.
+        val raw = floatArrayOf(60f, -10f, 30f)
+        val before = window(20f, -30f, 10f, raw = raw, bias = floatArrayOf(40f, 20f, 20f))
+        val after = window(25f, -30f, 10f, raw = raw, bias = floatArrayOf(35f, 20f, 20f))
+        assertEquals(MagneticVerdict.SAME, rules.magneticUnplug(before, after, expectIdle = true).verdict)
+    }
+
+    @Test
+    fun `a real change shows in both readings when the calibration holds`() {
+        val bias = floatArrayOf(40f, 20f, 20f)
+        val before = window(20f, -30f, 10f, raw = floatArrayOf(60f, -10f, 30f), bias = bias)
+        val after = window(24f, -31f, 10f, raw = floatArrayOf(64f, -11f, 30f), bias = bias)
+        assertEquals(MagneticVerdict.CHANGED, rules.magneticUnplug(before, after, expectIdle = true).verdict)
+    }
+
+    @Test
+    fun `field change next to a still phone is reported`() {
+        val m = rules.magneticUnplug(window(20f, -30f, 10f), window(24f, -31f, 10f), expectIdle = true)
+        assertEquals(MagneticVerdict.CHANGED, m.verdict)
+        assertTrue(m.vector)
+    }
+
+    @Test
+    fun `a small wobble in the reading is not a change`() {
+        val m = rules.magneticUnplug(window(20f, -30f, 10f), window(20.5f, -30.4f, 10.2f), expectIdle = false)
+        assertEquals(MagneticVerdict.SAME, m.verdict)
+    }
+
+    @Test
+    fun `a phone that turned between readings voids the magnetic test`() {
+        val m = rules.magneticUnplug(window(20f, -30f, 10f), window(25f, -30f, 10f, rotation = yaw(5.0)), expectIdle = true)
+        assertEquals(MagneticVerdict.MOVED, m.verdict)
+    }
+
+    @Test
+    fun `without a gyroscope only field strength is compared`() {
+        // Same strength, new direction: a turned phone can't fake a change.
+        val m = rules.magneticUnplug(window(30f, 40f, 0f, rotation = null), window(40f, 30f, 0f, rotation = null), expectIdle = false)
+        assertFalse(m.vector)
+        assertEquals(MagneticVerdict.SAME, m.verdict)
+    }
+
+    @Test
+    fun `magnetic change is a flag on an idle charger and a note on a lamp`() {
+        val base = UnplugResult("Charger", 5L, emptyList(), emptyList(), true, true, false, 3, 3)
+        val changed = MagneticComparison(50f, 45f, 5f, MagneticVerdict.CHANGED, vector = true, expectIdle = true)
+        val idle = rules.unplugFinding(base.copy(magnetic = changed))
+        assertEquals(FindingKind.UNPLUG_MAGNETIC, idle.kind)
+        assertEquals(FindingLevel.LOOK_CLOSER, idle.level)
+        assertTrue(Reason.MAGNETIC_IDLE in idle.reasons)
+        val lamp = rules.unplugFinding(base.copy(objectName = "Lamp", magnetic = changed.copy(expectIdle = false)))
+        assertEquals(FindingLevel.NOTE, lamp.level)
+        val same = rules.unplugFinding(base.copy(magnetic = changed.copy(verdict = MagneticVerdict.SAME, changeUt = 0.4f)))
+        assertEquals(FindingKind.UNPLUG_NOTHING, same.kind)
+        assertTrue(Reason.MAGNETIC_SAME in same.reasons)
+    }
+
+    @Test
+    fun `turn angle between two rotations`() {
+        assertEquals(0f, RulesEngine.turnDegrees(still, still)!!, 0.01f)
+        assertEquals(5f, RulesEngine.turnDegrees(still, yaw(5.0))!!, 0.05f)
+        assertNull(RulesEngine.turnDegrees(null, still))
     }
 
     @Test

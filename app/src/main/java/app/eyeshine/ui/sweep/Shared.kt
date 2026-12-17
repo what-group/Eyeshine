@@ -31,6 +31,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.core.content.FileProvider
 import app.eyeshine.R
 import app.eyeshine.capability.Perms
 import app.eyeshine.data.ExplanationSource
@@ -52,6 +53,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import android.graphics.BitmapFactory
 import android.os.SystemClock
+import java.io.File
 
 /** elapsedRealtime, ticking, for countdowns. */
 @Composable
@@ -152,10 +154,18 @@ fun FindingCard(
         if (sf.source == ExplanationSource.LANGUAGE_MODEL) {
             Text(stringResource(R.string.summary_by_model), style = EsType.Mono.copy(color = Es.TextFaint))
         }
-        if (onSpeak != null || onDismiss != null || action != null) {
+        val photo = remember(f.photoPath) { f.photoPath?.let { File(it) }?.takeIf { it.exists() } }
+        if (onSpeak != null || onDismiss != null || action != null || photo != null) {
             Gap(8.dp)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 action?.invoke()
+                if (photo != null) {
+                    Text(
+                        stringResource(R.string.summary_photo),
+                        style = EsType.Small.copy(color = Es.Yellow),
+                        modifier = Modifier.padding(end = 18.dp, top = 6.dp, bottom = 6.dp).clickableSimple { openPhoto(context, photo) },
+                    )
+                }
                 if (onSpeak != null) {
                     Text(
                         stringResource(R.string.summary_read_aloud),
@@ -178,3 +188,15 @@ fun FindingCard(
 }
 
 fun Modifier.clickableSimple(onClick: () -> Unit): Modifier = this.clickable(onClick = onClick)
+
+/** Opens a full-resolution evidence photo in the phone's photo viewer. */
+private fun openPhoto(context: android.content.Context, file: File) {
+    runCatching {
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
+        val view = Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(uri, "image/jpeg")
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        context.startActivity(Intent.createChooser(view, null))
+    }
+}

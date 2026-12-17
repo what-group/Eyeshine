@@ -16,6 +16,7 @@ import app.eyeshine.radio.WifiScanner
 import app.eyeshine.radio.lan.LanDiscovery
 import app.eyeshine.report.PdfReport
 import app.eyeshine.rules.RulesEngine
+import app.eyeshine.sensors.Beeper
 import app.eyeshine.sensors.Haptics
 import org.opencv.android.OpenCVLoader
 
@@ -50,6 +51,7 @@ class AppContainer(val app: Application) {
 
     val speaker: Speaker by lazy { Speaker(app).also { it.enabled = prefs.voiceOn } }
     val haptics: Haptics by lazy { Haptics(app).also { it.enabled = prefs.vibrationOn } }
+    val beeper: Beeper by lazy { Beeper().also { it.enabled = prefs.soundOn } }
     val explainer: ExplainerService by lazy { ExplainerService(app, prefs, ::capabilities) }
     val pdf: PdfReport get() = PdfReport(app)
 
