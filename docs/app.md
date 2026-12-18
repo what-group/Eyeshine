@@ -13,9 +13,31 @@ The sweep, the rules behind every flag, what has been tested and what the app ca
 | 05 Unplug test | Flag an object, save a scan, unplug it and wait 30–60 s, scan again, see what's gone. A **magnetic reading** taken as it is switched off catches wired cameras. A second tab, the **magnetic scan**, checks objects that aren't plugged in | `rules/RulesEngine.unplug`, `ui/sweep/UnplugStep.kt`, `ui/sweep/Magnetic.kt` |
 | 06 Summary | What ran and what didn't (and why), findings, hand-check list, PDF with time and place | `ui/sweep/SummaryStep.kt`, `report/PdfReport.kt` |
 
+## Supported phones
+
+Eyeshine needs **Android 12 (API 31) or newer**. In Google's October 2026 figures, that covers 77.8% of active Android devices:
+
+| Minimum | Share of active devices that can install it |
+|---|---|
+| Android 10 (API 29) | 94.0% |
+| Android 11 (API 30) | 88.3% |
+| **Android 12 (API 31)** | **77.8%** |
+| Android 13 (API 33) | 68.2% |
+| Android 14 (API 34) | 56.4% |
+
+Source: Android Studio distribution data for devices that reached the Play Store in a seven-day window, as reported by [heise](https://www.heise.de/en/news/Android-version-distribution-in-October-2026-Android-16-leads-11504842.html) and [Android Authority](https://www.androidauthority.com/android-distribution-numbers-october-2026-3729798/).
+
+Android 12 is where the platform gives the checks what they rely on:
+
+- **Bluetooth scans** have their own "Nearby devices" permission and don't need location. Android 10 and 11 tie them to location, so a user who refuses location loses the Bluetooth check too.
+- **The fused location provider** and current-location requests, for the time and place in the PDF record.
+- **The vibrator manager** and the chip details (`SOC_MODEL`, media performance class) behind **What this phone can do**.
+
+Supporting Android 10 and 11 would mean a second, weaker path for these checks, tested on hardware the team doesn't have. Dropping them keeps every promise the app makes true on every phone that can install it. Raise the minimum again with a `minor` release while the app is 0.x (see [Releasing](releasing.md#which-version-to-bump)).
+
 ## Old and new phones
 
-The same APK runs on any Android 10+ phone. `capability/DeviceCapabilities.kt` checks the
+The same APK runs on any Android 12+ phone. `capability/DeviceCapabilities.kt` checks the
 phone each time the app starts, and every extra switches itself on or off. **What this phone
 can do** (on the home screen) lists each one as On or Off:
 

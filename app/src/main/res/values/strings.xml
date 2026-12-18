@@ -48,7 +48,6 @@
     <string name="perm_nearby">Nearby devices</string>
     <string name="perm_nearby_used">Bluetooth LE scan, never used for location</string>
     <string name="perm_nearby_refused">Bluetooth check skipped</string>
-    <string name="perm_nearby_legacy">On this Android version, Bluetooth scans use the location permission.</string>
     <string name="perm_camera">Camera</string>
     <string name="perm_camera_used">Infrared and lens checks</string>
     <string name="perm_camera_refused">Both camera checks skipped</string>
@@ -70,8 +69,8 @@
 
     <!-- Capabilities -->
     <string name="caps_title">What this phone can do</string>
-    <string name="caps_intro">Eyeshine needs Android 10 or newer. Each time it starts, it checks what this phone has and turns each feature on or off by itself.</string>
-    <string name="caps_every">Every phone, Android 10+</string>
+    <string name="caps_intro">Eyeshine needs Android 12 or newer. Each time it starts, it checks what this phone has and turns each feature on or off by itself.</string>
+    <string name="caps_every">Every phone, Android 12+</string>
     <string name="caps_extras">If the phone has it</string>
     <string name="caps_wifi_bt">Wi-Fi + Bluetooth</string>
     <string name="caps_wifi_bt_desc">Scan for camera hotspots and devices</string>

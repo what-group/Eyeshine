@@ -15,7 +15,7 @@ At the end you get a record of what was checked and where to still look by hand.
 
 ## Quick start
 
-Needs [mise](https://mise.jdx.dev) and a phone on Android 10 or newer with USB debugging on.
+Needs [mise](https://mise.jdx.dev) and a phone on Android 12 or newer with USB debugging on.
 
 ```bash
 mise trust && mise install

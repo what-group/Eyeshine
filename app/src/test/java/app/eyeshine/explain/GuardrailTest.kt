@@ -57,7 +57,7 @@ class GuardrailTest {
         files.forEach { f ->
             rx.findAll(f.readText()).forEach { m ->
                 checked++
-                assertTrue("${f.parentFile.name}/${m.groupValues[1]} breaks the guardrail: ${m.groupValues[2]}", Guardrail.allows(m.groupValues[2]))
+                assertTrue("${f.parentFile?.name}/${m.groupValues[1]} breaks the guardrail: ${m.groupValues[2]}", Guardrail.allows(m.groupValues[2]))
             }
         }
         assertTrue(checked >= 30)

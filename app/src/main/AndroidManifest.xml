@@ -11,14 +11,7 @@
          use the location permission for BLE scans instead. -->
     <uses-permission
         android:name="android.permission.BLUETOOTH_SCAN"
-        android:usesPermissionFlags="neverForLocation"
-        tools:targetApi="s" />
-    <uses-permission
-        android:name="android.permission.BLUETOOTH"
-        android:maxSdkVersion="30" />
-    <uses-permission
-        android:name="android.permission.BLUETOOTH_ADMIN"
-        android:maxSdkVersion="30" />
+        android:usesPermissionFlags="neverForLocation" />
 
     <!-- Camera: infrared and lens checks (camera + torch). -->
     <uses-permission android:name="android.permission.CAMERA" />

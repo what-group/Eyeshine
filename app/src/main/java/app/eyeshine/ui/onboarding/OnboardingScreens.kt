@@ -2,7 +2,6 @@ package app.eyeshine.ui.onboarding
 
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -96,7 +95,7 @@ fun PermissionsScreen(onContinue: () -> Unit) {
         else -> PermState.NOT_ASKED
     }
     val location = state(Perms.fineLocation(context))
-    val nearby = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) state(Perms.bleScan(context)) else location
+    val nearby = state(Perms.bleScan(context))
     val camera = state(Perms.camera(context))
     val local = if (Perms.localNetworkApplies) state(Perms.localNetwork(context)) else PermState.NOT_NEEDED
     val allGranted = listOf(location, nearby, camera, local).all { it == PermState.GRANTED || it == PermState.NOT_NEEDED }
@@ -111,8 +110,7 @@ fun PermissionsScreen(onContinue: () -> Unit) {
             Divider()
             PermRow(
                 stringResource(R.string.perm_nearby),
-                stringResource(R.string.perm_nearby_used) +
-                    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) "\n" + stringResource(R.string.perm_nearby_legacy) else "",
+                stringResource(R.string.perm_nearby_used),
                 stringResource(R.string.perm_nearby_refused),
                 nearby,
             )

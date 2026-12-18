@@ -22,12 +22,7 @@ object Perms {
     fun approximateOnly(ctx: Context) =
         !fineLocation(ctx) && has(ctx, Manifest.permission.ACCESS_COARSE_LOCATION)
 
-    /** Android 10 and 11 tie Bluetooth LE scans to location instead of "Nearby devices". */
-    fun bleScan(ctx: Context) = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        has(ctx, Manifest.permission.BLUETOOTH_SCAN)
-    } else {
-        fineLocation(ctx)
-    }
+    fun bleScan(ctx: Context) = has(ctx, Manifest.permission.BLUETOOTH_SCAN)
 
     fun camera(ctx: Context) = has(ctx, Manifest.permission.CAMERA)
 
@@ -45,11 +40,7 @@ object Perms {
         Manifest.permission.ACCESS_COARSE_LOCATION,
     )
 
-    fun blePermissions(): Array<String> = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        arrayOf(Manifest.permission.BLUETOOTH_SCAN)
-    } else {
-        locationPermissions()
-    }
+    fun blePermissions(): Array<String> = arrayOf(Manifest.permission.BLUETOOTH_SCAN)
 
     fun localNetworkPermissions(): Array<String> =
         if (localNetworkApplies) arrayOf(ACCESS_LOCAL_NETWORK) else emptyArray()

@@ -14,7 +14,7 @@ android {
 
     defaultConfig {
         applicationId = "app.eyeshine"
-        minSdk = 29 // Android 10
+        minSdk = 31 // Android 12
         targetSdk = 36
         versionCode = 2
         versionName = "0.2.0"
@@ -68,6 +68,8 @@ android {
             // A Play Store app bundle splits by ABI instead.
             useLegacyPackaging = true
             pickFirsts += "**/libc++_shared.so"
+            // Every native library comes prebuilt from its AAR; stripping again would need the NDK.
+            keepDebugSymbols += "**/*.so"
         }
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"

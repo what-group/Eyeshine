@@ -86,12 +86,7 @@ data class DeviceCapabilities(
             val sm = context.getSystemService(SensorManager::class.java)
             val am = context.getSystemService(ActivityManager::class.java)
             val mem = ActivityManager.MemoryInfo().also { am?.getMemoryInfo(it) }
-            val vib: Vibrator? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                context.getSystemService(VibratorManager::class.java)?.defaultVibrator
-            } else {
-                @Suppress("DEPRECATION")
-                context.getSystemService(Vibrator::class.java)
-            }
+            val vib: Vibrator? = context.getSystemService(VibratorManager::class.java)?.defaultVibrator
             val cam = probeCameras(context)
             return DeviceCapabilities(
                 sdk = Build.VERSION.SDK_INT,
@@ -121,9 +116,9 @@ data class DeviceCapabilities(
                 amplitudeControl = vib?.hasAmplitudeControl() == true,
                 totalRamBytes = mem.totalMem,
                 supports64BitModelRuntime = Build.SUPPORTED_ABIS.any { it == "arm64-v8a" || it == "x86_64" },
-                socManufacturer = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) Build.SOC_MANUFACTURER else null,
-                socModel = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) Build.SOC_MODEL else null,
-                mediaPerformanceClass = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) Build.VERSION.MEDIA_PERFORMANCE_CLASS else 0,
+                socManufacturer = Build.SOC_MANUFACTURER,
+                socModel = Build.SOC_MODEL,
+                mediaPerformanceClass = Build.VERSION.MEDIA_PERFORMANCE_CLASS,
             )
         }
 

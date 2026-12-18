@@ -8,11 +8,10 @@ import android.hardware.camera2.CaptureRequest
 import android.hardware.camera2.CaptureResult
 import android.hardware.camera2.TotalCaptureResult
 import android.util.Size
-import androidx.camera.camera2.interop.Camera2CameraControl
-import androidx.camera.camera2.interop.Camera2CameraInfo
 import androidx.camera.camera2.interop.Camera2Interop
-import androidx.camera.camera2.interop.CaptureRequestOptions
 import androidx.camera.camera2.interop.ExperimentalCamera2Interop
+import androidx.camera.camera2.interop.applyCamera2InteropAsync
+import androidx.camera.camera2.interop.cameraCharacteristics
 import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageAnalysis
@@ -186,30 +185,26 @@ class CameraRig(private val context: Context) {
      */
     fun setCaptureOptions(longExposure: Boolean, aeLock: Boolean, noiseReductionOff: Boolean = false) {
         val cam = camera ?: return
-        val control = Camera2CameraControl.from(cam.cameraControl)
-        if (!longExposure && !aeLock && !noiseReductionOff) {
-            control.clearCaptureRequestOptions()
-            return
-        }
-        val b = CaptureRequestOptions.Builder()
-        if (longExposure) {
-            val info = Camera2CameraInfo.from(cam.cameraInfo)
-            val expRange = info.getCameraCharacteristic(CameraCharacteristics.SENSOR_INFO_EXPOSURE_TIME_RANGE)
-            val isoRange = info.getCameraCharacteristic(CameraCharacteristics.SENSOR_INFO_SENSITIVITY_RANGE)
-            if (expRange != null && isoRange != null) {
-                val exposure = min(expRange.upper, 100_000_000L) // up to 1/10 s
-                val iso = min(isoRange.upper, 3200)
-                b.setCaptureRequestOption(CaptureRequest.CONTROL_AE_MODE, CameraMetadata.CONTROL_AE_MODE_OFF)
-                b.setCaptureRequestOption(CaptureRequest.SENSOR_EXPOSURE_TIME, exposure)
-                b.setCaptureRequestOption(CaptureRequest.SENSOR_SENSITIVITY, iso)
-                b.setCaptureRequestOption(CaptureRequest.SENSOR_FRAME_DURATION, exposure)
+        val characteristics = cam.cameraInfo.cameraCharacteristics
+        cam.cameraControl.applyCamera2InteropAsync {
+            clearAllCaptureRequestOptions()
+            if (longExposure) {
+                val expRange = characteristics.get(CameraCharacteristics.SENSOR_INFO_EXPOSURE_TIME_RANGE)
+                val isoRange = characteristics.get(CameraCharacteristics.SENSOR_INFO_SENSITIVITY_RANGE)
+                if (expRange != null && isoRange != null) {
+                    val exposure = min(expRange.upper, 100_000_000L) // up to 1/10 s
+                    val iso = min(isoRange.upper, 3200)
+                    setCaptureRequestOption(CaptureRequest.CONTROL_AE_MODE, CameraMetadata.CONTROL_AE_MODE_OFF)
+                    setCaptureRequestOption(CaptureRequest.SENSOR_EXPOSURE_TIME, exposure)
+                    setCaptureRequestOption(CaptureRequest.SENSOR_SENSITIVITY, iso)
+                    setCaptureRequestOption(CaptureRequest.SENSOR_FRAME_DURATION, exposure)
+                }
+            }
+            if (aeLock) setCaptureRequestOption(CaptureRequest.CONTROL_AE_LOCK, true)
+            if (noiseReductionOff) {
+                setCaptureRequestOption(CaptureRequest.NOISE_REDUCTION_MODE, CameraMetadata.NOISE_REDUCTION_MODE_OFF)
             }
         }
-        if (aeLock) b.setCaptureRequestOption(CaptureRequest.CONTROL_AE_LOCK, true)
-        if (noiseReductionOff) {
-            b.setCaptureRequestOption(CaptureRequest.NOISE_REDUCTION_MODE, CameraMetadata.NOISE_REDUCTION_MODE_OFF)
-        }
-        control.setCaptureRequestOptions(b.build())
     }
 
     /** Focal length in pixels of the analysis buffer (long side = sensor x), at zoom 1. */
@@ -217,11 +212,11 @@ class CameraRig(private val context: Context) {
         val fallback = (bufferWidth / 2f) / tan(Math.toRadians(34.0)).toFloat()
         val cam = camera ?: return fallback
         return try {
-            val info = Camera2CameraInfo.from(cam.cameraInfo)
-            val focal = info.getCameraCharacteristic(CameraCharacteristics.LENS_INFO_AVAILABLE_FOCAL_LENGTHS)?.firstOrNull()
-            val physical = info.getCameraCharacteristic(CameraCharacteristics.SENSOR_INFO_PHYSICAL_SIZE)
-            val pixels = info.getCameraCharacteristic(CameraCharacteristics.SENSOR_INFO_PIXEL_ARRAY_SIZE)
-            val active = info.getCameraCharacteristic(CameraCharacteristics.SENSOR_INFO_ACTIVE_ARRAY_SIZE)
+            val info = cam.cameraInfo.cameraCharacteristics
+            val focal = info.get(CameraCharacteristics.LENS_INFO_AVAILABLE_FOCAL_LENGTHS)?.firstOrNull()
+            val physical = info.get(CameraCharacteristics.SENSOR_INFO_PHYSICAL_SIZE)
+            val pixels = info.get(CameraCharacteristics.SENSOR_INFO_PIXEL_ARRAY_SIZE)
+            val active = info.get(CameraCharacteristics.SENSOR_INFO_ACTIVE_ARRAY_SIZE)
             if (focal == null || physical == null || pixels == null || active == null || pixels.width == 0) return fallback
             val pitchMm = physical.width / pixels.width
             val focalSensorPx = focal / pitchMm
