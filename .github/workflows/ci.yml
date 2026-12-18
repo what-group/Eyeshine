@@ -57,7 +57,7 @@ jobs:
           retention-days: 14
 
   release:
-    name: ${{ startsWith(github.ref, 'refs/tags/v') && 'Sign and publish' || 'Test signing' }}
+    name: Sign and publish
     needs: check
     if: startsWith(github.ref, 'refs/tags/v') || inputs.test-signing
     runs-on: ubuntu-latest

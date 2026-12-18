@@ -31,15 +31,15 @@ mise install
 
 | Tool | Version | Used for |
 |---|---|---|
-| Java (Temurin) | 21 | Gradle and the Android build. Gradle 8 won't run on a newer JDK |
-| Gradle | 8.14.9 | The `app:*` tasks. Same version as the wrapper |
+| Java (Temurin) | 21 | Gradle and the Android build. An LTS release that Gradle 9 and AGP 9 both support |
+| Gradle | 9.9.4 | The `app:*` tasks. Same version as the wrapper |
 | Android SDK command-line tools | 24.0 | `android sdk`, `lint`, `keytool` (with Java). mise sets `ANDROID_HOME` to this SDK |
 
 Check it worked:
 
 ```bash
 java -version            # 21
-gradle --version         # Gradle 8.14.9
+gradle --version         # Gradle 9.9.4
 echo $ANDROID_HOME       # .../mise/installs/android-sdk/24.0
 ```
 
@@ -65,7 +65,7 @@ This installs `platform-tools` (for `adb`) and the API 36 platform into mise's S
 | `mise run app:clean` | Deletes the build output |
 | `mise run build` | Same as `app:build` |
 | `mise run test` | Every test that needs no device |
-| `mise run upgrade` | Moves JDK 21, Gradle 8 and the SDK tools to their newest versions, with the Gradle wrapper. See [Pinned versions](#pinned-versions) |
+| `mise run upgrade` | Moves JDK 21, Gradle 9, AGP 9 and the SDK tools to their newest versions, with the Gradle wrapper. See [Pinned versions](#pinned-versions) |
 | `mise run release <patch\|minor\|major>` | Bumps the version, tags it and pushes, which publishes a release. See [Releasing](releasing.md#cut-a-release) |
 | `mise tasks` | Lists every task |
 
@@ -99,9 +99,9 @@ Or use **Language model → Import a .litertlm model** in the app. Without a mod
 
 The app's toolchain is held back on purpose:
 
-- **AGP 8.13** is the newest Android Gradle Plugin that Android Studio 2025.1.4 can open.
-- **API 36** is the compile and target SDK. Every AndroidX version is the newest that still compiles against it: core 1.19+ and Compose 1.12+ need API 37 and AGP 9.1.
-- **Gradle 8** is what AGP 8.x runs on; Gradle 9 needs AGP 9. Gradle 8 runs only on JDK 17–21, so mise pins JDK 21.
+- **AGP 9.5** builds Kotlin itself, so there's no separate Kotlin Android plugin. It needs Gradle 9.6 or newer, JDK 17 or newer, build tools 36.0.0, and an Android Studio release that supports AGP 9.5.
+- **API 36** is the compile and target SDK. AndroidX libraries stay on the newest versions that compile against it: core 1.19+ and Compose 1.12+ need compileSdk 37, a separate step that also means testing on Android 17.
+- **JDK 21** is the LTS release mise pins for Gradle.
 - **API 31 (Android 12)** is the minimum. See [Supported phones](app.md#supported-phones).
 
 `mise.toml` pins exact versions, so every machine and CI build with the same tools. To move up, run:
@@ -110,7 +110,7 @@ The app's toolchain is held back on purpose:
 mise run upgrade
 ```
 
-It moves JDK 21, Gradle 8 and the SDK tools 24 to the newest version in the same line, regenerates the Gradle wrapper to match (Android Studio uses the wrapper), and lists newer major versions without installing them. Build and test after it, then commit `mise.toml` and `gradle/wrapper/` together. A major move, such as Gradle 9 or AGP 9, means a newer Android Studio for everyone and is done by hand. Library versions, Kotlin and Compose included, live only in `gradle/libs.versions.toml`.
+It moves JDK 21, Gradle 9, AGP 9 and the SDK tools 24 to the newest version in the same line, regenerates the Gradle wrapper to match (Android Studio uses the wrapper), and lists newer major versions without installing them. Build and test after it, then commit `mise.toml` and `gradle/wrapper/` together. A major move, such as Gradle 10 or AGP 10, is done by hand, and may need a newer Android Studio for everyone. Library versions, Kotlin and Compose included, live only in `gradle/libs.versions.toml`.
 
 ## Repo layout
 

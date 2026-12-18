@@ -3,7 +3,7 @@ min_version = "2026.7.0"
 [tools]
 java = "temurin-21.0.13.1+2.0.LTS"
 android-sdk = "24.0"
-gradle = "8.14.9"
+gradle = "9.9.4"
 
 [env]
 _.path = { path = ["{{env.ANDROID_HOME}}/platform-tools"], tools = true }
@@ -50,7 +50,7 @@ raw = true
 run = "bash scripts/release-key.sh"
 
 [tasks.upgrade]
-description = "Move JDK 21, Gradle 8 and the Android SDK tools to their newest versions, and the Gradle wrapper with them"
+description = "Move JDK 21, Gradle 9, AGP 9 and the Android SDK tools to their newest versions, and the Gradle wrapper with them"
 run = "bash scripts/upgrade.sh"
 
 [tasks.release]

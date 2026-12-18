@@ -1,8 +1,7 @@
 [versions]
-# AGP 8.13 is the newest version the installed Android Studio (2025.1.4) can open.
 # AndroidX versions are pinned to ones that compile against API 36: core 1.19+ and
-# Compose 1.12+ need compileSdk 37 and AGP 9.1. BOM 2026.06.01 = Compose 1.11.4.
-agp = "8.13.0"
+# Compose 1.12+ need compileSdk 37. BOM 2026.06.01 = Compose 1.11.4.
+agp = "9.5.3"
 kotlin = "2.4.21"
 ksp = "2.3.16"
 composeBom = "2026.06.01"
@@ -50,7 +49,6 @@ androidx-test-junit = { group = "androidx.test.ext", name = "junit", version.ref
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
-kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
