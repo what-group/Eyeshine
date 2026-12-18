@@ -1,20 +1,46 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Eyeshine mark: an eye with a yellow iris, as on the pitch deck. 108dp adaptive canvas. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
     <path
-        android:fillColor="#00000000"
-        android:strokeColor="#FFF0B41C"
-        android:strokeWidth="4"
-        android:strokeLineJoin="round"
-        android:pathData="M28,54 C36,42 44,37 54,37 C64,37 72,42 80,54 C72,66 64,71 54,71 C44,71 36,66 28,54 Z" />
+        android:pathData="M36.0,54.0 a18.0,18.0 0 1,0 36.0,0 a18.0,18.0 0 1,0 -36.0,0 Z"
+        android:strokeWidth="0.984">
+        <aapt:attr name="android:strokeColor">
+            <gradient android:type="linear" android:startX="36.0" android:startY="36.0" android:endX="72.0" android:endY="72.0">
+                <item android:offset="0" android:color="#FF7CF3FF" />
+                <item android:offset="1" android:color="#FFC77DFF" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M37.125,54.0 a16.875,16.875 0 1,0 33.75,0 a16.875,16.875 0 1,0 -33.75,0 Z">
+        <aapt:attr name="android:fillColor">
+                <gradient android:type="radial" android:centerX="54.0" android:centerY="54.0" android:gradientRadius="16.875">
+                    <item android:offset="0" android:color="#FFFFFBD1" />
+                    <item android:offset="0.28" android:color="#FFE8FF6B" />
+                    <item android:offset="0.6" android:color="#FFFFB21E" />
+                    <item android:offset="0.88" android:color="#FFF05A0A" />
+                    <item android:offset="1" android:color="#FF9A2A06" />
+                </gradient>
+            </aapt:attr>
+    </path>
     <path
-        android:fillColor="#FFF0B41C"
-        android:pathData="M54,44 a10,10 0 1,0 0.01,0 Z" />
+        android:pathData="M40.5,54.0 a13.5,13.5 0 1,0 27.0,0 a13.5,13.5 0 1,0 -27.0,0 Z"
+        android:strokeColor="#477A2405"
+        android:strokeWidth="0.422" />
     <path
-        android:fillColor="#FF141414"
-        android:pathData="M54,50 a4,4 0 1,0 0.01,0 Z" />
+        android:pathData="M44.719,54.0 a9.281,9.281 0 1,0 18.562,0 a9.281,9.281 0 1,0 -18.562,0 Z"
+        android:strokeColor="#387A2405"
+        android:strokeWidth="0.422" />
+    <path
+        android:fillColor="#FF0A0716"
+        android:pathData="M54.0,39.094 C58.641,46.125 58.641,61.875 54.0,68.906 C49.359,61.875 49.359,46.125 54.0,39.094 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M60.469,42.188 L61.594,46.688 L66.094,47.812 L61.594,48.938 L60.469,53.438 L59.344,48.938 L54.844,47.812 L59.344,46.688 Z" />
+    <path
+        android:fillColor="#D9FFFFFF"
+        android:pathData="M62.437,54.844 a1.125,1.125 0 1,0 2.25,0 a1.125,1.125 0 1,0 -2.25,0 Z" />
 </vector>
