@@ -1,6 +1,6 @@
 # How the app works
 
-The sweep, the rules behind every flag, what has been tested and what the app can't find. Kotlin paths are relative to `app/src/main/java/app/eyeshine/`, and `res/` and `assets/` are under `app/src/main/`. To build the app, see the [README](../README.md).
+The sweep, the rules behind every flag, what has been tested and what the app can't find. Kotlin paths are relative to `app/src/main/java/app/eyeshine/`, and `res/` and `assets/` are under `app/src/main/`. To build the app, see [Setup](setup.md).
 
 ## The six steps
 
