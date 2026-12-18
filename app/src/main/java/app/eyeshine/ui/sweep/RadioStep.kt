@@ -21,7 +21,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.eyeshine.AppContainer
@@ -191,7 +190,6 @@ private fun Nearby(
     flaggedKeys: Set<String>,
     onFind: (String) -> Unit,
 ) {
-    val context = LocalContext.current
     var tab by rememberSaveable { mutableStateOf(NearbyTab.WIFI) }
     Label(stringResource(R.string.radio_nearby))
     Gap(4.dp)
@@ -208,7 +206,7 @@ private fun Nearby(
             NearbyTab.WIFI -> if (wifi.isEmpty()) Empty() else wifi.forEach { ap ->
                 val flagged = "wifi:${ap.bssid.lowercase()}" in flaggedKeys
                 DeviceRow(
-                    name = ap.ssid.ifBlank { context.getString(R.string.radio_hidden_network) },
+                    name = ap.ssid.ifBlank { stringResource(R.string.radio_hidden_network) },
                     detail = "${ap.bssid} · ${ap.frequencyMhz} MHz",
                     rssi = ap.rssi,
                     flagged = flagged,
@@ -218,7 +216,7 @@ private fun Nearby(
                 val flagged = "ble:${d.address.uppercase()}" in flaggedKeys
                 val brand = CameraSignatures.brandOf(d.companyIds)
                 DeviceRow(
-                    name = d.name ?: brand?.let { "$it device" } ?: context.getString(R.string.radio_unnamed),
+                    name = d.name ?: brand?.let { "$it device" } ?: stringResource(R.string.radio_unnamed),
                     detail = listOfNotNull(d.address, brand?.takeIf { d.name != null }).joinToString(" · "),
                     rssi = d.maxRssi,
                     flagged = flagged,

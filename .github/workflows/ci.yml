@@ -1,0 +1,68 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
+
+jobs:
+  app:
+    name: App
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: basic
+      - name: Install Android SDK packages
+        run: mise run app:sdk
+      - name: Lint
+        run: mise run app:lint
+      - name: Unit tests
+        run: mise run app:test
+      - name: Build debug APK
+        run: mise run app:build
+      - uses: actions/upload-artifact@v7
+        with:
+          name: eyeshine-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 14
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: app-reports
+          path: |
+            app/build/reports/
+            app/build/test-results/
+            app/build/intermediates/lint_intermediate_text_report/
+          retention-days: 14
+
+  deck-and-film:
+    name: Deck and film
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5
+      - name: Build the pitch deck
+        run: mise run deck:build
+      - name: Check the film
+        run: mise run video:check
+      - uses: actions/upload-artifact@v7
+        with:
+          name: eyeshine-pitch
+          path: pitch-deck/build/eyeshine-pitch.pdf
+          retention-days: 14

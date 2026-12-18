@@ -1,0 +1,89 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+concurrency:
+  group: release-${{ github.ref }}
+
+permissions:
+  contents: write
+
+env:
+  MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
+
+jobs:
+  release:
+    name: Release
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check the tag matches versionName
+        run: |
+          version=$(sed -nE 's/^ *versionName = "([^"]+)".*/\1/p' app/build.gradle.kts)
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME doesn't match versionName \"$version\" in app/build.gradle.kts"
+            exit 1
+          fi
+
+      - name: Check the signing secrets
+        env:
+          KEYSTORE_BASE64: ${{ secrets.EYESHINE_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.EYESHINE_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.EYESHINE_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.EYESHINE_KEY_PASSWORD }}
+        run: |
+          missing=""
+          [ -n "$KEYSTORE_BASE64" ] || missing="$missing EYESHINE_KEYSTORE_BASE64"
+          [ -n "$KEYSTORE_PASSWORD" ] || missing="$missing EYESHINE_KEYSTORE_PASSWORD"
+          [ -n "$KEY_ALIAS" ] || missing="$missing EYESHINE_KEY_ALIAS"
+          [ -n "$KEY_PASSWORD" ] || missing="$missing EYESHINE_KEY_PASSWORD"
+          if [ -n "$missing" ]; then
+            echo "::error::Missing repository secrets:$missing. See 'Releases' in README.md."
+            exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+
+      - uses: jdx/mise-action@v5
+        with:
+          cache: false
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-disabled: true
+
+      - name: Install Android SDK packages
+        run: mise run app:sdk
+      - name: Unit tests
+        run: mise run app:test
+      - name: Build the release APK
+        env:
+          EYESHINE_KEYSTORE: ${{ runner.temp }}/release.jks
+          EYESHINE_KEYSTORE_PASSWORD: ${{ secrets.EYESHINE_KEYSTORE_PASSWORD }}
+          EYESHINE_KEY_ALIAS: ${{ secrets.EYESHINE_KEY_ALIAS }}
+          EYESHINE_KEY_PASSWORD: ${{ secrets.EYESHINE_KEY_PASSWORD }}
+        run: mise run app:release
+      - name: Check the APK is signed with the release key
+        run: |
+          certs=$(mise exec -- bash -c 'apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | tail -1) && "$apksigner" verify --print-certs app/build/outputs/apk/release/app-release.apk')
+          echo "$certs"
+          if echo "$certs" | grep -q "CN=Android Debug"; then
+            echo "::error::The release APK is signed with a debug key"
+            exit 1
+          fi
+      - name: Build the pitch deck
+        run: mise run deck:build
+
+      - name: Name the files
+        run: |
+          mkdir -p dist
+          cp app/build/outputs/apk/release/app-release.apk "dist/eyeshine-$GITHUB_REF_NAME-arm64.apk"
+          cp pitch-deck/build/eyeshine-pitch.pdf "dist/eyeshine-pitch-$GITHUB_REF_NAME.pdf"
+          (cd dist && sha256sum * > SHA256SUMS)
+
+      - uses: softprops/action-gh-release@v3
+        with:
+          files: dist/*
+          generate_release_notes: true

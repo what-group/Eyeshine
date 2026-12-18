@@ -16,6 +16,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.eyeshine.AppContainer
@@ -44,6 +45,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun ModelScreen(container: AppContainer, onBack: () -> Unit) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val explainer = container.explainer
     val caps = remember { container.capabilities() }
@@ -115,7 +117,7 @@ fun ModelScreen(container: AppContainer, onBack: () -> Unit) {
                         val e = explainer.explain(sampleFinding(), RoomType.HOTEL)
                         testOutput = when {
                             e.source == ExplanationSource.LANGUAGE_MODEL -> e.text
-                            e.blocked -> context.getString(R.string.model_blocked) + "\n\n" + e.text
+                            e.blocked -> resources.getString(R.string.model_blocked) + "\n\n" + e.text
                             else -> e.text
                         }
                         testing = false

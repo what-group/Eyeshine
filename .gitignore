@@ -18,3 +18,11 @@ pitch-deck/build/png/
 .cxx/
 *.litertlm
 /releases/
+
+# Editors
+.vscode/
+.zed/
+
+# Signing keys
+*.jks
+*.keystore

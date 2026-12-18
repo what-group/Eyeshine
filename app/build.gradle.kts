@@ -30,13 +30,25 @@ android {
         ndk { abiFilters += abis }
     }
 
+    signingConfigs {
+        val keystore = providers.environmentVariable("EYESHINE_KEYSTORE").orNull
+        if (keystore != null) {
+            create("release") {
+                storeFile = file(keystore)
+                storePassword = providers.environmentVariable("EYESHINE_KEYSTORE_PASSWORD").get()
+                keyAlias = providers.environmentVariable("EYESHINE_KEY_ALIAS").get()
+                keyPassword = providers.environmentVariable("EYESHINE_KEY_PASSWORD").get()
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            // Demo builds are signed with the debug key so they install directly.
-            // Replace with a real signing config before publishing.
-            signingConfig = signingConfigs.getByName("debug")
+            // The release workflow signs with the release key (EYESHINE_KEYSTORE).
+            // Without it, release builds use the debug key so they install directly.
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }
 

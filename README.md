@@ -12,236 +12,229 @@ Hidden cameras often sit inside ordinary things, like a phone charger or a clock
 - With the lights off, the phone's camera looks for the tiny infrared lights some cameras use to see in the dark.
 - With the torch on, it looks for the glint a lens gives back.
 
-## The unplug test
-
 ![Four steps: a charger is flagged, the phone saves a scan, the charger is unplugged, and the scan shows its signal is gone](docs/how-it-works.svg)
 
-If something looks suspicious, unplug it and scan again. When a signal disappears, the device was probably inside that object.
+If something looks suspicious, unplug it and scan again. When a signal disappears, the device was probably inside that object. At the end you get a list of what was checked and where you should still look by hand. Eyeshine never calls a room safe.
 
-At the end you get a list of what was checked and where you should still look by hand. Eyeshine never calls a room safe.
+[docs/app.md](docs/app.md) covers how the app works: the six steps, the rules behind every flag, privacy, what has been tested and the known limits.
 
-## Repo layout
+## What's in the repo
 
-```
-app/            Android app (Kotlin, Compose)
-gradle/, *.gradle.kts, gradlew   Gradle build for the app
-docs/           drawings used in this README
-pitch-deck/     Typst pitch deck, art scripts and built PDF
-video/          HyperFrames demo film, voice and sound scripts
-mise.toml       pinned tools and tasks for the deck and the film
-```
+| Path | Contents |
+|---|---|
+| `app/` | Android app (Kotlin, Jetpack Compose, CameraX, OpenCV, Room, LiteRT-LM) |
+| `gradle/libs.versions.toml` | Every library and plugin version, Kotlin and Compose included |
+| `build.gradle.kts`, `settings.gradle.kts`, `gradlew` | Gradle build and wrapper |
+| `docs/` | How the app works, and the drawings in this README |
+| `pitch-deck/` | Typst pitch deck, art scripts and the built PDF |
+| `video/` | HyperFrames demo film, voice and sound scripts |
+| `mise.toml` | Pinned tools and every task for the app, the deck and the film |
+| `.github/workflows/` | CI on every push and pull request, and releases from tags |
+| `.editorconfig` | Indentation and line endings for any editor |
 
-## Build and run the app
+## Set up your machine
 
-- **Android Studio 2025.1.4 or newer:** open the repo root and run the `app` configuration.
-- **Command line:** Gradle 8.13 needs JDK 17–21. The `java` on this machine's PATH is JDK 26,
-  so point `JAVA_HOME` at Android Studio's JDK first:
+Every tool is pinned in `mise.toml` and installed by [mise](https://mise.jdx.dev), so nobody installs a JDK, Gradle or the Android SDK by hand. These steps work on macOS, Linux and Windows.
 
-  ```bash
-  export JAVA_HOME="/c/Program Files/Android/Android Studio/jbr"
-  ./gradlew assembleDebug             # app/build/outputs/apk/debug/app-debug.apk
-  ./gradlew testDebugUnitTest         # JVM tests (rules, parsers, guardrail, geometry)
-  ./gradlew connectedDebugAndroidTest # OpenCV vision tests on a device or emulator
-  ./gradlew assembleRelease -Peyeshine.abis=arm64-v8a   # smaller phone-only APK
-  ```
-
-The toolchain is pinned on purpose. AGP 8.13 is the newest version Android Studio 2025.1.4
-can open. Every AndroidX version is the newest that still compiles against API 36: core 1.19+
-and Compose 1.12+ need API 37 and AGP 9.1. The VS Code Java extension tries to "fix" Gradle
-8.13 on JDK 26 by rewriting the wrapper to Gradle 9.6+, which AGP 8.x can't run on.
-`.vscode/settings.json` points it at Android Studio's JDK 21 so it leaves the wrapper alone.
-
-## The six steps
-
-| Step | What happens | Code |
-|---|---|---|
-| 01 Pick the room | Hotel, hostel/PG, trial room or washroom, each with its own hiding spots and plug-in suspects | `model/RoomCatalog.kt`, `res/values/strings.xml` |
-| 02 Radio check | Wi-Fi scan, Bluetooth LE scan, and mDNS + WS-Discovery (ONVIF) + SSDP on the room's Wi-Fi (~30 s) | `radio/` |
-| 03 Lights off | IR check starts only once the light sensor reads ≤10 lux for 2 s. "This room can't go dark" is recorded in the summary | `ui/sweep/CameraCheck.kt` (`LightsGate`) |
-| 04 Lens check | Torch blinks (400 ms on/off); points that shine only with the torch on and stay fixed in the room are marked. Then the **close look**: each hiding spot from 3 angles, zoomed in (telephoto lens if the phone has one), plus the tube trick | `vision/`, `vision/CloseLookGuide.kt`, `ui/sweep/CloseLook.kt` |
-| 05 Unplug test | Flag an object, save a scan, unplug it and wait 30–60 s, scan again, see what's gone. A **magnetic reading** taken as it is switched off catches wired cameras. A second tab, the **magnetic scan**, checks objects that aren't plugged in | `rules/RulesEngine.unplug`, `ui/sweep/UnplugStep.kt`, `ui/sweep/Magnetic.kt` |
-| 06 Summary | What ran and what didn't (and why), findings, hand-check list, PDF with time and place | `ui/sweep/SummaryStep.kt`, `report/PdfReport.kt` |
-
-## Old and new phones
-
-The same APK runs on any Android 10+ phone. `capability/DeviceCapabilities.kt` checks the
-phone each time the app starts, and every extra switches itself on or off. **What this phone
-can do** (on the home screen) lists each one as On or Off:
-
-| Extra | Needs | Without it |
-|---|---|---|
-| Pro camera controls | Camera2 manual sensor (FULL/LEVEL_3) for long exposures; noise reduction mode OFF | IR check uses normal exposure |
-| Gyroscope map | Gyroscope + rotation vector | No direction map; close-look angles are timed instead of measured |
-| Compass | Magnetometer | Magnetic scan and magnetic unplug check are skipped, and the summary says why |
-| Telephoto lens | A rear lens ≥ 1.8× the main camera's focal length | Close looks use 2× digital zoom (or none) |
-| Strong vibration | Vibrator with amplitude control | Simple buzz |
-| Evidence photos | The camera can run preview + analysis + still capture together | Only the small crop of each mark |
-
-On a phone with a multi-camera, the close look reads which physical lens is active
-(`LOGICAL_MULTI_CAMERA_ACTIVE_PHYSICAL_ID`) and labels the zoom "optical" or "digital".
-
-## Fixed rules decide what to flag
-
-`rules/RulesEngine.kt` makes every decision. The language model only words the explanation.
-
-| Rule | Flag ("look closer") when | Otherwise |
-|---|---|---|
-| Wi-Fi hotspot | Camera-like SSID **or** camera-maker MAC prefix, **and** signal ≥ −60 dBm | Weak or loose match → "worth a look" note |
-| Bluetooth | Camera-like name, camera-maker company ID (e.g. Hikvision 0x0E25) or MAC prefix, and max RSSI ≥ −70 dBm | Note |
-| Room Wi-Fi | ONVIF ProbeMatch, video mDNS service (`_rtsp._tcp`, …), HomeKit camera category, camera-like SSDP/mDNS name | Listed only |
-| Infrared | Small bright point, in view ≥ 1.2 s in ≥ 60 % of frames, in the dark | — |
-| Lens | Bright in ≥ 3 torch-on cycles, dark in ≥ ⅔ of torch-off checks, phone moved ≥ 1.5° | Light sources (lit with torch off) are dropped |
-| Close look | Same lens rule; the mark is labelled with the spot being checked. An angle counts after 3 s held steady, and the next one only after the phone turns ≥ 8° | — |
-| Unplug | A device seen before (Wi-Fi ≥ −80 dBm) is missing from a *fresh* second scan | "Nothing disappeared" note, with its caveat |
-| Magnetic unplug | Field next to the object changes ≥ 2 µT (vector, gyroscope phones) or ≥ 3 µT (strength only) when switched off, phone turned < 2° and tilted < 3°, **and** the user said nothing was connected | Change on an object in use (clock, lamp) → note. Phone moved → not compared |
-| Magnetic scan | — (metal and magnets move the reading too) | Change ≥ 20 µT from the open-air reading → "worth a look" note; 8–20 µT shown as "some change" |
-
-Data behind the rules:
-
-- `assets/camera_oui.tsv`: 218 camera-maker MAC prefixes from the IEEE registry (via
-  Wireshark's `manuf`, December 2026). Regenerate it when the registry changes.
-- `radio/CameraSignatures.kt`: SSID and name patterns, Bluetooth SIG company IDs and mDNS types.
-
-Points are tracked as world directions (rotation-vector sensor), so a mark stays on the right
-spot as you pan. The phone buzzes when you point back at one, and coverage is counted in 10°
-slices.
-
-Every new mark also gets a full-resolution photo when the camera can take one. For the lens
-check the torch is held on for the photo, so the glint shows. Each finding card has
-**Open photo**, and the PDF includes a scaled-down copy.
-
-## Magnetic checks
-
-A wired camera has no radio, and without infrared LEDs nothing glows, but it still uses power.
-Current makes a magnetic field, and every phone compass can measure it within a few
-centimetres (`sensors/Magnetometer.kt`).
-
-- **Magnetic unplug check** (step 05, before unplugging): the phone rests against the object
-  and stays still. It reads the field for 3 s, beeps twice for the user to switch the object off
-  at the wall, then reads again. The phone's turn is measured with the gyroscope-only game
-  rotation vector, because the compass-based one would read a changing field as a turn. If
-  Android re-calibrates the compass between the readings (its estimate of the phone's own
-  magnetism moves), the raw readings are compared instead.
-- **Magnetic scan** (step 05, second tab): a 2 s reading in open air, then the phone moves over
-  an object. The beeping speeds up as the reading moves away from the open-air value.
-
-Feedback is sound, not vibration: the vibration motor holds a magnet that would disturb the
-readings. A battery, speaker, motor, steel screw or metal shelf also moves the reading, so the
-magnetic scan only ever adds "worth a look" notes.
-
-## Language model
-
-On phones with about 6 GB RAM and a 64-bit CPU, LiteRT-LM (`litertlm-android` 0.20.1) runs a
-`.litertlm` model on the GPU, falling back to the CPU. It explains each finding in the phone's
-language. Every answer passes `explain/Guardrail.kt`, which rejects "safe", "clear", "no
-cameras", "nothing to worry about" and the Hindi equivalents. A rejected or failed answer falls
-back to the fixed sentence. A unit test also checks that every fixed sentence, in English and
-Hindi, passes the same guardrail.
-
-The app never downloads anything. Add a model in either of two ways:
-
-- **Language model → Import a .litertlm model** (copies it into private storage).
-- `adb push model.litertlm /sdcard/Android/data/app.eyeshine/files/models/`
-
-Pick a multilingual model if explanations should come out in Hindi or other Indian languages.
-
-## Privacy
-
-- **No servers.** The app never contacts a server. `INTERNET` is only there because Android
-  requires it for any socket, including the local multicast discovery sockets.
-- **No port scans or connections.** It sends multicast discovery queries (mDNS, WS-Discovery,
-  SSDP) and reads the replies. It never port-scans and never connects to devices.
-- **Data stays on the phone.** Sweeps live in a private Room database. Backup and
-  device-transfer are disabled (`data_extraction_rules.xml`). PDFs leave only when the user
-  shares them.
-- **Refusing a permission never stops a sweep.** The summary lists which checks didn't run and
-  why.
-
-## What's verified, and what still needs real hardware
-
-Verified:
-
-- **Unit tests:** 52 JVM tests cover the rules engine, the unplug diff, the magnetic rules
-  (change, wobble, turned phone, re-calibration, no gyroscope), the close-look guide, the mDNS
-  codec, the WS-Discovery and SSDP parsers, the guardrail (both languages), the scan budget,
-  geometry and coverage.
-- **Device tests:** 6 instrumented tests run OpenCV and the IR/lens rules on synthetic frames:
-  - a steady point is marked,
-  - flicker and lamps are not,
-  - a torch-only glint is marked while the phone turns,
-  - a light that stays on with the torch off is not.
-- **Emulator walkthrough (API 36):** the full flow from first run to PDF. The real Wi-Fi scan
-  found the emulator's access point, and the real mDNS browse found its `_adb._tcp` service.
-  The PDF record was saved.
-
-- **Emulator run of 0.2.0 (API 36):** "What this phone can do" switched each extra on or off
-  by itself (compass on, telephoto off, noise reduction off available, 1.2 MP photos), and the
-  IR check ran with the new camera setup. With the emulator's magnetic field moved by hand,
-  the magnetic scan read +31.3 µT ("strong reading"). The lens step fell back to the tube trick
-  on a phone without a torch. The magnetic unplug check is covered by the unit tests above; its
-  emulator run wasn't finished.
-
-Still needs a real phone:
-
-- Bluetooth results (the emulator has no Bluetooth devices).
-- Torch blinking, the lens check and the close look (the emulator has no torch).
-- Whether the zoom switches to the telephoto lens, and the evidence photo taken with the torch on.
-- IR sensitivity in a dark room.
-- Magnetic readings next to real chargers, clocks and hidden cameras.
-- The language model (the emulator has 2 GB RAM).
-
-Thresholds such as −60 dBm, 10 lux, 1.2 s, blob sizes and the magnetic 2 µT / 8 µT / 20 µT
-are reasoned defaults that need tuning against real cameras.
-
-## Known limits
-
-The app can't find:
-
-- wired cameras without infrared LEDs, if the lens check doesn't see the lens and the magnetic
-  checks miss them (a camera on a separate power supply, or one buried in a metal object),
-- cameras on a network you haven't joined,
-- 940 nm "no-glow" infrared.
-
-Main-camera IR-cut filters also weaken infrared, so the IR check offers the front camera, which
-often sees infrared better.
-
-Other gaps in the current build:
-
-- **Android 17 local network permission:** the app targets API 36, so on Android 17 it runs
-  under the implicit `ACCESS_LOCAL_NETWORK` grant. It still declares the permission, requests it
-  on API 37+, and reports EPERM failures as "permission refused".
-- **NPU:** not used yet. The deck's NPU path needs SoC-specific model builds; the app uses GPU,
-  then CPU.
-- **Hindi:** covers the safety-critical text (limits, findings, summary, what to do if a camera
-  is found) and needs a native-speaker review. Other text falls back to English.
-
-## App code layout
-
-```
-app/src/main/java/app/eyeshine/
-  model/       data types, room catalog
-  radio/       Wi-Fi + BLE scanners, scan budget, OUI table, signatures
-  radio/lan/   mDNS codec, WS-Discovery, SSDP, LAN discovery
-  rules/       the rules engine
-  vision/      OpenCV detector, IR/lens engine, CameraX rig, geometry, close-look guide
-  sensors/     light, motion, orientation, compass, coverage map, haptics, beeps, torch, location
-  explain/     fixed sentences, LiteRT-LM, guardrail, text-to-speech
-  report/      PDF record
-  data/        Room database, repository, preferences
-  ui/          Compose screens (onboarding, home, six sweep steps, close look, magnetic checks, help, model)
-```
-
-## Build the deck
-
-Every tool is pinned with [mise](https://mise.jdx.dev).
+### 1. Install mise
 
 ```bash
+brew install mise
+```
+
+On Linux, run `curl https://mise.run | sh`. On Windows, run `winget install jdx.mise`.
+
+Then hook it into your shell, so the pinned tools and `JAVA_HOME` / `ANDROID_HOME` switch on whenever you `cd` into the repo:
+
+```bash
+echo 'eval "$(mise activate zsh)"' >> ~/.zshrc
+```
+
+For bash, use `~/.bashrc` and `mise activate bash`. For PowerShell, add `mise activate pwsh | Out-String | Invoke-Expression` to your `$PROFILE`. Open a new terminal afterwards.
+
+### 2. Install the pinned tools
+
+```bash
+git clone git@github.com:what-group/Eyeshine.git
+cd Eyeshine
+mise trust
 mise install
+```
+
+`mise trust` is needed once, because `mise.toml` defines tasks. `mise install` fetches:
+
+| Tool | Version | Used for |
+|---|---|---|
+| Java (Temurin) | 21 | Gradle and the Android build. Gradle 8.13 won't run on a newer JDK |
+| Gradle | 8.13 | The `app:*` tasks. Same version as the wrapper |
+| Android SDK command-line tools | 24.0 | `android sdk`, `adb` (after step 3), `lint`. mise sets `ANDROID_HOME` to this SDK |
+| Typst, typstyle, Python, fonttools, uv | see `mise.toml` | The pitch deck |
+| Node | 24 | The deck art and the film |
+
+Check it worked:
+
+```bash
+java -version            # 21
+gradle --version         # Gradle 8.13
+echo $ANDROID_HOME       # .../mise/installs/android-sdk/24.0
+```
+
+### 3. Install the Android SDK packages
+
+```bash
+mise run app:sdk
+```
+
+This installs `platform-tools` (for `adb`) and the API 36 platform into mise's SDK with the new `android sdk` command; `sdkmanager` is deprecated in these tools. Installing a package accepts the [Android SDK licence](https://developer.android.com/studio/terms) without a prompt, so read it first if you haven't. Gradle downloads the build tools (35.0.0) on the first build. Run it once per machine, and again if you change the `android-sdk` version in `mise.toml`.
+
+## Build and run from the command line
+
+| Command | What it does |
+|---|---|
+| `mise run app:build` | Debug APK at `app/build/outputs/apk/debug/app-debug.apk` |
+| `mise run app:install` | Builds and installs the debug APK on the connected phone or emulator |
+| `mise run app:test` | JVM unit tests (rules, parsers, guardrail, geometry) |
+| `mise run app:device-test` | OpenCV vision tests on a connected phone or emulator |
+| `mise run app:lint` | Android lint on the debug build |
+| `mise run app:release` | Smaller phone-only release APK (arm64-v8a), signed with the debug key unless the [release key](#one-time-setup-the-release-key) is set |
+| `mise run app:clean` | Deletes the build output |
+| `mise run build` | Builds the app, the deck and the film |
+| `mise run test` | Every test that needs no device |
+| `mise tasks` | Lists every task |
+
+### Run it on your phone
+
+Most of Eyeshine needs real hardware (torch, Bluetooth, IR-sensitive camera, compass), so test on a phone running Android 10 or newer.
+
+1. Open **Settings → About phone** and tap **Build number** seven times. On vivo and iQOO phones, tap **Software version** instead.
+2. In **Developer options**, turn on **USB debugging**. Some phones also need **Install via USB**.
+3. Plug the phone in, allow the debugging prompt on its screen, and check that it's listed:
+
+   ```bash
+   adb devices
+   ```
+
+4. Run `mise run app:install`, then open Eyeshine on the phone.
+
+To skip the cable, turn on **Wireless debugging** in Developer options, choose **Pair device with pairing code**, then run `adb pair <ip>:<port>` and `adb connect <ip>:<port>` with the addresses the phone shows.
+
+## Set up Android Studio
+
+Android Studio is optional; everything above works without it. Use version 2025.1.4 or newer.
+
+1. **Open the repo root** (`Eyeshine/`, not `app/`) with **File → Open**.
+2. **Use mise's Android SDK.** Open **Settings → Languages & Frameworks → Android SDK** (on macOS, **Android Studio → Settings**). Next to **Android SDK Location**, choose **Edit** and paste the output of `mise where android-sdk`. Studio writes the path to `local.properties`, which is git-ignored. If you skip this, Studio uses its own SDK in `~/Library/Android/sdk` (macOS) or `%LOCALAPPDATA%\Android\Sdk` (Windows), which also works but is a second copy.
+3. **Use JDK 21 for Gradle.** Open **Settings → Build, Execution, Deployment → Build Tools → Gradle**. Set **Gradle JDK** to the JDK at `mise where java` (**Add JDK from disk**), or to Studio's embedded JDK 21. Don't pick a JDK newer than 21.
+4. **Sync** with the elephant icon, or **File → Sync Project with Gradle Files**. The first sync downloads Gradle 8.13 through the wrapper and every library in `gradle/libs.versions.toml`.
+5. **Decline the AGP Upgrade Assistant.** Studio may offer to move to a newer Android Gradle Plugin or a newer Gradle. Say no: the versions are pinned on purpose (see [Pinned versions](#pinned-versions)).
+6. **Run the app.** Pick the `app` configuration and your phone in the toolbar, then press **Run**. To run tests, right-click `app/src/test` (JVM) or `app/src/androidTest` (needs a device) and choose **Run Tests**.
+
+### Emulator
+
+Open **Device Manager → Create Virtual Device**, pick a Pixel, and install an **API 36** system image (arm64 on Apple Silicon, x86_64 on Intel and most Windows PCs). The debug build includes both ABIs.
+
+The emulator can walk through the whole sweep and save the PDF, and its **Extended controls → Virtual sensors** can move the magnetic field by hand. It has no torch and no Bluetooth devices, and its camera doesn't see infrared, so the lens check, close look, Bluetooth results and IR check need a real phone.
+
+### Editor settings
+
+Use any editor. `.editorconfig` sets the formatting (4 spaces for Kotlin, Kotlin script and XML, 2 for everything else, LF line endings). Editor folders such as `.idea/`, `.vscode/` and `.zed/` are git-ignored, so keep personal settings there. If your editor runs Gradle itself, start it from a terminal inside the repo so it picks up mise's `JAVA_HOME`, or point its Java setting at `mise where java`.
+
+## Add the on-device language model (optional)
+
+On phones with about 6 GB of RAM and a 64-bit CPU, Eyeshine can explain each finding with a local LiteRT-LM model. The app never downloads anything, and `*.litertlm` files are git-ignored, so add a model yourself:
+
+```bash
+adb push model.litertlm /sdcard/Android/data/app.eyeshine/files/models/
+```
+
+Or use **Language model → Import a .litertlm model** in the app. Without a model, the app uses fixed sentences. Pick a multilingual model if explanations should come out in Hindi or other Indian languages.
+
+## Pinned versions
+
+The app's toolchain is held back on purpose:
+
+- **AGP 8.13** is the newest Android Gradle Plugin that Android Studio 2025.1.4 can open.
+- **API 36** is the compile and target SDK. Every AndroidX version is the newest that still compiles against it: core 1.19+ and Compose 1.12+ need API 37 and AGP 9.1.
+- **Gradle 8.13** is what AGP 8.13 needs, and it runs only on JDK 17–21, so mise pins JDK 21.
+
+Gradle 8.13 is pinned twice: in `mise.toml` for the tasks, and in `gradle/wrapper/gradle-wrapper.properties` for Android Studio. Change both together. Library versions, Kotlin and Compose included, live only in `gradle/libs.versions.toml`.
+
+## CI and releases
+
+GitHub Actions runs the same mise tasks you run locally, on Ubuntu.
+
+**CI** (`.github/workflows/ci.yml`) runs on every push to `main`, every pull request, and by hand from the Actions tab:
+
+- **App:** `app:sdk`, `app:lint`, `app:test` and `app:build`. The debug APK is kept for 14 days as the `eyeshine-debug-apk` artifact. When a step fails, the lint and test reports are uploaded as `app-reports`.
+- **Deck and film:** `deck:build` and `video:check`. The PDF is kept as the `eyeshine-pitch` artifact.
+
+The device tests need a phone, so they aren't in CI. Run `mise run app:device-test` before you tag a release.
+
+**Release** (`.github/workflows/release.yml`) runs when you push a tag such as `v0.3.0`. It checks that the tag matches `versionName`, runs the unit tests, builds the arm64 release APK with the release key, checks the APK isn't signed with a debug key, builds the deck, and publishes a GitHub Release with the APK, the PDF, a `SHA256SUMS` file and generated release notes. The release job doesn't restore caches, so nothing from another workflow can end up in a release.
+
+### One-time setup: the release key
+
+Android only installs an update over an existing install when both are signed with the same key, so every release is signed with one key kept in the repository's secrets. Create it once, outside the repo:
+
+```bash
+mise exec -- keytool -genkeypair -v -keystore ~/eyeshine-release.jks -alias eyeshine -keyalg RSA -keysize 4096 -validity 10000
+```
+
+keytool asks for a password and a name. With its default PKCS12 format, the key password is the same as the keystore password. Then add the four secrets; `gh` asks for each value you don't pass:
+
+```bash
+base64 -i ~/eyeshine-release.jks | gh secret set EYESHINE_KEYSTORE_BASE64
+```
+
+```bash
+gh secret set EYESHINE_KEYSTORE_PASSWORD
+```
+
+```bash
+gh secret set EYESHINE_KEY_ALIAS --body eyeshine
+```
+
+```bash
+gh secret set EYESHINE_KEY_PASSWORD
+```
+
+On Linux, use `base64 -w0 ~/eyeshine-release.jks` in the first command. Keep the `.jks` file and its password in a password manager: if the key is lost, a new release can't be installed over an old one, and everyone has to uninstall first. `*.jks` and `*.keystore` files are git-ignored.
+
+Without the secrets, the release workflow stops and names the ones that are missing. To sign a local build with the release key, set `EYESHINE_KEYSTORE` (the path to the `.jks`), `EYESHINE_KEYSTORE_PASSWORD`, `EYESHINE_KEY_ALIAS` and `EYESHINE_KEY_PASSWORD` before `mise run app:release`.
+
+### Cut a release
+
+1. In `app/build.gradle.kts`, raise `versionCode` by one and set `versionName`, for example `0.3.0`.
+2. Commit, push to `main`, and wait for CI to pass.
+3. Tag the commit and push the tag:
+
+   ```bash
+   git tag v0.3.0 && git push origin v0.3.0
+   ```
+
+The release appears under **Releases** on GitHub a few minutes later.
+
+## Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| `SDK location not found` | mise isn't active in this shell. Run `mise install` in the repo and check `echo $ANDROID_HOME`, or set the SDK in Android Studio (step 2 above) |
+| `Failed to find target with hash string 'android-36'` or `… licences have not been accepted` | Run `mise run app:sdk` |
+| `Unsupported class file major version` or Gradle refuses to start | Gradle is on a JDK newer than 21. Check `java -version` in the terminal, or **Gradle JDK** in Android Studio |
+| Android Studio times out downloading `gradle-8.13-bin.zip` | Under **Settings → Build Tools → Gradle**, set **Distribution** to **Local installation** and use the `gradle-8.13` folder inside `mise where gradle` |
+| `adb devices` shows `unauthorized` | Unlock the phone and accept the USB debugging prompt. If it never appears, revoke USB debugging authorisations in Developer options and plug in again |
+| `INSTALL_FAILED_UPDATE_INCOMPATIBLE` | The installed Eyeshine was built on another machine, so it's signed with a different debug key. Run `adb uninstall app.eyeshine` (this deletes its saved sweeps), then install again |
+| `adb uninstall` prints `DELETE_FAILED_INTERNAL_ERROR` | Some custom ROMs print this even when the uninstall worked. Check with `adb shell pm list packages app.eyeshine`: no output means it's gone |
+| `adb` not found after `app:sdk` | Open a new terminal or `cd` out of the repo and back in, so mise adds `platform-tools` to `PATH` |
+
+## Pitch deck
+
+```bash
 mise run deck:build
 ```
 
-The PDF lands in `pitch-deck/build/eyeshine-pitch.pdf`. Other tasks: `deck:watch` rebuilds on save, `deck:art` redraws the drawings (needs Google Chrome), and `deck:team` redraws the team portraits.
+The PDF lands in `pitch-deck/build/eyeshine-pitch.pdf`. `deck:watch` rebuilds on save, `deck:png` renders every slide to PNG, and `deck:fmt` formats the Typst sources. `deck:art` redraws the drawings and needs Google Chrome. `deck:team` redraws the team portraits and needs the VoxShield repo checked out next to this one.
 
-## Make the film
+## Demo film
 
-The 1:50 demo film in `video/` is voiced and scored with ElevenLabs and rendered with HyperFrames. See [video/README.md](video/README.md), or run `mise run video:render` once `video/.env` holds an ElevenLabs key.
+The 1:50 demo film in `video/` is voiced and scored with ElevenLabs and rendered with HyperFrames. Copy `video/.env.example` to `video/.env` and add an ElevenLabs key, then run `mise run video:render`. See [video/README.md](video/README.md) for how it fits together.
