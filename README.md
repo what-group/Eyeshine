@@ -66,8 +66,8 @@ In the app, open **Settings → Report a problem**, or tap **Post on GitHub** af
 
 ## Made by
 
-[What Group](https://github.com/what-group): [@anishshobithps](https://github.com/anishshobithps) and [@SANTHSIM22](https://github.com/SANTHSIM22).
+[What Group](https://github.com/what-group).
 
 ## License
 
-[Apache License 2.0](LICENSE). See [NOTICE](NOTICE) for attribution.
+[Apache License 2.0](LICENSE), © 2026 What Group. See [NOTICE](NOTICE) for attribution.

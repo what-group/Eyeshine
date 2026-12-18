@@ -131,7 +131,8 @@ Settings → **Smart explanations** offers, in this order:
 
 ## Privacy
 
-- **Nothing is uploaded.** No account, no analytics. The app goes online only when the user taps **Download** for the AI model (huggingface.co) or opens a GitHub link in the browser.
+- **Nothing is uploaded.** No account, no analytics. The app goes online to check GitHub's releases API for a new version once a day (Settings → Updates), when the user taps **Download** for the AI model (huggingface.co), and when they open a GitHub link in the browser.
+- **Updates.** Release builds download a newer `eyeshine-vX.Y.Z-arm64.apk` on Wi-Fi, check it against the SHA-256 GitHub publishes, and install it with `PackageInstaller` when the user leaves the app (`update/`). Android asks once; after that Eyeshine is its own installer and later updates go through without a prompt. Debug builds are signed with a different key, so they never update themselves: Settings opens the release page instead.
 - **Local network.** It sends multicast discovery queries (mDNS, WS-Discovery, SSDP) and then the camera-port check above, only to devices that announced themselves. It never sweeps the network.
 - **Data stays on the phone.** The room record lives in a private database, and backup and device transfer are off (`data_extraction_rules.xml`). **Start over** deletes the results, photos and PDF. PDFs leave only when the user shares them.
 - **Crash reports.** A crash is saved on the phone (`report/CrashLog.kt`). On the next start the app shows it and offers **Copy** and **Post on GitHub**, which opens a prefilled issue form (`.github/ISSUE_TEMPLATE/crash.yml`). It holds the app version, phone model, Android version and the error trace, and nothing else. Nothing is sent unless the user posts it.

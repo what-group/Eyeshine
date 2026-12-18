@@ -17,6 +17,8 @@ import app.eyeshine.radio.lan.LanDiscovery
 import app.eyeshine.report.CrashLog
 import app.eyeshine.report.PdfReport
 import app.eyeshine.rules.RulesEngine
+import app.eyeshine.update.AutoUpdate
+import app.eyeshine.update.Updater
 import app.eyeshine.sensors.Beeper
 import app.eyeshine.sensors.Haptics
 import kotlinx.coroutines.CoroutineScope
@@ -33,6 +35,7 @@ class EyeshineApp : Application() {
         super.onCreate()
         container = AppContainer(this)
         container.crashLog.install()
+        container.autoUpdate.start()
     }
 }
 
@@ -63,6 +66,8 @@ class AppContainer(val app: Application) {
     val pdf: PdfReport get() = PdfReport(app)
     val crashLog = CrashLog(app)
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    val updater = Updater(app)
+    val autoUpdate = AutoUpdate(app, prefs, updater, scope)
 
     /** OpenCV's native library ships inside the app; no separate OpenCV Manager is needed. */
     val openCvReady: Boolean by lazy { runCatching { OpenCVLoader.initLocal() }.getOrDefault(false) }

@@ -43,6 +43,7 @@ import app.eyeshine.ui.settings.ModelScreen
 import app.eyeshine.ui.settings.PermissionsScreen
 import app.eyeshine.ui.settings.SettingsScreen
 import app.eyeshine.ui.settings.TermsScreen
+import app.eyeshine.ui.settings.UpdateReadyDialog
 import app.eyeshine.ui.shared.Problem
 import app.eyeshine.ui.shared.ProblemSheet
 import app.eyeshine.ui.shared.ReportPreview
@@ -152,6 +153,7 @@ private fun Main(container: AppContainer) {
             Route.Magnet -> MagnetTool(room, container, onBack = nav::pop)
         }
     }
+    UpdateReadyDialog(container)
     ProblemSheet(problem, onDismiss = {
         if (problem?.crash == true) container.crashLog.clear()
         problem = null

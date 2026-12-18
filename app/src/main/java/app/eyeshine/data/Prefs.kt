@@ -27,6 +27,14 @@ class Prefs(context: Context) {
         get() = runCatching { Appearance.valueOf(sp.getString("appearance", null) ?: "") }.getOrDefault(Appearance.SYSTEM)
         set(v) = sp.edit { putString("appearance", v.name) }
 
+    var autoUpdate: Boolean
+        get() = sp.getBoolean("auto_update", true)
+        set(v) = sp.edit { putBoolean("auto_update", v) }
+
+    var lastUpdateCheck: Long
+        get() = sp.getLong("last_update_check", 0L)
+        set(v) = sp.edit { putLong("last_update_check", v) }
+
     var languageModelOn: Boolean
         get() = sp.getBoolean("llm_on", true)
         set(v) = sp.edit { putBoolean("llm_on", v) }

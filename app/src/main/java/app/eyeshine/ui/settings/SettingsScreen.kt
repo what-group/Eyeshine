@@ -65,6 +65,8 @@ fun SettingsScreen(container: AppContainer, nav: Nav, onProblem: () -> Unit) {
             Separator()
             ListRow(title = stringResource(R.string.settings_limits), icon = Icon.INFO, onClick = { nav.push(Route.Limits) })
         }
+        SectionLabel(stringResource(R.string.update_title))
+        UpdatesGroup(container)
         Group {
             ListRow(title = stringResource(R.string.settings_problem), icon = Icon.ALERT, onClick = onProblem)
             Separator()

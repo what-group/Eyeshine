@@ -28,8 +28,6 @@ import app.eyeshine.ui.components.SectionLabel
 import app.eyeshine.ui.components.Separator
 import app.eyeshine.ui.theme.Tokens
 
-private val people = listOf("anishshobithps", "SANTHSIM22")
-
 private val credits = listOf(
     R.string.about_credit_compose,
     R.string.about_credit_unstyled,
@@ -57,10 +55,6 @@ fun AboutScreen(onBack: () -> Unit) {
         SectionLabel(stringResource(R.string.about_made_by))
         Group {
             ListRow(title = stringResource(R.string.about_team), icon = Icon.GITHUB, onClick = { open("https://github.com/what-group") })
-            people.forEach { handle ->
-                Separator()
-                ListRow(title = "@$handle", icon = Icon.EYE, onClick = { open("https://github.com/$handle") })
-            }
         }
         Group {
             ListRow(title = stringResource(R.string.about_source), icon = Icon.GITHUB, onClick = { open(Issues.REPO) })
