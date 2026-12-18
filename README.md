@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/logo.svg" width="128" height="128" alt="Eyeshine logo: a glowing slit-pupil iris with a white glint">
+  <img src="docs/logo.svg" width="128" height="128" alt="Eyeshine logo: a glowing amber camera aperture with a white glint">
 </p>
 
 <h1 align="center">Eyeshine</h1>
