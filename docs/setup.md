@@ -119,7 +119,7 @@ It moves JDK 21, Gradle 9, AGP 9 and the SDK tools 24 to the newest version in t
 | `app/` | Android app (Kotlin, Jetpack Compose, CameraX, OpenCV, Room, LiteRT-LM) |
 | `gradle/libs.versions.toml` | Every library and plugin version |
 | `build.gradle.kts`, `settings.gradle.kts`, `gradlew` | Gradle build and wrapper |
-| `docs/` | These guides and the drawings in the README |
+| `docs/` | These guides and the logo |
 | `mise.toml` | Pinned tools and every task |
 | `.github/workflows/` | CI on every push and pull request, releases from tags |
 | `.editorconfig` | Indentation and line endings for any editor |
