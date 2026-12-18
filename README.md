@@ -24,19 +24,6 @@
   <a href="docs/setup.md">Build it</a>
 </p>
 
-![A phone charger with a hidden lens, next to a clock, a mirror, a power strip and a smoke detector](docs/hiding-spots.svg)
-
-## What it checks
-
-- **Radio check:** listens for the Wi-Fi and Bluetooth signals small cameras send out.
-- **Infrared check:** with the lights off, looks for the tiny IR lights some cameras use to see in the dark.
-- **Lens check:** with the torch on, looks for the glint a lens gives back.
-- **Unplug test:** unplug a suspect and scan again. If a signal disappears, it was probably inside that object.
-
-At the end you get a record of what was checked and where to still look by hand. Eyeshine never calls a room safe.
-
-![Four steps: a charger is flagged, the phone saves a scan, the charger is unplugged, and the scan shows its signal is gone](docs/how-it-works.svg)
-
 ## Quick start
 
 Needs [mise](https://mise.jdx.dev) and a phone on Android 12 or newer with USB debugging on.
