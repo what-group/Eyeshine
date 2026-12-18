@@ -1,10 +1,5 @@
 .DS_Store
 
-# Pitch deck
-pitch-deck/.cache/
-pitch-deck/fonts/
-pitch-deck/build/png/
-
 # Android app
 *.iml
 .gradle/

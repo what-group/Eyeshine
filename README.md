@@ -2,7 +2,7 @@
 
 ![A phone charger with a hidden lens, next to a clock, a mirror, a power strip and a smoke detector](docs/hiding-spots.svg)
 
-Eyeshine helps you check a hotel or hostel room for hidden cameras, using only your phone. It's our entry for the Open Innovation track of the iQOO Builders Cup (India Edition). This repo holds the Android app, the pitch deck and a short demo film.
+Eyeshine helps you check a hotel or hostel room for hidden cameras, using only your phone. It runs entirely on the device: no account, no server, nothing uploaded. This repo holds the Android app.
 
 ## The idea
 
@@ -26,11 +26,10 @@ If something looks suspicious, unplug it and scan again. When a signal disappear
 | `gradle/libs.versions.toml` | Every library and plugin version, Kotlin and Compose included |
 | `build.gradle.kts`, `settings.gradle.kts`, `gradlew` | Gradle build and wrapper |
 | `docs/` | How the app works, and the drawings in this README |
-| `pitch-deck/` | Typst pitch deck, art scripts and the built PDF |
-| `video/` | HyperFrames demo film, voice and sound scripts |
-| `mise.toml` | Pinned tools and every task for the app, the deck and the film |
+| `mise.toml` | Pinned tools and every task for the app |
 | `.github/workflows/` | CI on every push and pull request, and releases from tags |
 | `.editorconfig` | Indentation and line endings for any editor |
+| `LICENSE`, `NOTICE` | Apache License 2.0 |
 
 ## Set up your machine
 
@@ -68,8 +67,6 @@ mise install
 | Java (Temurin) | 21 | Gradle and the Android build. Gradle 8.13 won't run on a newer JDK |
 | Gradle | 8.13 | The `app:*` tasks. Same version as the wrapper |
 | Android SDK command-line tools | 24.0 | `android sdk`, `adb` (after step 3), `lint`. mise sets `ANDROID_HOME` to this SDK |
-| Typst, typstyle, Python, fonttools, uv | see `mise.toml` | The pitch deck |
-| Node | 24 | The deck art and the film |
 
 Check it worked:
 
@@ -98,7 +95,7 @@ This installs `platform-tools` (for `adb`) and the API 36 platform into mise's S
 | `mise run app:lint` | Android lint on the debug build |
 | `mise run app:release` | Smaller phone-only release APK (arm64-v8a), signed with the debug key unless the [release key](#one-time-setup-the-release-key) is set |
 | `mise run app:clean` | Deletes the build output |
-| `mise run build` | Builds the app, the deck and the film |
+| `mise run build` | Same as `app:build` |
 | `mise run test` | Every test that needs no device |
 | `mise tasks` | Lists every task |
 
@@ -165,12 +162,11 @@ GitHub Actions runs the same mise tasks you run locally, on Ubuntu.
 
 **CI** (`.github/workflows/ci.yml`) runs on every push to `main`, every pull request, and by hand from the Actions tab:
 
-- **App:** `app:sdk`, `app:lint`, `app:test` and `app:build`. The debug APK is kept for 14 days as the `eyeshine-debug-apk` artifact. When a step fails, the lint and test reports are uploaded as `app-reports`.
-- **Deck and film:** `deck:build` and `video:check`. The PDF is kept as the `eyeshine-pitch` artifact.
+`app:sdk`, `app:lint`, `app:test` and `app:build`. The debug APK is kept for 14 days as the `eyeshine-debug-apk` artifact. When a step fails, the lint and test reports are uploaded as `app-reports`.
 
 The device tests need a phone, so they aren't in CI. Run `mise run app:device-test` before you tag a release.
 
-**Release** (`.github/workflows/release.yml`) runs when you push a tag such as `v0.3.0`. It checks that the tag matches `versionName`, runs the unit tests, builds the arm64 release APK with the release key, checks the APK isn't signed with a debug key, builds the deck, and publishes a GitHub Release with the APK, the PDF, a `SHA256SUMS` file and generated release notes. The release job doesn't restore caches, so nothing from another workflow can end up in a release.
+**Release** (`.github/workflows/release.yml`) runs when you push a tag such as `v0.3.0`. It checks that the tag matches `versionName`, runs the unit tests, builds the arm64 release APK with the release key, checks the APK isn't signed with a debug key, and publishes a GitHub Release with the APK, a `SHA256SUMS` file and generated release notes. The release job doesn't restore caches, so nothing from another workflow can end up in a release.
 
 ### One-time setup: the release key
 
@@ -227,14 +223,8 @@ The release appears under **Releases** on GitHub a few minutes later.
 | `adb uninstall` prints `DELETE_FAILED_INTERNAL_ERROR` | Some custom ROMs print this even when the uninstall worked. Check with `adb shell pm list packages app.eyeshine`: no output means it's gone |
 | `adb` not found after `app:sdk` | Open a new terminal or `cd` out of the repo and back in, so mise adds `platform-tools` to `PATH` |
 
-## Pitch deck
+## License
 
-```bash
-mise run deck:build
-```
+Eyeshine is licensed under the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE) for attribution.
 
-The PDF lands in `pitch-deck/build/eyeshine-pitch.pdf`. `deck:watch` rebuilds on save, `deck:png` renders every slide to PNG, and `deck:fmt` formats the Typst sources. `deck:art` redraws the drawings and needs Google Chrome. `deck:team` redraws the team portraits and needs the VoxShield repo checked out next to this one.
-
-## Demo film
-
-The 1:50 demo film in `video/` is voiced and scored with ElevenLabs and rendered with HyperFrames. Copy `video/.env.example` to `video/.env` and add an ElevenLabs key, then run `mise run video:render`. See [video/README.md](video/README.md) for how it fits together.
+Libraries it depends on keep their own licenses: OpenCV, LiteRT-LM, AndroidX, Jetpack Compose and Kotlin are Apache 2.0 as well.

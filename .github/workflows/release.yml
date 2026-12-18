@@ -73,14 +73,11 @@ jobs:
             echo "::error::The release APK is signed with a debug key"
             exit 1
           fi
-      - name: Build the pitch deck
-        run: mise run deck:build
 
       - name: Name the files
         run: |
           mkdir -p dist
           cp app/build/outputs/apk/release/app-release.apk "dist/eyeshine-$GITHUB_REF_NAME-arm64.apk"
-          cp pitch-deck/build/eyeshine-pitch.pdf "dist/eyeshine-pitch-$GITHUB_REF_NAME.pdf"
           (cd dist && sha256sum * > SHA256SUMS)
 
       - uses: softprops/action-gh-release@v3

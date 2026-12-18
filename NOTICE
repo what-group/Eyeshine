@@ -1,0 +1,6 @@
+Eyeshine
+Copyright 2026 The Eyeshine authors
+
+This product includes camera vendor MAC prefixes (app/src/main/assets/camera_oui.tsv)
+taken from the IEEE Registration Authority's public OUI listings, by way of
+Wireshark's manuf file.

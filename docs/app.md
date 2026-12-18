@@ -161,7 +161,7 @@ Other gaps in the current build:
 - **Android 17 local network permission:** the app targets API 36, so on Android 17 it runs
   under the implicit `ACCESS_LOCAL_NETWORK` grant. It still declares the permission, requests it
   on API 37+, and reports EPERM failures as "permission refused".
-- **NPU:** not used yet. The deck's NPU path needs SoC-specific model builds; the app uses GPU,
+- **NPU:** not used yet. Using the NPU needs SoC-specific model builds; the app uses GPU,
   then CPU.
 - **Hindi:** covers the safety-critical text (limits, findings, summary, what to do if a camera
   is found) and needs a native-speaker review. Other text falls back to English.
