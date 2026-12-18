@@ -1,0 +1,17 @@
+name: Problem or idea
+description: Something doesn't work as expected, or could be better.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected and what you saw instead.
+    validations:
+      required: true
+  - type: textarea
+    id: device
+    attributes:
+      label: App and phone
+      description: In the app, open Settings, then Report a problem, then Copy. Paste it here.
+      render: text

@@ -4,7 +4,6 @@ import app.eyeshine.model.Finding
 import app.eyeshine.model.FindingLevel
 import app.eyeshine.model.LocationStamp
 import app.eyeshine.model.RadioSnapshot
-import app.eyeshine.model.RoomType
 import app.eyeshine.model.SweepChecks
 import app.eyeshine.model.UnplugResult
 import kotlinx.coroutines.flow.Flow
@@ -27,22 +26,12 @@ data class SweepRecord(
     val id: Long,
     val startedAt: Long,
     val endedAt: Long?,
-    val room: RoomType,
     val place: String,
     val location: LocationStamp?,
     val checks: SweepChecks,
     val radio: RadioSnapshot?,
     val manualChecked: Set<Int>,
     val pdfPath: String?,
-)
-
-data class SweepSummary(
-    val id: Long,
-    val startedAt: Long,
-    val endedAt: Long?,
-    val room: RoomType,
-    val place: String,
-    val flagCount: Int,
 )
 
 /** Sweep records stay in the app's private database on this phone. */
@@ -53,23 +42,13 @@ class SweepRepository(private val dao: SweepDao) {
         encodeDefaults = true
     }
 
-    suspend fun createSweep(room: RoomType, place: String, now: Long = System.currentTimeMillis()): Long =
-        dao.insertSweep(SweepEntity(startedAt = now, roomType = room.name, placeLabel = place.trim()))
+    suspend fun createSweep(now: Long = System.currentTimeMillis()): Long =
+        dao.insertSweep(SweepEntity(startedAt = now, roomType = "", placeLabel = ""))
+
+    suspend fun latestOpen(since: Long): SweepRecord? = dao.latestOpen(since)?.toRecord()
+
 
     suspend fun sweep(id: Long): SweepRecord? = dao.sweep(id)?.toRecord()
-
-    fun observeHistory(): Flow<List<SweepSummary>> = dao.observeSweeps().map { list ->
-        list.map {
-            SweepSummary(
-                id = it.sweep.id,
-                startedAt = it.sweep.startedAt,
-                endedAt = it.sweep.endedAt,
-                room = roomOf(it.sweep.roomType),
-                place = it.sweep.placeLabel,
-                flagCount = it.flagCount,
-            )
-        }
-    }
 
     private suspend fun edit(id: Long, change: (SweepEntity) -> SweepEntity) {
         dao.sweep(id)?.let { dao.updateSweep(change(it)) }
@@ -172,13 +151,10 @@ class SweepRepository(private val dao: SweepDao) {
         )
     }
 
-    private fun roomOf(name: String) = runCatching { RoomType.valueOf(name) }.getOrDefault(RoomType.HOTEL)
-
     private fun SweepEntity.toRecord() = SweepRecord(
         id = id,
         startedAt = startedAt,
         endedAt = endedAt,
-        room = roomOf(roomType),
         place = placeLabel,
         location = if (latitude != null && longitude != null) {
             LocationStamp(latitude, longitude, accuracyMeters ?: 0f, startedAt)

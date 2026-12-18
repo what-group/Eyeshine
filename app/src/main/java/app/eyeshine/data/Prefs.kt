@@ -2,6 +2,7 @@ package app.eyeshine.data
 
 import android.content.Context
 import androidx.core.content.edit
+import app.eyeshine.ui.theme.Appearance
 
 class Prefs(context: Context) {
     private val sp = context.getSharedPreferences("eyeshine", Context.MODE_PRIVATE)
@@ -21,6 +22,10 @@ class Prefs(context: Context) {
     var soundOn: Boolean
         get() = sp.getBoolean("sound_on", true)
         set(v) = sp.edit { putBoolean("sound_on", v) }
+
+    var appearance: Appearance
+        get() = runCatching { Appearance.valueOf(sp.getString("appearance", null) ?: "") }.getOrDefault(Appearance.SYSTEM)
+        set(v) = sp.edit { putString("appearance", v.name) }
 
     var languageModelOn: Boolean
         get() = sp.getBoolean("llm_on", true)

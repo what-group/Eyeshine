@@ -1,17 +1,23 @@
 # How the app works
 
-The sweep, the rules behind every flag, what has been tested and what the app can't find. Kotlin paths are relative to `app/src/main/java/app/eyeshine/`, and `res/` and `assets/` are under `app/src/main/`. To build the app, see [Setup](setup.md).
+The screens, the rules behind every flag, what has been tested and what the app can't find. Kotlin paths are relative to `app/src/main/java/app/eyeshine/`, and `res/` and `assets/` are under `app/src/main/`. To build the app, see [Setup](setup.md).
 
-## The six steps
+## Screens
 
-| Step | What happens | Code |
+There are no steps and no room types. One live room record is kept for up to 12 hours, so closing the app loses nothing. Every check runs on its own, in any order.
+
+| Screen | What it does | Code |
 |---|---|---|
-| 01 Pick the room | Hotel, hostel/PG, trial room or washroom, each with its own hiding spots and plug-in suspects | `model/RoomCatalog.kt`, `res/values/strings.xml` |
-| 02 Radio check | Wi-Fi scan, Bluetooth LE scan, and mDNS + WS-Discovery (ONVIF) + SSDP on the room's Wi-Fi (~30 s) | `radio/` |
-| 03 Lights off | IR check starts only once the light sensor reads ≤10 lux for 2 s. "This room can't go dark" is recorded in the summary | `ui/sweep/CameraCheck.kt` (`LightsGate`) |
-| 04 Lens check | Torch blinks (400 ms on/off); points that shine only with the torch on and stay fixed in the room are marked. Then the **close look**: each hiding spot from 3 angles, zoomed in (telephoto lens if the phone has one), plus the tube trick | `vision/`, `vision/CloseLookGuide.kt`, `ui/sweep/CloseLook.kt` |
-| 05 Unplug test | Flag an object, save a scan, unplug it and wait 30–60 s, scan again, see what's gone. A **magnetic reading** taken as it is switched off catches wired cameras. A second tab, the **magnetic scan**, checks objects that aren't plugged in | `rules/RulesEngine.unplug`, `ui/sweep/UnplugStep.kt`, `ui/sweep/Magnetic.kt` |
-| 06 Summary | What ran and what didn't (and why), findings, hand-check list, PDF with time and place | `ui/sweep/SummaryStep.kt`, `report/PdfReport.kt` |
+| Splash and welcome | The logo animation (`res/raw/lottie_splash.json`), three points, and the terms of use, which must be accepted once | `ui/welcome/` |
+| Check tab | **Scan** runs Wi-Fi, Bluetooth LE and the room's Wi-Fi (mDNS, WS-Discovery/ONVIF, SSDP, then the camera-port check) for about 25 s. Results are grouped as **Look here** and **Worth a look**. **Is it in this room?** compares signals inside and just outside the door. **More checks** lists the other checks with their status, and **Share report** and **Start over** close the room | `ui/scan/`, `ui/room/RoomViewModel.kt` |
+| Camera tab | Picks **Lens** (torch blinks, lens glints get a ring) or **Night** (infrared points in the dark) from the light sensor. One chip switches by hand. Close look walks through the common hiding places, zoomed in | `ui/camera/`, `vision/` |
+| Unplug test | Listen, switch an object off at the wall, listen again. A magnetic reading as it switches off catches wired cameras | `ui/tools/UnplugTool.kt`, `ui/tools/MagnetTool.kt` |
+| Magnet check | Move the phone over an object; it beeps faster near batteries, magnets and motors | `ui/tools/MagnetTool.kt` |
+| Places, tube trick, found a camera | A hand-check list of 14 places, the paper-tube trick with the torch, and what to do and who to call (112, 181, 1930) | `ui/tools/Sheets.kt`, `ui/help/FoundScreen.kt` |
+| Report | A PDF with the time and place, previewed in the app before sharing | `report/PdfReport.kt`, `ui/shared/ReportPreview.kt` |
+| Settings | Sound and feel, appearance, smart explanations, what this phone can do, permissions, limits, report a problem, terms, about | `ui/settings/` |
+
+The design system is Compose Unstyled (behaviour and accessibility) with shadcn's neutral tokens (`ui/theme/Theme.kt`). Animations are our own Lottie files in `res/raw/`, recoloured from the theme at runtime, and shown as a still frame when the phone's animations are off.
 
 ## Supported phones
 
@@ -61,7 +67,9 @@ On a phone with a multi-camera, the close look reads which physical lens is acti
 |---|---|---|
 | Wi-Fi hotspot | Camera-like SSID **or** camera-maker MAC prefix, **and** signal ≥ −60 dBm | Weak or loose match → "worth a look" note |
 | Bluetooth | Camera-like name, camera-maker company ID (e.g. Hikvision 0x0E25) or MAC prefix, and max RSSI ≥ −70 dBm | Note |
-| Room Wi-Fi | ONVIF ProbeMatch, video mDNS service (`_rtsp._tcp`, …), HomeKit camera category, camera-like SSDP/mDNS name | Listed only |
+| Wi-Fi or Bluetooth chip | A cheap-camera chip maker (Espressif, Tuya, Beken, Bilian, HiSilicon, Ingenic) **and** signal ≥ −55 dBm. A hidden Wi-Fi name is noted too | Further away → note |
+| Room Wi-Fi | ONVIF ProbeMatch, video mDNS service (`_rtsp._tcp`, …), HomeKit camera category, camera-like SSDP/mDNS name, an RTSP reply on 554/8554, or a camera-like web page title on 80/8080/8000 | Listed only |
+| Step out | Signal inside minus signal just outside the door ≥ 8 dB, or gone outside → in this room; ≤ 3 dB → probably outside | In between → not sure |
 | Infrared | Small bright point, in view ≥ 1.2 s in ≥ 60 % of frames, in the dark | — |
 | Lens | Bright in ≥ 3 torch-on cycles, dark in ≥ ⅔ of torch-off checks, phone moved ≥ 1.5° | Light sources (lit with torch off) are dropped |
 | Close look | Same lens rule; the mark is labelled with the spot being checked. An angle counts after 3 s held steady, and the next one only after the phone turns ≥ 8° | — |
@@ -71,8 +79,13 @@ On a phone with a multi-camera, the close look reads which physical lens is acti
 
 Data behind the rules:
 
-- `assets/camera_oui.tsv`: 218 camera-maker MAC prefixes from the IEEE registry (via
-  Wireshark's `manuf`, December 2026). Regenerate it when the registry changes.
+- `assets/camera_oui.tsv`: 218 camera-maker prefixes plus 439 prefixes of chip makers used in
+  cheap cameras and smart plugs, from the IEEE registry via Wireshark's vendor table
+  (December 2026). Regenerate the chip rows with `tshark -G manuf`. Realtek is left out on
+  purpose: its chips are in most laptops and routers.
+- `radio/lan/PortProbe.kt`: the camera-port check. It runs only on devices that announced
+  themselves during discovery (at most 24), sends one RTSP `OPTIONS` to 554 and 8554 and one
+  `GET /` to 80, 8080 and 8000, with a 300 ms connect timeout.
 - `radio/CameraSignatures.kt`: SSID and name patterns, Bluetooth SIG company IDs and mDNS types.
 
 Points are tracked as world directions (rotation-vector sensor), so a mark stays on the right
@@ -104,33 +117,33 @@ magnetic scan only ever adds "worth a look" notes.
 
 ## Language model
 
-On phones with about 6 GB RAM and a 64-bit CPU, LiteRT-LM (`litertlm-android` 0.20.1) runs a
-`.litertlm` model on the GPU, falling back to the CPU. It explains each finding in the phone's
-language. Every answer passes `explain/Guardrail.kt`, which rejects "safe", "clear", "no
-cameras", "nothing to worry about" and the Hindi equivalents. A rejected or failed answer falls
-back to the fixed sentence. A unit test also checks that every fixed sentence, in English and
-Hindi, passes the same guardrail.
+The rules decide every flag. A language model only words the explanation, in the phone's language, and every answer passes `explain/Guardrail.kt`, which rejects "safe", "clear", "no cameras", "nothing to worry about" and the Hindi equivalents. A rejected or failed answer falls back to the fixed sentence.
 
-The app never downloads anything. Add a model in either of two ways:
+Settings → **Smart explanations** offers, in this order:
 
-- **Language model → Import a .litertlm model** (copies it into private storage).
-- `adb push model.litertlm /sdcard/Android/data/app.eyeshine/files/models/`
+1. **Gemini Nano**, built into supported phones, through ML Kit's Prompt API (`com.google.mlkit:genai-prompt` 1.0.0, `explain/NanoExplainer.kt`). Android downloads and updates it.
+2. **A downloaded model**, run by LiteRT-LM on the GPU, then the CPU. The app picks one for the phone (`explain/ModelCatalog.kt`) and downloads it from Hugging Face with progress, resume and a SHA-256 check (`explain/ModelDownloader.kt`):
+   - Qwen3 0.6B, 4-bit, 343 MB, for phones under 7 GB of RAM
+   - Qwen3 1.7B, 4-bit, 977 MB, for phones with 7 GB or more
 
-Pick a multilingual model if explanations should come out in Hindi or other Indian languages.
+   Both are Apache 2.0 and need no account. Phones need a 64-bit CPU and about 3.5 GB of RAM.
+3. **Fixed sentences** everywhere else.
 
 ## Privacy
 
-- **No servers.** The app never contacts a server. `INTERNET` is only there because Android
-  requires it for any socket, including the local multicast discovery sockets.
-- **No port scans or connections.** It sends multicast discovery queries (mDNS, WS-Discovery,
-  SSDP) and reads the replies. It never port-scans and never connects to devices.
-- **Data stays on the phone.** Sweeps live in a private Room database. Backup and
-  device-transfer are disabled (`data_extraction_rules.xml`). PDFs leave only when the user
-  shares them.
-- **Refusing a permission never stops a sweep.** The summary lists which checks didn't run and
-  why.
+- **Nothing is uploaded.** No account, no analytics. The app goes online only when the user taps **Download** for the AI model (huggingface.co) or opens a GitHub link in the browser.
+- **Local network.** It sends multicast discovery queries (mDNS, WS-Discovery, SSDP) and then the camera-port check above, only to devices that announced themselves. It never sweeps the network.
+- **Data stays on the phone.** The room record lives in a private database, and backup and device transfer are off (`data_extraction_rules.xml`). **Start over** deletes the results, photos and PDF. PDFs leave only when the user shares them.
+- **Crash reports.** A crash is saved on the phone (`report/CrashLog.kt`). On the next start the app shows it and offers **Copy** and **Post on GitHub**, which opens a prefilled issue form (`.github/ISSUE_TEMPLATE/crash.yml`). It holds the app version, phone model, Android version and the error trace, and nothing else. Nothing is sent unless the user posts it.
+- **Refusing a permission never stops a check.** Each one is asked only when a check needs it.
 
 ## What's verified, and what still needs real hardware
+
+- **Redesign on a Redmi Note 8 Pro (Android 16):** the splash, Check tab, scan, camera tab,
+  settings, light and dark themes and Share report were run on the phone. Its ROM lets apps open
+  only the front camera, so the camera tab switches to it and says so. The step-out test, the
+  unplug and magnet flows, the model download and Gemini Nano still need a run on a phone that
+  supports them.
 
 Verified:
 
@@ -192,14 +205,14 @@ Other gaps in the current build:
 
 ```
 app/src/main/java/app/eyeshine/
-  model/       data types, room catalog
+  model/       data types, places to check
   radio/       Wi-Fi + BLE scanners, scan budget, OUI table, signatures
-  radio/lan/   mDNS codec, WS-Discovery, SSDP, LAN discovery
+  radio/lan/   mDNS codec, WS-Discovery, SSDP, LAN discovery, camera-port check
   rules/       the rules engine
   vision/      OpenCV detector, IR/lens engine, CameraX rig, geometry, close-look guide
   sensors/     light, motion, orientation, compass, coverage map, haptics, beeps, torch, location
-  explain/     fixed sentences, LiteRT-LM, guardrail, text-to-speech
-  report/      PDF record
+  explain/     fixed sentences, Gemini Nano, LiteRT-LM, model download, guardrail, text-to-speech
+  report/      PDF record, crash log, GitHub issue links
   data/        Room database, repository, preferences
-  ui/          Compose screens (onboarding, home, six sweep steps, close look, magnetic checks, help, model)
+  ui/          Compose screens: welcome, check, camera, tools, settings, shared views, theme and components
 ```

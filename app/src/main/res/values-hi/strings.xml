@@ -1,24 +1,130 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Hindi: safety-critical text first (limits, findings, summary, what to do if a camera
-     is found). Strings not listed here fall back to English. Needs native-speaker review. -->
 <resources>
-    <string name="tagline">अपने फ़ोन से कमरे में छिपे कैमरे जाँचें।</string>
-    <string name="action_continue">आगे बढ़ें</string>
+    <string name="about_credit_oui">निर्माता सूची IEEE से, Wireshark के ज़रिए</string>
+    <string name="about_credits">इनसे बना</string>
+    <string name="about_line">एक मुफ़्त, ओपन-सोर्स ऐप जो सिर्फ़ आपके फ़ोन से छिपे कैमरों के संकेत ढूँढता है।</string>
+    <string name="about_made_by">बनाया</string>
+    <string name="about_source">सोर्स कोड</string>
+    <string name="about_why">Eyeshine वह चमक है जो अँधेरे में रोशनी पड़ने पर जानवर की आँखों में दिखती है। छिपे कैमरे का लेंस भी ऐसे ही चमकता है, और यह ऐप इसी संकेत को ढूँढता है।</string>
+    <string name="about_why_title">“Eyeshine” क्यों</string>
     <string name="action_back">वापस</string>
     <string name="action_cancel">रद्द करें</string>
-    <string name="action_close">बंद करें</string>
-
-    <string name="before_title">शुरू करने से पहले</string>
-    <string name="before_body">Eyeshine कमरा जाँचने में आपकी मदद करता है, लेकिन यह नहीं बता सकता कि कमरा सुरक्षित है।</string>
-    <string name="before_does">यह क्या करता है</string>
-    <string name="before_does_1">आस-पास के Wi-Fi और Bluetooth स्कैन करता है</string>
-    <string name="before_does_2">आपके कैमरे और टॉर्च का इस्तेमाल करता है</string>
-    <string name="before_does_3">हर नतीजा इसी फ़ोन पर रखता है</string>
-    <string name="before_never">यह कभी नहीं करता</string>
-    <string name="before_never_1">कमरे को सुरक्षित बताना</string>
-    <string name="before_never_2">आपकी फ़ोटो या लोकेशन अपलोड करना</string>
-    <string name="before_understand">समझ लिया</string>
-    <string name="before_next">आगे: अनुमतियाँ</string>
+    <string name="action_done">हो गया</string>
+    <string name="action_settings">सेटिंग्स</string>
+    <string name="appearance_dark">डार्क</string>
+    <string name="appearance_light">लाइट</string>
+    <string name="appearance_system">फ़ोन जैसा</string>
+    <string name="cam_allow">कैमरा चालू करें</string>
+    <string name="cam_auto_lens">धीरे घूमें। चमक पर घेरा बनता है।</string>
+    <string name="cam_auto_night">अँधेरा है। नाइट लाइट ढूँढने के लिए धीरे घूमें।</string>
+    <string name="cam_close_done">पास से देखना बंद करें</string>
+    <string name="cam_close_look">हर जगह पास से देखें</string>
+    <string name="cam_covered">कमरे का %1$d%% जाँचा</string>
+    <string name="cam_failed">कैमरा शुरू नहीं हुआ। दूसरे कैमरा ऐप बंद करके फिर से कोशिश करें।</string>
+    <string name="cam_front_only">इस फ़ोन पर सिर्फ़ सामने का कैमरा चलता है। स्क्रीन को कमरे की ओर करें।</string>
+    <string name="cam_front_only_lens">यहाँ सिर्फ़ सामने का कैमरा चलता है, उसमें लाइट नहीं। नाइट या ट्यूब ट्रिक इस्तेमाल करें।</string>
+    <string name="cam_hold_still">स्थिर रखें</string>
+    <string name="cam_lens_hint">धीरे घूमें। चमक पर घेरा बनता है।</string>
+    <plurals name="cam_marked">
+        <item quantity="one">%d निशान</item>
+        <item quantity="other">%d निशान</item>
+    </plurals>
+    <string name="cam_mode_auto_named">%1$s · ऑटो</string>
+    <string name="cam_mode_lens">लेंस</string>
+    <string name="cam_mode_night">नाइट</string>
+    <string name="cam_night_hint">लाइट बंद करें। धीरे घूमें।</string>
+    <string name="cam_no_torch">इस फ़ोन में लाइट नहीं है, इसलिए लेंस की चमक नहीं जाँची जा सकती। ट्यूब ट्रिक आज़माएँ।</string>
+    <string name="cam_permission">कैमरा लेंस ढूँढता है। कुछ भी रिकॉर्ड नहीं होता।</string>
+    <string name="cam_pointing">आप एक निशान की ओर देख रहे हैं</string>
+    <string name="cam_switch_to">%1$s पर बदलें</string>
+    <string name="cam_too_bright">नाइट मोड के लिए बहुत रोशनी है। लाइट बंद करें।</string>
+    <string name="check_ble">Bluetooth डिवाइस</string>
+    <string name="check_close_look">%2$d में से %1$d जगहें पास से जाँचीं</string>
+    <plurals name="check_done_flags">
+        <item quantity="one">%d देखने लायक</item>
+        <item quantity="other">%d देखने लायक</item>
+    </plurals>
+    <string name="check_done_none">कुछ नहीं दिखा</string>
+    <string name="check_ir">इन्फ़्रारेड जाँच</string>
+    <string name="check_lan">कमरे के Wi-Fi पर कैमरे</string>
+    <string name="check_lens">लेंस जाँच</string>
+    <string name="check_magnetic">चुंबकीय स्कैन</string>
+    <string name="check_magnetic_detail">%1$d चीज़ें, %2$d तेज़</string>
+    <string name="check_marked">%1$d चिह्नित</string>
+    <string name="check_marked_coverage">%1$d चिह्नित, %2$d%% दिशाएँ</string>
+    <plurals name="check_objects">
+        <item quantity="one">%d चीज़ जाँची</item>
+        <item quantity="other">%d चीज़ें जाँचीं</item>
+    </plurals>
+    <string name="check_row_lens">लेंस की चमक</string>
+    <string name="check_row_magnet">मैग्नेट जाँच</string>
+    <string name="check_row_night">नाइट-विज़न लाइट</string>
+    <string name="check_row_unplug">अनप्लग जाँच</string>
+    <string name="check_seen">%1$d दिखे, %2$d चिह्नित</string>
+    <string name="check_unplug">अनप्लग टेस्ट</string>
+    <string name="check_wifi">Wi-Fi हॉटस्पॉट</string>
+    <string name="ex_ble_flag">इस Bluetooth डिवाइस का नाम या कंपनी कैमरे जैसी है, और यह पास में है। “ढूँढें” चुनें और घूमें: पास जाने पर सिग्नल तेज़ होता है। जो मिले उसे जाँचें।</string>
+    <string name="ex_ble_note">यह Bluetooth डिवाइस कैमरे से जुड़ा लगता है, लेकिन मेल पक्का नहीं है या सिग्नल कमज़ोर है। अगर आप इसे पहचान नहीं पा रहे, तो “ढूँढें” से देखें कि सिग्नल कहाँ सबसे तेज़ है।</string>
+    <string name="ex_ir">कैमरे ने एक छोटी रोशनी देखी जो अँधेरे में जलती रहती है। अगर आपको यह रोशनी अपनी आँखों से नहीं दिखती, तो यह नाइट-विज़न कैमरे की इन्फ़्रारेड LED हो सकती है। उस जगह को ध्यान से देखें।</string>
+    <string name="ex_lan">इस कमरे के Wi-Fi पर एक डिवाइस खुद को कैमरा बताता है। यह घोषित सिक्योरिटी कैमरा भी हो सकता है और छिपा हुआ भी। स्टाफ़ से पूछें कि यह क्या है, और इसे ढूँढें।</string>
+    <string name="ex_lens">यहाँ कोई चीज़ टॉर्च की रोशनी को वैसे ही लौटाती है जैसे कैमरे का लेंस। चमकदार पेंच, काँच और प्लास्टिक भी ऐसा कर सकते हैं, इसलिए टॉर्च से उस जगह को पास से देखें।</string>
+    <string name="ex_magnetic">इसके अंदर या पीछे कुछ चुंबकीय है: बैटरी, चुंबक, मोटर या धातु। अगर इसमें इनमें से कुछ नहीं होना चाहिए, तो किसी छोटे छेद या लेंस के लिए इसे ध्यान से देखें, और इसका पिछला हिस्सा और तला जाँचें।</string>
+    <string name="ex_unplug_flag">इसे अनप्लग करने पर एक डिवाइस गायब हो गया। इसे ध्यान से देखें। इसे खोलें या तोड़ें नहीं: फ़ोटो लें और मदद माँगें।</string>
+    <string name="ex_unplug_magnetic">बंद करने तक इसके अंदर कुछ बिजली ले रहा था। घड़ी, लैंप या टीवी में यह आम है, लेकिन जिस चार्जर या एडैप्टर से कुछ जुड़ा न हो, वह लगभग कोई बिजली नहीं लेता। अगर इससे कुछ जुड़ा नहीं था, तो इसे ध्यान से देखें: इसे खोलें नहीं, फ़ोटो लें और मदद माँगें।</string>
+    <string name="ex_unplug_nothing">इसे अनप्लग करने पर कोई Wi-Fi या Bluetooth डिवाइस गायब नहीं हुआ। मेमोरी कार्ड पर रिकॉर्ड करने वाला कैमरा इस टेस्ट में नहीं दिखेगा, इसलिए इसे फिर भी ध्यान से देखें।</string>
+    <string name="ex_wifi_flag">सस्ते Wi-Fi कैमरे अक्सर ऐसे ही नाम से अपना हॉटस्पॉट चलाते हैं, और तेज़ सिग्नल का मतलब है कि यह शायद पास में है। चार्जर, घड़ी, स्मोक डिटेक्टर और सजावट को ध्यान से देखें, और प्लग में लगी किसी भी चीज़ पर अनप्लग टेस्ट करें।</string>
+    <string name="ex_wifi_note">यह हॉटस्पॉट कैमरे से जुड़ा लगता है, लेकिन सिग्नल कमज़ोर है या मेल पक्का नहीं है, इसलिए यह दूसरे कमरे में हो सकता है। अगर घूमते हुए सिग्नल तेज़ हो, तो वहाँ ध्यान से देखें।</string>
+    <string name="f_direction">%1$s की ओर, %2$s</string>
+    <string name="f_direction_down">%1$d° नीचे</string>
+    <string name="f_direction_level">सीधे सामने</string>
+    <string name="f_direction_up">%1$d° ऊपर</string>
+    <string name="f_title_ble">कैमरे जैसा Bluetooth डिवाइस: %1$s</string>
+    <string name="f_title_ir">अँधेरे में जलती रहने वाली छोटी लाइट</string>
+    <string name="f_title_lan">इस Wi-Fi पर कैमरा: %1$s</string>
+    <string name="f_title_lens">कैमरा लेंस जैसी चमक</string>
+    <string name="f_title_lens_at">कैमरा लेंस जैसी चमक: %1$s</string>
+    <string name="f_title_magnetic">तेज़ मैग्नेट रीडिंग: %1$s</string>
+    <string name="f_title_unplug">बंद करने पर कुछ चुप हो गया: %1$s</string>
+    <string name="f_title_unplug_magnetic">बंद करने तक यह बिजली ले रहा था: %1$s</string>
+    <string name="f_title_unplug_nothing">बंद करने पर कुछ चुप नहीं हुआ: %1$s</string>
+    <string name="f_title_wifi_camera">कैमरे जैसा Wi-Fi: %1$s</string>
+    <string name="f_title_wifi_setup">स्मार्ट गैजेट का Wi-Fi: %1$s</string>
+    <string name="f_title_wifi_vendor">कैमरा ब्रांड का Wi-Fi: %1$s</string>
+    <string name="find_colder">दूर जा रहे हैं</string>
+    <string name="find_intro">धीरे चलें। पास जाने पर नंबर बढ़ता है।</string>
+    <string name="find_out_of_ten">10 में से</string>
+    <string name="find_steady">चलते रहें</string>
+    <string name="find_title">%1$s ढूँढें</string>
+    <string name="find_very_close">बहुत पास</string>
+    <string name="find_waiting">सिग्नल ढूँढ रहा है…</string>
+    <string name="find_warmer">पास आ रहे हैं</string>
+    <string name="finding_by_ai">इस फ़ोन पर AI ने लिखा। क्या चिह्नित होगा, यह जाँचें तय करती हैं।</string>
+    <string name="finding_dismissed">कैमरा नहीं</string>
+    <string name="finding_find">ढूँढें</string>
+    <string name="finding_next">क्या करें</string>
+    <string name="finding_not_camera">यह कैमरा नहीं है</string>
+    <string name="finding_photo">फ़ोटो</string>
+    <string name="finding_read">सुनाएँ</string>
+    <string name="finding_undo">वापस लें</string>
+    <string name="finding_why">क्यों चिह्नित हुआ</string>
+    <string name="found_112">112 · आपातकाल</string>
+    <string name="found_181">181 · महिला हेल्पलाइन</string>
+    <string name="found_1930">1930 · साइबर क्राइम</string>
+    <string name="found_body">इसे न छुएँ। फ़ोटो लें और मदद लें।</string>
+    <string name="found_call">मदद के लिए कॉल करें</string>
+    <string name="found_dont_touch">इसे छुएँ, हिलाएँ या अनप्लग न करें। यह सबूत है।</string>
+    <string name="found_leave">असुरक्षित लगे तो बाहर जाएँ और किसी भरोसेमंद को बताएँ</string>
+    <string name="found_now">अभी</string>
+    <string name="found_online">cybercrime.gov.in पर भी शिकायत की जा सकती है।</string>
+    <string name="found_photo">इसकी और इसकी जगह की फ़ोटो लें</string>
+    <string name="hint_close">तेज़ सिग्नल, इसलिए यह शायद इसी कमरे में या ठीक बगल में है।</string>
+    <string name="hint_far">कमज़ोर सिग्नल, इसलिए यह दूसरे कमरे में हो सकता है।</string>
+    <string name="hint_in">बाहर जाने पर इसका सिग्नल घटा, इसलिए यह शायद इसी कमरे में है।</string>
+    <string name="hint_out">बाहर भी सिग्नल वैसा ही रहा, इसलिए यह शायद दूसरे कमरे में है।</string>
+    <string name="hint_unsure">बाहर सिग्नल थोड़ा बदला। पक्का करने के लिए इस कमरे में ध्यान से देखें।</string>
+    <string name="hint_wifi">यह आपके ही Wi-Fi पर है। यह इमारत में कहीं भी हो सकता है।</string>
+    <string name="level_look_here">यहाँ देखें</string>
+    <string name="level_worth_a_look">एक बार देख लें</string>
     <string name="limits_can_find">ढूँढ सकता है</string>
     <string name="limits_can_find_1">सस्ते Wi-Fi कैमरे जो अपना खुद का हॉटस्पॉट चलाते हैं</string>
     <string name="limits_can_find_2">कमरे के Wi-Fi पर लगे कैमरे, जब आप उस Wi-Fi से जुड़ जाएँ</string>
@@ -29,245 +135,242 @@
     <string name="limits_cant_find_1">तार वाले कैमरे जिनमें इन्फ़्रारेड LED नहीं हैं, अगर उनका लेंस न दिखे और चुंबकीय जाँच उन्हें न पकड़े</string>
     <string name="limits_cant_find_2">ऐसे नेटवर्क के कैमरे जिससे आप जुड़े नहीं हैं</string>
     <string name="limits_cant_find_3">940 nm “नो-ग्लो” इन्फ़्रारेड, जिसे फ़ोन कैमरे मुश्किल से पकड़ते हैं</string>
-
-    <string name="home_start">कमरा जाँचें</string>
-    <string name="home_found">अगर कैमरा मिले</string>
-    <string name="home_history">पिछली जाँचें</string>
-    <string name="home_limits">यह क्या ढूँढ सकता है और क्या नहीं</string>
-
-    <string name="room_hotel">होटल का कमरा</string>
-    <string name="room_hostel">हॉस्टल या PG का कमरा</string>
-    <string name="room_trial">ट्रायल रूम</string>
-    <string name="room_washroom">वॉशरूम</string>
-    <plurals name="room_spots">
-        <item quantity="one">छिपने की %d जगह</item>
-        <item quantity="other">छिपने की %d जगहें</item>
-    </plurals>
-    <string-array name="spots_hotel">
-        <item>छत पर लगा स्मोक डिटेक्टर</item>
-        <item>टीवी, सेट-टॉप बॉक्स और रिमोट</item>
-        <item>अलार्म घड़ी या क्लॉक रेडियो</item>
-        <item>USB चार्जर और एडैप्टर</item>
-        <item>एक्सटेंशन बोर्ड और दीवार के सॉकेट</item>
-        <item>AC और हवा के वेंट</item>
-        <item>लैंप और लाइट फ़िटिंग</item>
-        <item>फ़ोटो फ़्रेम और दीवार की सजावट</item>
-        <item>शीशे: देखें कि वे कैसे लगे हैं</item>
-        <item>टिशू बॉक्स, पौधे और सजावटी सामान</item>
-        <item>Wi-Fi राउटर या एक्सटेंडर</item>
-        <item>हुक, हैंगर और अलमारी</item>
-    </string-array>
-    <string-array name="spots_hostel">
-        <item>मोबाइल चार्जर और एडैप्टर</item>
-        <item>एक्सटेंशन बोर्ड और स्विचबोर्ड</item>
-        <item>दीवार घड़ी</item>
-        <item>बल्ब होल्डर और ट्यूबलाइट</item>
-        <item>छत का पंखा और उसका कवर</item>
-        <item>स्मोक डिटेक्टर</item>
-        <item>एयर फ़्रेशनर</item>
-        <item>शीशा</item>
-        <item>शेल्फ़ और अलमारी के कोने</item>
-        <item>पर्दे की रॉड</item>
-        <item>फ़ोटो फ़्रेम और दीवार पर टँगी चीज़ें</item>
-    </string-array>
-    <string-array name="spots_trial">
-        <item>शीशा: देखें कि वह कैसे लगा है</item>
-        <item>छत के कोने और फ़ॉल्स सीलिंग के पैनल</item>
-        <item>लाइट फ़िटिंग</item>
-        <item>हुक और हैंगर</item>
-        <item>हवा के वेंट</item>
-        <item>दीवारों या पार्टीशन में छोटे छेद</item>
-        <item>दरवाज़े और पार्टीशन के आसपास की दरारें</item>
-        <item>सजावट और साइनबोर्ड</item>
-    </string-array>
-    <string-array name="spots_washroom">
-        <item>एग्ज़ॉस्ट फ़ैन और वेंट</item>
-        <item>शीशा</item>
-        <item>लाइट फ़िटिंग</item>
-        <item>गीज़र और पाइप</item>
-        <item>शावर हेड और नल</item>
-        <item>तौलिया रॉड और हुक</item>
-        <item>साबुन डिस्पेंसर और टिशू होल्डर</item>
-        <item>एयर फ़्रेशनर</item>
-        <item>छत के कोने और टाइलों के बीच की दरारें</item>
-        <item>स्विचबोर्ड और सॉकेट</item>
-    </string-array>
-    <string-array name="plug_hotel">
-        <item>चार्जर या एडैप्टर</item>
-        <item>अलार्म घड़ी</item>
-        <item>एक्सटेंशन बोर्ड</item>
-        <item>टीवी या सेट-टॉप बॉक्स</item>
-        <item>लैंप</item>
-        <item>एयर प्यूरीफ़ायर</item>
-        <item>Wi-Fi राउटर</item>
-    </string-array>
-    <string-array name="plug_hostel">
-        <item>चार्जर या एडैप्टर</item>
-        <item>एक्सटेंशन बोर्ड</item>
-        <item>बल्ब या ट्यूबलाइट</item>
-        <item>दीवार घड़ी</item>
-        <item>Wi-Fi राउटर</item>
-    </string-array>
-    <string-array name="plug_trial">
-        <item>लाइट फ़िटिंग</item>
-        <item>पंखा या हवा का वेंट</item>
-    </string-array>
-    <string-array name="plug_washroom">
-        <item>एग्ज़ॉस्ट फ़ैन</item>
-        <item>लाइट फ़िटिंग</item>
-        <item>गीज़र</item>
-    </string-array>
-
-    <string name="step_room">कमरा चुनें</string>
-    <string name="step_radio">रेडियो जाँच</string>
-    <string name="step_lights">लाइट बंद</string>
-    <string name="step_lens">लेंस जाँच</string>
-    <string name="step_unplug">अनप्लग टेस्ट</string>
-    <string name="step_summary">सारांश</string>
-    <string name="radio_find">ढूँढें</string>
-
-    <string name="status_done">पूरा</string>
-    <string name="status_partial">आंशिक</string>
-    <string name="status_skipped">छोड़ा गया</string>
-    <string name="status_not_run">नहीं चला</string>
-    <string name="status_not_started">शुरू नहीं हुआ</string>
-    <string name="reason_permission">अनुमति नहीं मिली</string>
-    <string name="reason_approximate">सिर्फ़ अनुमानित लोकेशन</string>
-    <string name="reason_location_off">लोकेशन बंद है</string>
-    <string name="reason_bluetooth_off">Bluetooth बंद है</string>
-    <string name="reason_wifi_off">Wi-Fi बंद है</string>
-    <string name="reason_no_hardware">इस फ़ोन में नहीं है</string>
-    <string name="reason_not_on_wifi">कमरे के Wi-Fi से नहीं जुड़े</string>
-    <string name="reason_not_dark">कमरा अँधेरा नहीं हो सका</string>
-    <string name="reason_scan_limit">स्कैन की सीमा पूरी, पिछले नतीजे दिखाए गए</string>
-    <string name="reason_user_skipped">छोड़ा गया</string>
-    <string name="reason_error">कुछ गड़बड़ हुई</string>
-
-    <!-- Findings -->
-    <string name="f_title_wifi_camera">कैमरे जैसा Wi-Fi हॉटस्पॉट: %1$s</string>
-    <string name="f_title_wifi_vendor">कैमरा बनाने वाली कंपनी का हॉटस्पॉट: %1$s</string>
-    <string name="f_title_wifi_setup">स्मार्ट डिवाइस का हॉटस्पॉट: %1$s</string>
-    <string name="f_title_ble">कैमरे जैसा Bluetooth डिवाइस: %1$s</string>
-    <string name="f_title_lan">इस Wi-Fi पर कैमरा: %1$s</string>
-    <string name="f_title_ir">अँधेरे में टिकी रहने वाली रोशनी</string>
-    <string name="f_title_lens">लेंस जैसी चमक</string>
-    <string name="f_title_lens_at">लेंस जैसी चमक: %1$s</string>
-    <string name="f_title_unplug">अनप्लग करने पर एक डिवाइस गायब हो गया: %1$s</string>
-    <string name="f_title_unplug_nothing">अनप्लग करने पर कुछ गायब नहीं हुआ: %1$s</string>
-    <string name="f_title_unplug_magnetic">बंद करने तक यह बिजली ले रहा था: %1$s</string>
-    <string name="f_title_magnetic">तेज़ चुंबकीय रीडिंग: %1$s</string>
-    <string name="f_direction">%1$s की ओर, %2$s</string>
-    <string name="f_direction_up">%1$d° ऊपर</string>
-    <string name="f_direction_down">%1$d° नीचे</string>
-    <string name="f_direction_level">सीधे सामने</string>
-
-    <string name="r_camera_name">इसका नाम %1$s से मेल खाता है।</string>
-    <string name="r_setup_mode">यह सेट-अप का इंतज़ार कर रहा स्मार्ट-होम डिवाइस लगता है।</string>
-    <string name="r_camera_vendor">इसका हार्डवेयर पता %1$s का है, जो कैमरे बनाती है।</string>
-    <string name="r_maker_vendor">इसका हार्डवेयर पता %1$s का है, जो कैमरे भी बनाती है।</string>
-    <string name="r_camera_bt_company">यह %1$s के नाम दर्ज Bluetooth डेटा भेजता है, जो कैमरे बनाती है।</string>
-    <string name="r_strong">तेज़ सिग्नल (%1$s dBm): शायद इसी कमरे में या पास में है।</string>
-    <string name="r_weak">कमज़ोर सिग्नल (%1$s dBm): शायद इस कमरे के बाहर है।</string>
-    <string name="r_onvif">इसने नेटवर्क-कैमरा (ONVIF) खोज अनुरोध का जवाब दिया।</string>
-    <string name="r_video_service">यह एक वीडियो सेवा (%1$s) देता है।</string>
-    <string name="r_homekit">यह खुद को HomeKit कैमरा बताता है।</string>
-    <string name="r_ssdp">इसके नेटवर्क विवरण में कैमरे का ज़िक्र है।</string>
-    <string name="r_ir">अँधेरे में एक छोटी रोशनी %1$s सेकंड तक एक ही जगह टिकी रही।</string>
-    <string name="r_lens">यह सिर्फ़ टॉर्च जलने पर चमका, और फ़ोन हिलाने पर भी अपनी जगह पर रहा।</string>
-    <string name="r_vanished">अनप्लग के बाद गायब: %1$s।</string>
-    <string name="r_nothing_vanished">कोई Wi-Fi या Bluetooth डिवाइस गायब नहीं हुआ।</string>
-    <string name="r_close_look">%1$s को पास से देखते समय मिला।</string>
-    <string name="r_magnetic_strong">इसके पास चुंबकीय रीडिंग %1$s µT तक बदली।</string>
-    <string name="r_magnetic_changed">बंद करने पर इसके पास का चुंबकीय क्षेत्र %1$s µT बदल गया, यानी इसके अंदर कुछ बिजली ले रहा था।</string>
-    <string name="r_magnetic_same">बंद करने पर इसके पास का चुंबकीय क्षेत्र नहीं बदला (%1$s µT)।</string>
-    <string name="r_magnetic_idle">आपने बताया कि इससे कुछ जुड़ा नहीं था और यह चालू नहीं था।</string>
-
-    <string name="ex_wifi_flag">सस्ते Wi-Fi कैमरे अक्सर ऐसे ही नाम से अपना हॉटस्पॉट चलाते हैं, और तेज़ सिग्नल का मतलब है कि यह शायद पास में है। चार्जर, घड़ी, स्मोक डिटेक्टर और सजावट को ध्यान से देखें, और प्लग में लगी किसी भी चीज़ पर अनप्लग टेस्ट करें।</string>
-    <string name="ex_wifi_note">यह हॉटस्पॉट कैमरे से जुड़ा लगता है, लेकिन सिग्नल कमज़ोर है या मेल पक्का नहीं है, इसलिए यह दूसरे कमरे में हो सकता है। अगर घूमते हुए सिग्नल तेज़ हो, तो वहाँ ध्यान से देखें।</string>
-    <string name="ex_ble_flag">इस Bluetooth डिवाइस का नाम या कंपनी कैमरे जैसी है, और यह पास में है। “ढूँढें” चुनें और घूमें: पास जाने पर सिग्नल तेज़ होता है। जो मिले उसे जाँचें।</string>
-    <string name="ex_ble_note">यह Bluetooth डिवाइस कैमरे से जुड़ा लगता है, लेकिन मेल पक्का नहीं है या सिग्नल कमज़ोर है। अगर आप इसे पहचान नहीं पा रहे, तो “ढूँढें” से देखें कि सिग्नल कहाँ सबसे तेज़ है।</string>
-    <string name="ex_lan">इस कमरे के Wi-Fi पर एक डिवाइस खुद को कैमरा बताता है। यह घोषित सिक्योरिटी कैमरा भी हो सकता है और छिपा हुआ भी। स्टाफ़ से पूछें कि यह क्या है, और इसे ढूँढें।</string>
-    <string name="ex_ir">कैमरे ने एक छोटी रोशनी देखी जो अँधेरे में जलती रहती है। अगर आपको यह रोशनी अपनी आँखों से नहीं दिखती, तो यह नाइट-विज़न कैमरे की इन्फ़्रारेड LED हो सकती है। उस जगह को ध्यान से देखें।</string>
-    <string name="ex_lens">यहाँ कोई चीज़ टॉर्च की रोशनी को वैसे ही लौटाती है जैसे कैमरे का लेंस। चमकदार पेंच, काँच और प्लास्टिक भी ऐसा कर सकते हैं, इसलिए टॉर्च से उस जगह को पास से देखें।</string>
-    <string name="ex_unplug_flag">इसे अनप्लग करने पर एक डिवाइस गायब हो गया। इसे ध्यान से देखें। इसे खोलें या तोड़ें नहीं: फ़ोटो लें और मदद माँगें।</string>
-    <string name="ex_unplug_nothing">इसे अनप्लग करने पर कोई Wi-Fi या Bluetooth डिवाइस गायब नहीं हुआ। मेमोरी कार्ड पर रिकॉर्ड करने वाला कैमरा इस टेस्ट में नहीं दिखेगा, इसलिए इसे फिर भी ध्यान से देखें।</string>
-    <string name="ex_unplug_magnetic">बंद करने तक इसके अंदर कुछ बिजली ले रहा था। घड़ी, लैंप या टीवी में यह आम है, लेकिन जिस चार्जर या एडैप्टर से कुछ जुड़ा न हो, वह लगभग कोई बिजली नहीं लेता। अगर इससे कुछ जुड़ा नहीं था, तो इसे ध्यान से देखें: इसे खोलें नहीं, फ़ोटो लें और मदद माँगें।</string>
-    <string name="ex_magnetic">इसके अंदर या पीछे कुछ चुंबकीय है: बैटरी, चुंबक, मोटर या धातु। अगर इसमें इनमें से कुछ नहीं होना चाहिए, तो किसी छोटे छेद या लेंस के लिए इसे ध्यान से देखें, और इसका पिछला हिस्सा और तला जाँचें।</string>
-
-    <!-- Magnetic checks and the tube trick -->
-    <string name="umag_changed">बंद करने पर इसके पास का चुंबकीय क्षेत्र %1$s µT बदल गया।</string>
-    <string name="umag_same">इसके पास का चुंबकीय क्षेत्र नहीं बदला (%1$s µT)।</string>
-    <string name="umag_moved">चुंबकीय जाँच के दौरान फ़ोन हिल गया, इसलिए दोनों रीडिंग की तुलना नहीं हो सकती।</string>
+    <string name="limits_intro">कोई ऐप हर कैमरा नहीं ढूँढ सकता। खुद भी देखें।</string>
+    <string name="mag_baseline">फ़ोन को हवा में रखें…</string>
+    <string name="mag_calibrate">कम्पास ठीक करने के लिए फ़ोन को 8 के आकार में घुमाएँ।</string>
+    <string name="mag_choose">आप क्या जाँच रहे हैं?</string>
+    <string name="mag_done_object">हो गया</string>
+    <string name="mag_intro">फ़ोन को हवा में रखें, फिर चीज़ पर धीरे-धीरे घुमाएँ।</string>
     <string name="mag_level_little">थोड़ा बदलाव</string>
     <string name="mag_level_some">कुछ बदलाव</string>
     <string name="mag_level_strong">तेज़ रीडिंग</string>
+    <string name="mag_move">हर तरफ़ धीरे-धीरे घुमाएँ।</string>
+    <string name="mag_other_hint">टेडी बेयर</string>
     <string name="mag_peak">%1$s µT तक</string>
-    <string name="tube_link">ट्यूब तरीका: आँख से जाँचें</string>
-    <string name="tube_title">ट्यूब तरीका</string>
+    <string name="mag_scanned">इस कमरे में जाँचा</string>
+    <string name="mag_start">शुरू करें</string>
+    <string name="mag_title">क्या अंदर बैटरी या मोटर है?</string>
+    <string name="model_checking">फ़ाइल जाँच रहा है…</string>
+    <string name="model_download">डाउनलोड करें (%1$s)</string>
+    <string name="model_fail_corrupt">फ़ाइल खराब थी। फिर से कोशिश करें।</string>
+    <string name="model_fail_network">डाउनलोड रुक गया। जारी रखने के लिए डाउनलोड दबाएँ।</string>
+    <string name="model_fail_space">फ़ोन में जगह नहीं है।</string>
+    <string name="model_intro">एक छोटा AI हर नतीजा आपकी भाषा में समझाता है। यह इसी फ़ोन पर चलता है और यह तय नहीं करता कि क्या चिह्नित होगा।</string>
+    <string name="model_nano">इस फ़ोन में पहले से</string>
+    <string name="model_nano_button">Gemini Nano लें</string>
+    <string name="model_nano_get">Android इस फ़ोन में Gemini Nano जोड़ सकता है। यह फ़ोन पर ही चलता है।</string>
+    <string name="model_nano_ready">Gemini Nano तैयार है। यह इसी फ़ोन पर चलता है।</string>
+    <string name="model_progress">%2$s में से %1$s</string>
+    <string name="model_ready_named">%1$s तैयार है</string>
+    <string name="model_size">एक बार डाउनलोड (%1$s), फिर बिना इंटरनेट चलता है।</string>
+    <string name="model_size_metered">आप मोबाइल डेटा पर हैं। यह एक बार %1$s डाउनलोड करेगा।</string>
+    <string name="model_unsupported">इस फ़ोन में मेमोरी कम है, इसलिए नतीजे सरल वाक्यों में आते हैं।</string>
+    <string name="pdf_checks">ऐप ने क्या जाँचा</string>
+    <string name="pdf_disclaimer">यह रिकॉर्ड बताता है कि ऐप ने क्या जाँचा। यह नहीं बता सकता कि कमरा सुरक्षित है।</string>
+    <string name="pdf_findings">ध्यान से देखने वाली चीज़ें</string>
+    <string name="pdf_help">अगर आपको कैमरा मिले: उसे छुएँ नहीं। फ़ोटो लें और 112 (आपातकालीन), 181 (महिला हेल्पलाइन) या 1930 (साइबर क्राइम हेल्पलाइन) पर कॉल करें।</string>
+    <string name="pdf_manual">हाथ से जाँचने की जगहें</string>
+    <string name="pdf_none">ऐप ने जो जाँचें कीं, उनमें कुछ भी चिह्नित नहीं हुआ।</string>
+    <string name="pdf_title">Eyeshine कमरा जाँच रिकॉर्ड</string>
+    <string name="places_hint">हर जगह देखने के बाद टिक करें।</string>
+    <string-array name="plug_suspects">
+        <item>चार्जर या अडैप्टर</item>
+        <item>घड़ी</item>
+        <item>एक्सटेंशन बोर्ड</item>
+        <item>टीवी या सेट-टॉप बॉक्स</item>
+        <item>लैंप या बल्ब</item>
+        <item>पंखा या एयर प्यूरीफ़ायर</item>
+        <item>Wi-Fi राउटर</item>
+    </string-array>
+    <string name="presence_close">पास में</string>
+    <string name="presence_far">आस-पास हो सकता है</string>
+    <string name="presence_in">इसी कमरे में</string>
+    <string name="presence_out">शायद बाहर</string>
+    <string name="presence_unsure">पक्का नहीं</string>
+    <string name="presence_wifi">इसी Wi-Fi पर</string>
+    <string name="preview_title">रिपोर्ट</string>
+    <string name="problem_copied">कॉपी हो गया</string>
+    <string name="problem_copy">कॉपी करें</string>
+    <string name="problem_crash_title">पिछली बार Eyeshine बंद हो गया था</string>
+    <string name="problem_github">GitHub पर डालें</string>
+    <string name="problem_intro">इसे GitHub पर डालें ताकि इसे ठीक किया जा सके। इसमें लोकेशन, फ़ोटो या नतीजे नहीं हैं।</string>
+    <string name="progress_hint">कोई भी जाँच, किसी भी क्रम में। किसी का मतलब यह नहीं कि कमरा सुरक्षित है।</string>
+    <string name="progress_hint_label">इस सूची के बारे में</string>
+    <string name="progress_title">और जाँचें</string>
+    <string name="r_camera_bt_company">यह %1$s के नाम दर्ज Bluetooth डेटा भेजता है, जो कैमरे बनाती है।</string>
+    <string name="r_camera_name">इसका नाम %1$s से मेल खाता है।</string>
+    <string name="r_camera_vendor">इसका हार्डवेयर पता %1$s का है, जो कैमरे बनाती है।</string>
+    <string name="r_close_look">%1$s को पास से देखते समय मिला।</string>
+    <string name="r_hidden_name">यह अपना Wi-Fi नाम छिपाता है।</string>
+    <string name="r_homekit">यह खुद को HomeKit कैमरा बताता है।</string>
+    <string name="r_ir">अँधेरे में एक छोटी रोशनी %1$s सेकंड तक एक ही जगह टिकी रही।</string>
+    <string name="r_lens">यह सिर्फ़ टॉर्च जलने पर चमका, और फ़ोन हिलाने पर भी अपनी जगह पर रहा।</string>
+    <string name="r_magnetic_changed">बंद करने पर इसके पास की मैग्नेट रीडिंग बदल गई, यानी अंदर कुछ बिजली ले रहा था।</string>
+    <string name="r_magnetic_idle">आपने बताया कि इससे कुछ जुड़ा नहीं था और यह चालू नहीं था।</string>
+    <string name="r_magnetic_same">बंद करने पर इसके पास की मैग्नेट रीडिंग नहीं बदली।</string>
+    <string name="r_magnetic_strong">इसके पास मैग्नेट रीडिंग अचानक बढ़ गई।</string>
+    <string name="r_maker_vendor">इसका हार्डवेयर पता %1$s का है, जो कैमरे भी बनाती है।</string>
+    <string name="r_module_chip">इसमें %1$s की चिप है, जो कई सस्ते कैमरों और स्मार्ट प्लग में होती है।</string>
+    <string name="r_nothing_vanished">कोई Wi-Fi या Bluetooth डिवाइस गायब नहीं हुआ।</string>
+    <string name="r_onvif">इसने नेटवर्क-कैमरा (ONVIF) खोज अनुरोध का जवाब दिया।</string>
+    <string name="r_rtsp">यह लाइव वीडियो भेजता है।</string>
+    <string name="r_setup_mode">यह सेट-अप का इंतज़ार कर रहा स्मार्ट-होम डिवाइस लगता है।</string>
+    <string name="r_ssdp">इसके नेटवर्क विवरण में कैमरे का ज़िक्र है।</string>
+    <string name="r_strong">तेज़ सिग्नल (%1$s dBm): शायद इसी कमरे में या पास में है।</string>
+    <string name="r_vanished">अनप्लग के बाद गायब: %1$s।</string>
+    <string name="r_video_service">यह एक वीडियो सेवा (%1$s) देता है।</string>
+    <string name="r_weak">कमज़ोर सिग्नल (%1$s dBm): शायद इस कमरे के बाहर है।</string>
+    <string name="r_web_page">इसके वेब पेज का नाम “%1$s” है, जैसा कैमरे का होता है।</string>
+    <string name="reason_approximate">सिर्फ़ अनुमानित लोकेशन</string>
+    <string name="reason_bluetooth_off">Bluetooth बंद है</string>
+    <string name="reason_error">कुछ गड़बड़ हुई</string>
+    <string name="reason_location_off">लोकेशन बंद है</string>
+    <string name="reason_no_hardware">इस फ़ोन में नहीं है</string>
+    <string name="reason_not_dark">कमरा अँधेरा नहीं हो सका</string>
+    <string name="reason_not_on_wifi">कमरे के Wi-Fi से नहीं जुड़े</string>
+    <string name="reason_permission">अनुमति नहीं मिली</string>
+    <string name="reason_scan_limit">स्कैन की सीमा पूरी, पिछले नतीजे दिखाए गए</string>
+    <string name="reason_user_skipped">छोड़ा गया</string>
+    <string name="reason_wifi_off">Wi-Fi बंद है</string>
+    <string name="report_making">PDF बन रही है…</string>
+    <string name="report_share">रिपोर्ट शेयर करें</string>
+    <string name="room_new_body">इससे नतीजे और फ़ोटो फ़ोन से हट जाएँगे। ज़रूरत हो तो पहले रिपोर्ट शेयर कर लें।</string>
+    <string name="room_new_title">फिर से शुरू करें?</string>
+    <string name="room_start_over">फिर से शुरू</string>
+    <string name="scan_again">फिर से स्कैन करें</string>
+    <string name="scan_brand_device">%1$s डिवाइस</string>
+    <string name="scan_button">स्कैन</string>
+    <string name="scan_empty">यहाँ कुछ नहीं</string>
+    <string name="scan_hidden">छिपा नाम</string>
+    <string name="scan_idle">बीच में खड़े होकर स्कैन दबाएँ।</string>
+    <string name="scan_live">%1$d से. बाकी</string>
+    <string name="scan_nearby">आस-पास सब कुछ</string>
+    <plurals name="scan_nearby_count">
+        <item quantity="one">आस-पास सब देखें (%d)</item>
+        <item quantity="other">आस-पास सब देखें (%d)</item>
+    </plurals>
+    <string name="scan_nearby_hint">ज़्यादातर फ़ोन, टीवी और राउटर हैं।</string>
+    <plurals name="scan_result_flags">
+        <item quantity="one">%d चीज़ देखने लायक</item>
+        <item quantity="other">%d चीज़ें देखने लायक</item>
+    </plurals>
+    <string name="scan_result_flags_body">क्या करें, देखने के लिए टैप करें।</string>
+    <string name="scan_result_none">इस स्कैन में कुछ नहीं दिखा</string>
+    <string name="scan_result_none_body">नीचे की जाँचें भी आज़माएँ।</string>
+    <string name="scan_running">सुन रहा है…</string>
+    <string name="scan_title">इस कमरे को स्कैन करें</string>
+    <string name="scan_unnamed">कोई नाम नहीं</string>
+    <string name="scan_wait">Android कुछ ही Wi-Fi स्कैन करने देता है। अगला %1$s में।</string>
+    <string name="settings_about">जानकारी</string>
+    <string name="settings_ai">स्मार्ट समझ</string>
+    <string name="settings_appearance">रूप</string>
+    <string name="settings_feedback">आवाज़ और अहसास</string>
+    <string name="settings_limits">Eyeshine क्या नहीं ढूँढ सकता</string>
+    <string name="settings_more">और</string>
+    <string name="settings_permissions">अनुमतियाँ</string>
+    <string name="settings_phone">यह फ़ोन क्या कर सकता है</string>
+    <string name="settings_problem">समस्या बताएँ</string>
+    <string name="settings_sound">बीप</string>
+    <string name="settings_terms">उपयोग की शर्तें</string>
+    <string name="settings_vibration">वाइब्रेशन</string>
+    <string name="settings_voice">नतीजे सुनाएँ</string>
+    <string name="signal_medium">मध्यम सिग्नल</string>
+    <string name="signal_strong">तेज़ सिग्नल</string>
+    <string name="signal_weak">कमज़ोर सिग्नल</string>
+    <string-array name="spots">
+        <item>स्मोक डिटेक्टर और छत</item>
+        <item>घड़ियाँ</item>
+        <item>चार्जर और अडैप्टर</item>
+        <item>सॉकेट और एक्सटेंशन बोर्ड</item>
+        <item>टीवी और सेट-टॉप बॉक्स</item>
+        <item>लैंप, बल्ब और लाइट फ़िटिंग</item>
+        <item>एसी, पंखे और हवा के वेंट</item>
+        <item>आईने: देखें कैसे लगे हैं</item>
+        <item>फ़ोटो फ़्रेम और दीवार की सजावट</item>
+        <item>पौधे, टिशू बॉक्स और सजावट</item>
+        <item>हुक, हैंगर और अलमारी</item>
+        <item>शेल्फ़ और अलमारी के कोने</item>
+        <item>Wi-Fi राउटर</item>
+        <item>दीवार और छत के छेद या दरारें</item>
+    </string-array>
+    <string name="status_done">पूरा</string>
+    <string name="status_not_run">नहीं चला</string>
+    <string name="status_not_started">शुरू नहीं हुआ</string>
+    <string name="status_partial">आंशिक</string>
+    <string name="status_skipped">छोड़ा गया</string>
+    <string name="stepout_back">अंदर आ जाएँ।</string>
+    <string name="stepout_button">क्या यह इसी कमरे में है?</string>
+    <string name="stepout_desc">बाहर जाकर सिग्नल मिलाएँ।</string>
+    <plurals name="stepout_in_room">
+        <item quantity="one">%d इसी कमरे में है</item>
+        <item quantity="other">%d इसी कमरे में हैं</item>
+    </plurals>
+    <string name="stepout_leave">बाहर जाकर दरवाज़ा बंद करें।</string>
+    <string name="stepout_listen">बाहर से सुन रहा है…</string>
+    <string name="stepout_none_in_room">अंदर कुछ भी ज़्यादा तेज़ नहीं लगा</string>
+    <string name="stepout_speak_back">हो गया। अंदर आ जाएँ।</string>
+    <string name="stepout_speak_leave">बाहर जाकर दरवाज़ा बंद करें।</string>
+    <string name="stepout_title">बाहर जाएँ</string>
+    <string name="tab_camera">कैमरा</string>
+    <string name="tab_scan">जाँच</string>
+    <string name="terms_1">Eyeshine सिर्फ़ अपनी निजता बचाने के लिए, जहाँ आप ठहरे हैं या जिस जगह का इस्तेमाल कर रहे हैं, वहाँ इस्तेमाल करें।</string>
+    <string name="terms_2">इससे किसी को ट्रैक, रिकॉर्ड या जासूसी न करें।</string>
+    <string name="terms_3">इससे कैमरे छूट सकते हैं। हमेशा अपनी आँखों से भी देखें।</string>
+    <string name="terms_4">नतीजे आपके फ़ोन पर रहते हैं। Eyeshine सिर्फ़ AI मॉडल डाउनलोड करने के लिए ऑनलाइन जाता है, अगर आप कहें।</string>
+    <string name="terms_5">मुफ़्त और ओपन सोर्स, बिना किसी गारंटी के। कैमरा मिले तो उसे न छुएँ और मदद लें।</string>
+    <string name="tool_found">कैमरा मिला?</string>
+    <string name="tool_magnet">मैग्नेट जाँच</string>
+    <string name="tool_places">जाँचने की जगहें</string>
+    <string name="tool_tube">ट्यूब ट्रिक</string>
+    <string name="tool_unplug">अनप्लग जाँच</string>
     <string name="tube_1">काग़ज़ को ट्यूब की तरह मोड़ें, या टॉयलेट-रोल की खाली ट्यूब लें।</string>
     <string name="tube_2">टॉर्च को अपनी आँख के ठीक पास रखें, उसी ओर जिधर आप देख रहे हैं।</string>
     <string name="tube_3">ट्यूब से हर जगह को देखें और सिर धीरे-धीरे हिलाएँ।</string>
     <string name="tube_4">कैमरे का लेंस एक छोटे चमकीले बिंदु जैसा दिखता है जो आपके हिलने पर भी अपनी जगह रहता है। ट्यूब आसपास की रोशनी रोकती है, इसलिए बिंदु अलग से दिखता है।</string>
-
-    <!-- Summary -->
-    <string name="summary_title">सारांश</string>
-    <plurals name="summary_flags">
-        <item quantity="one">ऐप ने ध्यान से देखने के लिए %d चीज़ चिह्नित की।</item>
-        <item quantity="other">ऐप ने ध्यान से देखने के लिए %d चीज़ें चिह्नित कीं।</item>
-    </plurals>
-    <string name="summary_none">ऐप ने जो जाँचें कीं, उनमें कुछ भी चिह्नित नहीं हुआ। छिपे कैमरे फिर भी छूट सकते हैं, इसलिए नीचे दी गई जगहें हाथ से जाँचें।</string>
-    <string name="summary_checked">ऐप ने क्या जाँचा</string>
-    <string name="summary_findings">ध्यान से देखें</string>
-    <string name="summary_notes">एक नज़र डालें</string>
-    <string name="summary_manual">हाथ से जाँचने की जगहें</string>
-    <string name="summary_manual_hint">हर जगह जाँचने के बाद उस पर निशान लगाएँ।</string>
-    <string name="summary_pdf">PDF रिकॉर्ड सहेजें</string>
-    <string name="summary_share">PDF शेयर करें</string>
-    <string name="summary_downloads">डाउनलोड में सहेजें</string>
-    <string name="summary_found">मुझे कैमरा मिला</string>
-    <string name="summary_done">पूरा करें</string>
-    <string name="summary_read_aloud">पढ़कर सुनाएँ</string>
-    <string name="summary_dismiss">यह मेरा जाना-पहचाना है</string>
-    <string name="summary_dismissed">जाना-पहचाना</string>
-    <string name="summary_undo">वापस लें</string>
-    <string name="summary_photo">फ़ोटो खोलें</string>
-    <string name="summary_explaining">इस फ़ोन पर नतीजे समझाए जा रहे हैं…</string>
-    <string name="summary_by_model">इस फ़ोन पर भाषा मॉडल ने समझाया</string>
-    <string name="check_wifi">Wi-Fi हॉटस्पॉट</string>
-    <string name="check_ble">Bluetooth डिवाइस</string>
-    <string name="check_lan">कमरे के Wi-Fi पर कैमरे</string>
-    <string name="check_ir">इन्फ़्रारेड जाँच</string>
-    <string name="check_lens">लेंस जाँच</string>
-    <string name="check_unplug">अनप्लग टेस्ट</string>
-    <string name="check_magnetic">चुंबकीय स्कैन</string>
-    <string name="check_magnetic_detail">%1$d चीज़ें, %2$d तेज़</string>
-    <string name="check_close_look">%2$d में से %1$d जगहें पास से जाँचीं</string>
-    <string name="check_seen">%1$d दिखे, %2$d चिह्नित</string>
-    <string name="check_marked_coverage">%1$d चिह्नित, %2$d%% दिशाएँ</string>
-    <string name="check_marked">%1$d चिह्नित</string>
-    <plurals name="check_objects">
-        <item quantity="one">%d चीज़ जाँची</item>
-        <item quantity="other">%d चीज़ें जाँचीं</item>
-    </plurals>
-
-    <!-- A camera is found -->
-    <string name="found_title">कैमरा मिल गया</string>
-    <string name="found_body">इसे छुएँ नहीं। फ़ोटो लें और 112, 181 या 1930 पर कॉल करें।</string>
-    <string name="found_dont_touch">इसे छुएँ, हिलाएँ या अनप्लग न करें। यह सबूत है।</string>
-    <string name="found_photo">इसकी और यह जहाँ है उस जगह की फ़ोटो लें।</string>
-    <string name="found_open_camera">कैमरा खोलें</string>
-    <string name="found_112">112: आपातकालीन सेवा</string>
-    <string name="found_181">181: महिला हेल्पलाइन</string>
-    <string name="found_1930">1930: साइबर क्राइम हेल्पलाइन</string>
-    <string name="found_online">cybercrime.gov.in पर भी शिकायत की जा सकती है।</string>
-    <string name="found_leave">अगर आपको डर लगे, तो कमरे से निकल जाएँ और किसी भरोसेमंद व्यक्ति को बताएँ।</string>
-
-    <!-- PDF -->
-    <string name="pdf_title">Eyeshine कमरा जाँच रिकॉर्ड</string>
-    <string name="pdf_disclaimer">यह रिकॉर्ड बताता है कि ऐप ने क्या जाँचा। यह नहीं बता सकता कि कमरा सुरक्षित है।</string>
-    <string name="pdf_checks">ऐप ने क्या जाँचा</string>
-    <string name="pdf_findings">ध्यान से देखने वाली चीज़ें</string>
-    <string name="pdf_none">ऐप ने जो जाँचें कीं, उनमें कुछ भी चिह्नित नहीं हुआ।</string>
-    <string name="pdf_manual">हाथ से जाँचने की जगहें</string>
-    <string name="pdf_help">अगर आपको कैमरा मिले: उसे छुएँ नहीं। फ़ोटो लें और 112 (आपातकालीन), 181 (महिला हेल्पलाइन) या 1930 (साइबर क्राइम हेल्पलाइन) पर कॉल करें।</string>
+    <string name="tube_title">ट्यूब तरीका</string>
+    <string name="umag_changed">बंद करने पर इसके पास की रीडिंग बदल गई, यानी यह बिजली ले रहा था।</string>
+    <string name="umag_idle">इससे कुछ जुड़ा या चालू नहीं है</string>
+    <string name="umag_intro">बंद करते समय फ़ोन को उस पर सपाट रखें। बदलाव का मतलब है कि वह बिजली ले रहा था।</string>
+    <string name="umag_measuring">पढ़ रहा है…</string>
+    <string name="umag_measuring_again">दोबारा पढ़ रहा है…</string>
+    <string name="umag_moved">चुंबकीय जाँच के दौरान फ़ोन हिल गया, इसलिए दोनों रीडिंग की तुलना नहीं हो सकती।</string>
+    <string name="umag_same">बंद करने पर इसके पास की रीडिंग नहीं बदली।</string>
+    <string name="umag_settle">स्थिर रखें…</string>
+    <string name="umag_speak_switch">अब बंद करें।</string>
+    <string name="umag_start">पकड़ें और बंद करें</string>
+    <string name="umag_switch">अब बंद करें</string>
+    <string name="umag_switched">बंद कर दिया</string>
+    <string name="umag_title">बिजली जाँच</string>
+    <string name="unplug_another">कुछ और जाँचें</string>
+    <string name="unplug_changes">क्या बदला</string>
+    <string name="unplug_choose">प्लग की गई कोई चीज़ चुनें</string>
+    <string name="unplug_gone">गायब</string>
+    <string name="unplug_intro">सुनें, बंद करें, फिर दोबारा सुनें।</string>
+    <string name="unplug_now">अब %1$s को दीवार से बंद करें।</string>
+    <string name="unplug_other">कुछ और</string>
+    <string name="unplug_other_hint">टेबल लैंप</string>
+    <string name="unplug_s1">सुन रहा है</string>
+    <string name="unplug_s2">बंद करें</string>
+    <string name="unplug_s3">रुकें</string>
+    <string name="unplug_s4">दोबारा सुन रहा है</string>
+    <string name="unplug_save">पहले सुनें</string>
+    <string name="unplug_saved">%1$d डिवाइस सुने।</string>
+    <string name="unplug_saving">सुन रहा है… अभी चालू ही रखें</string>
+    <string name="unplug_scan_again">दोबारा सुनें</string>
+    <string name="unplug_scanning">दोबारा सुन रहा है…</string>
+    <string name="unplug_tested">इस कमरे में जाँचा</string>
+    <string name="unplug_title">बंद करने पर क्या चुप होता है?</string>
+    <string name="unplug_unplugged">मैंने बंद कर दिया</string>
+    <string name="unplug_waiting">%1$d से. रुकें</string>
+    <string name="unplug_waiting_why">डिवाइस को हटने में थोड़ा समय लगता है।</string>
+    <string name="unplug_weaker">कमज़ोर</string>
+    <string name="welcome_agree">मैं उपयोग की शर्तें मानता/मानती हूँ</string>
+    <string name="welcome_agree_button">मैं सहमत हूँ</string>
+    <string name="welcome_never">यह कभी नहीं कहता कि कमरा सुरक्षित है। यह बताता है कहाँ देखें।</string>
+    <string name="welcome_point_1">आस-पास कैमरे सुनें</string>
+    <string name="welcome_point_2">लेंस की चमक और नाइट लाइट पकड़ें</string>
+    <string name="welcome_point_3">प्लग की गई हर चीज़ जाँचें</string>
+    <string name="welcome_read_terms">शर्तें पढ़ें</string>
+    <string name="welcome_start">शुरू करें</string>
+    <string name="welcome_title">किसी भी कमरे में छिपे कैमरे ढूँढें</string>
 </resources>

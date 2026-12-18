@@ -2,6 +2,7 @@ package app.eyeshine.explain
 
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.io.File
 
@@ -61,5 +62,11 @@ class GuardrailTest {
             }
         }
         assertTrue(checked >= 30)
+    }
+
+    @Test
+    fun `hidden thinking is removed before the answer is shown`() {
+        val out = Guardrail.clean("<think>The user wants a short answer.</think>Look closely at the charger. Check it for a small hole.")
+        assertEquals("Look closely at the charger. Check it for a small hole.", out)
     }
 }

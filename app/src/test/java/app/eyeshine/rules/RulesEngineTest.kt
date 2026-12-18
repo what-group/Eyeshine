@@ -13,6 +13,7 @@ import app.eyeshine.model.MagneticLevel
 import app.eyeshine.model.MagneticScan
 import app.eyeshine.model.MagneticVerdict
 import app.eyeshine.model.ParamKeys
+import app.eyeshine.model.Presence
 import app.eyeshine.model.RadioSnapshot
 import app.eyeshine.model.Reason
 import app.eyeshine.model.UnplugResult
@@ -20,15 +21,17 @@ import app.eyeshine.model.VisionKind
 import app.eyeshine.model.VisionMark
 import app.eyeshine.model.WifiAp
 import app.eyeshine.radio.OuiDatabase
+import app.eyeshine.radio.lan.LanKeys
+import app.eyeshine.radio.lan.PortProbe
+import kotlin.math.cos
+import kotlin.math.sin
+import kotlin.math.sqrt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import kotlin.math.cos
-import kotlin.math.sin
-import kotlin.math.sqrt
 
 class RulesEngineTest {
     private val oui = OuiDatabase.parse(
@@ -37,6 +40,7 @@ class RulesEngineTest {
             "28:57:BE\tHikvision\tcamera",
             "AC:CC:8E\tAxis\tcamera",
             "5C:E5:0C\tMilesight\tmaker",
+            "24:0A:C4\tEspressif\tmodule",
         ),
     )
     private val rules = RulesEngine(oui)
@@ -271,5 +275,59 @@ class RulesEngineTest {
         assertEquals(false, r.comparedWifi)
         assertTrue(r.vanished.isEmpty())
         assertEquals(FindingKind.UNPLUG_NOTHING, rules.unplugFinding(r).kind)
+    }
+
+    @Test
+    fun `a device much weaker outside the door is in this room`() {
+        assertEquals(Presence.IN_ROOM, rules.presence(-55, -70))
+        assertEquals(Presence.IN_ROOM, rules.presence(-60, null))
+    }
+
+    @Test
+    fun `a device as strong outside the door is probably outside`() {
+        assertEquals(Presence.OUTSIDE, rules.presence(-72, -71))
+        assertEquals(Presence.OUTSIDE, rules.presence(-72, -75))
+    }
+
+    @Test
+    fun `a small drop outside the door is not sure`() {
+        assertEquals(Presence.UNSURE, rules.presence(-60, -65))
+    }
+
+    @Test
+    fun `a cheap camera chip right next to you is flagged`() {
+        val f = rules.wifiFindings(listOf(ap("", bssid = "24:0A:C4:11:22:33", rssi = -48))).single()
+        assertEquals(FindingLevel.LOOK_CLOSER, f.level)
+        assertTrue(Reason.MODULE_CHIP in f.reasons)
+        assertTrue(Reason.HIDDEN_NAME in f.reasons)
+    }
+
+    @Test
+    fun `a cheap camera chip further away is only worth a look`() {
+        val f = rules.wifiFindings(listOf(ap("SmartPlug", bssid = "24:0A:C4:11:22:33", rssi = -66))).single()
+        assertEquals(FindingLevel.NOTE, f.level)
+    }
+
+    @Test
+    fun `a chip maker alone does not flag a device on the Wi-Fi`() {
+        val d = LanDevice("10.0.0.9", "plug", "10.0.0.9", setOf(LanSource.MDNS), details = mapOf("mac" to "24:0A:C4:11:22:33"))
+        assertTrue(rules.lanFindings(listOf(d)).isEmpty())
+    }
+
+    @Test
+    fun `a device that answers RTSP or has a camera web page is flagged`() {
+        val stream = LanDevice("10.0.0.10", "Box", "10.0.0.10", setOf(LanSource.SSDP), details = mapOf(LanKeys.RTSP to "554"))
+        val web = LanDevice("10.0.0.11", "Box2", "10.0.0.11", setOf(LanSource.SSDP), details = mapOf(LanKeys.WEB_TITLE to "NETSurveillance WEB IPCam"))
+        val router = LanDevice("10.0.0.1", "Router", "10.0.0.1", setOf(LanSource.SSDP), details = mapOf(LanKeys.WEB_TITLE to "Router login"))
+        val found = rules.lanFindings(listOf(stream, web, router))
+        assertEquals(listOf("lan:10.0.0.10", "lan:10.0.0.11"), found.map { it.key })
+        assertTrue(Reason.RTSP_STREAM in found[0].reasons)
+        assertTrue(Reason.CAMERA_WEB_PAGE in found[1].reasons)
+    }
+
+    @Test
+    fun `web page titles are read from the html`() {
+        assertEquals("DVR Login", PortProbe.titleOf("<html><head><TITLE>\n DVR   Login </TITLE></head>"))
+        assertNull(PortProbe.titleOf("HTTP/1.0 404 Not Found"))
     }
 }

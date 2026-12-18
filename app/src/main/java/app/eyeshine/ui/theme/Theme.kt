@@ -1,67 +1,148 @@
 package app.eyeshine.ui.theme
 
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Typography
-import androidx.compose.material3.darkColorScheme
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.text.selection.TextSelectionColors
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.composeunstyled.theme.Theme
+import com.composeunstyled.theme.buildThemeV2
 
-/**
- * The pitch deck's look: near-black panels, off-white text, one yellow accent.
- * There is deliberately no green "all good" colour anywhere in the app.
- */
-object Es {
-    val Bg = Color(0xFF101010)
-    val Panel = Color(0xFF19191A)
-    val Panel2 = Color(0xFF212123)
-    val Line = Color(0xFF2E2E31)
-    val LineStrong = Color(0xFF4A4A4E)
-    val Text = Color(0xFFF2F0EB)
-    val TextDim = Color(0xFFA3A19C)
-    val TextFaint = Color(0xFF6E6C68)
-    val Yellow = Color(0xFFF0B41C)
-    val YellowSoft = Color(0x26F0B41C)
-    val OnYellow = Color(0xFF141414)
-    val Red = Color(0xFFFF6B5E)
+@Immutable
+data class Palette(
+    val background: Color,
+    val foreground: Color,
+    val card: Color,
+    val popover: Color,
+    val primary: Color,
+    val primaryForeground: Color,
+    val secondary: Color,
+    val secondaryForeground: Color,
+    val muted: Color,
+    val mutedForeground: Color,
+    val border: Color,
+    val input: Color,
+    val ring: Color,
+    val destructive: Color,
+    val destructiveForeground: Color,
+    val warning: Color,
+    val glow: Color,
+    val scrim: Color,
+    val media: Color,
+    val onMedia: Color,
+)
 
-    val Mono = FontFamily.Monospace
-}
+val DarkPalette = Palette(
+    background = Color(0xFF0A0A0A),
+    foreground = Color(0xFFFAFAFA),
+    card = Color(0xFF171717),
+    popover = Color(0xFF1F1F1F),
+    primary = Color(0xFFE5E5E5),
+    primaryForeground = Color(0xFF171717),
+    secondary = Color(0xFF262626),
+    secondaryForeground = Color(0xFFFAFAFA),
+    muted = Color(0xFF262626),
+    mutedForeground = Color(0xFFA3A3A3),
+    border = Color(0x1AFFFFFF),
+    input = Color(0x26FFFFFF),
+    ring = Color(0xFF737373),
+    destructive = Color(0xFFFF6467),
+    destructiveForeground = Color(0xFF0A0A0A),
+    warning = Color(0xFFFBBF24),
+    glow = Color(0xFFF0B41C),
+    scrim = Color(0x99000000),
+    media = Color(0xFF000000),
+    onMedia = Color(0xFFFFFFFF),
+)
 
-object EsType {
-    val Display = TextStyle(fontWeight = FontWeight.Black, fontSize = 30.sp, lineHeight = 32.sp, letterSpacing = 0.5.sp, color = Es.Text)
-    val Headline = TextStyle(fontWeight = FontWeight.Black, fontSize = 22.sp, lineHeight = 26.sp, letterSpacing = 0.4.sp, color = Es.Text)
-    val Title = TextStyle(fontWeight = FontWeight.Bold, fontSize = 16.sp, lineHeight = 21.sp, color = Es.Text)
-    val Body = TextStyle(fontWeight = FontWeight.Normal, fontSize = 15.sp, lineHeight = 21.sp, color = Es.Text)
-    val BodyDim = Body.copy(color = Es.TextDim)
-    val Small = TextStyle(fontWeight = FontWeight.Normal, fontSize = 13.sp, lineHeight = 18.sp, color = Es.TextDim)
-    val Label = TextStyle(fontWeight = FontWeight.Bold, fontSize = 11.sp, letterSpacing = 2.sp, color = Es.TextDim)
-    val Mono = TextStyle(fontFamily = Es.Mono, fontSize = 12.sp, lineHeight = 16.sp, color = Es.TextDim)
-    val Button = TextStyle(fontWeight = FontWeight.Black, fontSize = 13.sp, letterSpacing = 2.sp)
+val LightPalette = Palette(
+    background = Color(0xFFFFFFFF),
+    foreground = Color(0xFF0A0A0A),
+    card = Color(0xFFFFFFFF),
+    popover = Color(0xFFFFFFFF),
+    primary = Color(0xFF171717),
+    primaryForeground = Color(0xFFFAFAFA),
+    secondary = Color(0xFFF5F5F5),
+    secondaryForeground = Color(0xFF171717),
+    muted = Color(0xFFF5F5F5),
+    mutedForeground = Color(0xFF737373),
+    border = Color(0xFFE5E5E5),
+    input = Color(0xFFE5E5E5),
+    ring = Color(0xFFA3A3A3),
+    destructive = Color(0xFFE7000B),
+    destructiveForeground = Color(0xFFFFFFFF),
+    warning = Color(0xFFB45309),
+    glow = Color(0xFFD49A00),
+    scrim = Color(0x66000000),
+    media = Color(0xFF000000),
+    onMedia = Color(0xFFFFFFFF),
+)
+
+@Immutable
+data class Type(
+    val display: TextStyle,
+    val title: TextStyle,
+    val heading: TextStyle,
+    val body: TextStyle,
+    val bodyStrong: TextStyle,
+    val small: TextStyle,
+    val caption: TextStyle,
+    val label: TextStyle,
+    val mono: TextStyle,
+)
+
+private val Sans = FontFamily.SansSerif
+
+val AppType = Type(
+    display = TextStyle(fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 30.sp, lineHeight = 36.sp, letterSpacing = (-0.6).sp),
+    title = TextStyle(fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 22.sp, lineHeight = 28.sp, letterSpacing = (-0.3).sp),
+    heading = TextStyle(fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, lineHeight = 22.sp),
+    body = TextStyle(fontFamily = Sans, fontSize = 15.sp, lineHeight = 22.sp),
+    bodyStrong = TextStyle(fontFamily = Sans, fontWeight = FontWeight.Medium, fontSize = 15.sp, lineHeight = 22.sp),
+    small = TextStyle(fontFamily = Sans, fontSize = 13.sp, lineHeight = 18.sp),
+    caption = TextStyle(fontFamily = Sans, fontWeight = FontWeight.Medium, fontSize = 12.sp, lineHeight = 16.sp),
+    label = TextStyle(fontFamily = Sans, fontWeight = FontWeight.Medium, fontSize = 14.sp, lineHeight = 20.sp),
+    mono = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 12.sp, lineHeight = 16.sp),
+)
+
+@Immutable
+data class Radius(val sm: Dp = 6.dp, val lg: Dp = 10.dp, val xl: Dp = 16.dp)
+
+enum class Appearance { SYSTEM, DARK, LIGHT }
+
+object Tokens {
+    val colors: Palette @Composable get() = Theme.get<Palette>()
+    val type: Type @Composable get() = Theme.get<Type>()
+    val radius: Radius @Composable get() = Theme.get<Radius>()
 }
 
 @Composable
-fun EyeshineTheme(content: @Composable () -> Unit) {
-    MaterialTheme(
-        colorScheme = darkColorScheme(
-            primary = Es.Yellow,
-            onPrimary = Es.OnYellow,
-            secondary = Es.Yellow,
-            onSecondary = Es.OnYellow,
-            background = Es.Bg,
-            onBackground = Es.Text,
-            surface = Es.Panel,
-            onSurface = Es.Text,
-            surfaceVariant = Es.Panel2,
-            onSurfaceVariant = Es.TextDim,
-            surfaceContainerHigh = Es.Panel2,
-            outline = Es.Line,
-            error = Es.Red,
-        ),
-        typography = Typography(bodyLarge = EsType.Body, bodyMedium = EsType.Small),
-        content = content,
-    )
+fun EyeshineTheme(appearance: Appearance, content: @Composable () -> Unit) {
+    val system = isSystemInDarkTheme()
+    val dark = when (appearance) {
+        Appearance.SYSTEM -> system
+        Appearance.DARK -> true
+        Appearance.LIGHT -> false
+    }
+    val palette = if (dark) DarkPalette else LightPalette
+    val theme = remember(palette) {
+        buildThemeV2 {
+            name = "Eyeshine"
+            provide(palette)
+            provide(AppType)
+            provide(Radius())
+            defaultContentColor = palette.foreground
+            defaultTextStyle = AppType.body
+            defaultIndication = PressIndication(palette.foreground)
+            defaultTextSelectionColors = TextSelectionColors(palette.glow, palette.glow.copy(alpha = 0.3f))
+        }
+    }
+    theme(content)
 }

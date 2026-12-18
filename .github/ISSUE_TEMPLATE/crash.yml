@@ -1,0 +1,23 @@
+name: App crash
+description: Eyeshine closed by itself. The app fills in the details for you.
+title: "Crash: "
+labels: [crash]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. If you came here from the app, the crash details below are already filled in.
+        Please don't post photos, your location or anything about the room you checked.
+  - type: textarea
+    id: details
+    attributes:
+      label: Crash details
+      description: In the app, open Settings, then Report a problem, then Copy. Paste it here.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: What were you doing?
+      description: For example, "I tapped Scan, then opened the camera".

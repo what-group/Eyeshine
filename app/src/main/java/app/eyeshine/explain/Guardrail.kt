@@ -31,6 +31,7 @@ object Guardrail {
     /** Strips markdown and chatter, keeps at most [maxSentences] sentences. */
     fun clean(raw: String, maxSentences: Int = 3, maxChars: Int = 420): String {
         var s = raw
+            .replace(Regex("<think>.*?(</think>|$)", setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE)), " ")
             .replace(Regex("<[^>]+>"), " ")
             .replace(Regex("[*_#`>]+"), "")
             .replace(Regex("^\\s*[-•]\\s*", RegexOption.MULTILINE), "")

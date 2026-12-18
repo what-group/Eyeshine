@@ -1,0 +1,463 @@
+package app.eyeshine.ui.camera
+
+import android.os.SystemClock
+import android.view.WindowManager
+import androidx.activity.compose.LocalActivity
+import androidx.camera.view.PreviewView
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import app.eyeshine.AppContainer
+import app.eyeshine.R
+import app.eyeshine.capability.DeviceCapabilities
+import app.eyeshine.model.Places
+import app.eyeshine.model.VisionKind
+import app.eyeshine.model.VisionMark
+import app.eyeshine.sensors.CoverageMap
+import app.eyeshine.sensors.MotionMonitor
+import app.eyeshine.sensors.OrientationMonitor
+import app.eyeshine.ui.components.Button
+import app.eyeshine.ui.components.Icon
+import app.eyeshine.ui.components.IconButton
+import app.eyeshine.ui.components.Progress
+import app.eyeshine.ui.components.Variant
+import app.eyeshine.ui.theme.DarkPalette
+import app.eyeshine.ui.theme.Tokens
+import app.eyeshine.vision.CameraRig
+import app.eyeshine.vision.CloseLookGuide
+import app.eyeshine.vision.Directions
+import app.eyeshine.vision.TorchBlinker
+import app.eyeshine.vision.VisionOverlay
+import app.eyeshine.vision.VisionSession
+import com.composeunstyled.Text
+import java.io.File
+import java.util.concurrent.atomic.AtomicReference
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.sin
+import kotlinx.coroutines.delay
+
+private val Glow = DarkPalette.glow
+private val Danger = DarkPalette.destructive
+private val Ink = DarkPalette.onMedia
+private val Shade = DarkPalette.media
+
+@Composable
+fun CameraView(
+    kind: VisionKind,
+    container: AppContainer,
+    sweepId: Long,
+    auto: Boolean,
+    onMark: (VisionMark) -> Unit,
+    onPhoto: (VisionMark, String) -> Unit,
+    onSave: (CameraCheckResult) -> Unit,
+) {
+    val context = LocalContext.current
+    val caps = remember { container.capabilities() }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val scope = rememberCoroutineScope()
+    val orientation = remember { OrientationMonitor(context) }
+    val motion = remember { MotionMonitor(context) }
+    val rig = remember { CameraRig(context) }
+    val coverage = remember { CoverageMap() }
+    val startedAt = remember { SystemClock.elapsedRealtime() }
+    val evidenceDir = remember(sweepId) { File(context.filesDir, "evidence/sweep_$sweepId") }
+    val spots = remember { Places.spots(context) }
+    val guide = remember { if (kind == VisionKind.LENS) CloseLookGuide(spots) else null }
+    val closeSpot = remember { AtomicReference<String?>(null) }
+    val photos = remember { EvidencePhotos(rig, scope, evidenceDir) }
+    val mark by rememberUpdatedState(onMark)
+    val photo by rememberUpdatedState(onPhoto)
+    val session = remember {
+        VisionSession(rig, orientation, evidenceDir) { raw ->
+            val m = if (raw.kind == VisionKind.LENS) raw.copy(spot = closeSpot.get()) else raw
+            mark(m)
+            photos.take(m) { path -> photo(m, path) }
+        }.also {
+            it.kind = kind
+            photos.session = it
+        }
+    }
+    val previewView = remember { PreviewView(context).apply {
+            scaleType = PreviewView.ScaleType.FILL_CENTER
+            implementationMode = PreviewView.ImplementationMode.COMPATIBLE
+        } }
+
+    var closeLook by remember { mutableStateOf(false) }
+    var useFront by remember { mutableStateOf(false) }
+    var cameraFailed by remember { mutableStateOf(false) }
+    var frontOnly by remember { mutableStateOf(false) }
+    var bound by remember { mutableStateOf(false) }
+    var maxZoom by remember { mutableFloatStateOf(1f) }
+    var zoom by remember { mutableFloatStateOf(1f) }
+    var usedOptical by remember { mutableStateOf(false) }
+    var covered by remember { mutableStateOf(coverage.covered()) }
+    var heading by remember { mutableStateOf<Float?>(null) }
+    var marks by remember { mutableIntStateOf(0) }
+    var pointing by remember { mutableStateOf(false) }
+    var guideView by remember { mutableStateOf(guide?.view()) }
+    val still by motion.still.collectAsState()
+    val overlay by session.overlay.collectAsState()
+    val noiseReductionOff = caps.noiseReductionOff && !useFront
+    val closeZoom = closeZoomOf(caps, maxZoom)
+    val save by rememberUpdatedState(onSave)
+
+    fun result() = CameraCheckResult(
+        coverage = coverage.covered(),
+        marks = session.engine(kind).markCount,
+        coverageAvailable = caps.directionMap,
+        seconds = ((SystemClock.elapsedRealtime() - startedAt) / 1000).toInt(),
+        closeLookSpots = guide?.spots?.size ?: 0,
+        closeLookChecked = guide?.checked ?: 0,
+        closeLookZoom = if (usedOptical || zoom > 1.05f) zoom else 1f,
+        closeLookOptical = usedOptical,
+    )
+
+    DisposableEffect(Unit) {
+        orientation.start()
+        motion.start()
+        onDispose {
+            save(result())
+            orientation.stop()
+            motion.stop()
+            session.blinker?.stop()
+            rig.setTorch(false)
+            rig.unbind()
+            session.close()
+        }
+    }
+    DimForNight(kind)
+
+    LaunchedEffect(useFront) {
+        bound = false
+        session.blinker?.stop()
+        session.blinker = null
+        val cam = runCatching { rig.bind(lifecycleOwner, previewView, useFront, session.executor, session.analyzer) }.getOrNull()
+        if (cam == null && !useFront && caps.frontCamera) {
+            frontOnly = true
+            useFront = true
+            return@LaunchedEffect
+        }
+        if (cam == null) {
+            cameraFailed = true
+            return@LaunchedEffect
+        }
+        cameraFailed = false
+        delay(400)
+        maxZoom = rig.maxZoom
+        bound = true
+    }
+
+    LaunchedEffect(bound, zoom) {
+        if (!bound) return@LaunchedEffect
+        rig.setZoom(zoom)
+        when (kind) {
+            VisionKind.IR -> rig.setCaptureOptions(longExposure = caps.manualCameraControl && !useFront, aeLock = false, noiseReductionOff = noiseReductionOff)
+            VisionKind.LENS -> {
+                session.blinker?.stop()
+                rig.setCaptureOptions(longExposure = false, aeLock = false, noiseReductionOff = noiseReductionOff)
+                delay(600)
+                rig.setCaptureOptions(longExposure = false, aeLock = true, noiseReductionOff = noiseReductionOff)
+                if (rig.hasTorch) {
+                    val blinker = session.blinker ?: TorchBlinker(scope, rig::setTorch).also { session.blinker = it }
+                    blinker.start()
+                }
+            }
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        var last = System.currentTimeMillis()
+        var lastBuzz = 0L
+        var tick = 0
+        while (true) {
+            delay(100)
+            val now = System.currentTimeMillis()
+            val dt = now - last
+            last = now
+            val axis = orientation.rotation()?.let { Directions.cameraAxis(it, rig.front) }
+            if (guide != null && closeLook) {
+                when (guide.tick(dt, motion.angularSpeedDps, axis)) {
+                    CloseLookGuide.Event.ANGLE_DONE -> container.beeper.beep()
+                    CloseLookGuide.Event.SPOT_DONE, CloseLookGuide.Event.ALL_DONE -> {
+                        container.beeper.twice()
+                        container.haptics.tick()
+                    }
+                    null -> Unit
+                }
+                closeSpot.set(guide.currentSpot)
+                guideView = guide.view()
+            }
+            if (++tick % 5 == 0) {
+                marks = session.engine(kind).markCount
+                covered = coverage.covered()
+                val ratio = caps.lensRatio(rig.activePhysicalId)
+                if (closeLook && ratio != null && ratio >= 1.8f) usedOptical = true
+            }
+            if (axis == null) continue
+            val az = Directions.azimuth(axis)
+            heading = az
+            if (abs(Directions.elevation(axis)) < 60f && motion.angularSpeedDps < 30f) coverage.add(az, dt)
+            val nearest = session.engine(kind).markDirections().minOfOrNull { Directions.angleDeg(it, axis) }
+            pointing = nearest != null && nearest < 8f
+            if (pointing && now - lastBuzz > 450) {
+                lastBuzz = now
+                container.haptics.proximity(1f - (nearest ?: 8f) / 8f)
+            }
+        }
+    }
+
+    Box(Modifier.fillMaxSize()) {
+        AndroidView({ previewView }, Modifier.fillMaxSize())
+        Marks(overlay, useFront)
+        Column(Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(top = 64.dp, end = 12.dp), horizontalAlignment = Alignment.End) {
+            if (caps.directionMap) CoverageRing(covered, heading, Modifier.size(64.dp))
+        }
+        Pills(marks, still, Modifier.align(Alignment.TopStart).statusBarsPadding().padding(top = 64.dp, start = 12.dp))
+        val banner = when {
+            cameraFailed -> stringResource(R.string.cam_failed)
+            frontOnly && kind == VisionKind.LENS -> stringResource(R.string.cam_front_only_lens)
+            frontOnly -> stringResource(R.string.cam_front_only)
+            kind == VisionKind.LENS && !rig.hasTorch && bound -> stringResource(R.string.cam_no_torch)
+            overlay?.tooBright == true -> stringResource(R.string.cam_too_bright)
+            pointing -> stringResource(R.string.cam_pointing)
+            else -> null
+        }
+        BottomPanel(Modifier.align(Alignment.BottomCenter)) {
+            if (banner != null) Banner(banner, pointing)
+            val view = guideView
+            if (closeLook && guide != null && view != null) {
+                CloseLookPanel(guide, view, onSelect = {
+                    guide.select(it)
+                    guideView = guide.view()
+                }, onSkip = {
+                    guide.skip()
+                    guideView = guide.view()
+                })
+            } else if (!(frontOnly && kind == VisionKind.LENS)) {
+                Text(
+                    stringResource(hintOf(kind, auto)),
+                    style = Tokens.type.body,
+                    color = Ink,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                )
+                if (caps.directionMap) {
+                    Text(stringResource(R.string.cam_covered, covered.count { it } * 100 / max(1, covered.size)), style = Tokens.type.small, color = Ink.copy(alpha = 0.7f))
+                }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally)) {
+                if (closeZoom > 1.05f) {
+                    val target = if (zoom > 1.05f) 1f else closeZoom
+                    IconButton(Icon.ZOOM, stringResource(R.string.cam_zoom, zoomText(target)), { zoom = target }, tint = Ink, filled = true)
+                }
+                if (kind == VisionKind.IR && caps.frontCamera && !frontOnly) {
+                    IconButton(Icon.FLIP, stringResource(if (useFront) R.string.cam_back else R.string.cam_front), { useFront = !useFront }, tint = Ink, filled = true)
+                }
+                if (guide != null) {
+                    IconButton(Icon.LIST, stringResource(if (closeLook) R.string.cam_close_done else R.string.cam_close_look), {
+                        closeLook = !closeLook
+                        zoom = if (closeLook) closeZoom else 1f
+                        closeSpot.set(if (closeLook) guide.currentSpot else null)
+                        guideView = guide.view()
+                        container.beeper.beep()
+                    }, tint = if (closeLook) Glow else Ink, filled = true)
+                }
+            }
+        }
+    }
+}
+
+private fun hintOf(kind: VisionKind, auto: Boolean): Int = when {
+    kind == VisionKind.IR && auto -> R.string.cam_auto_night
+    kind == VisionKind.IR -> R.string.cam_night_hint
+    auto -> R.string.cam_auto_lens
+    else -> R.string.cam_lens_hint
+}
+
+private fun closeZoomOf(caps: DeviceCapabilities, maxZoom: Float): Float {
+    val tele = caps.teleRatio
+    return when {
+        tele != null && maxZoom >= tele * 0.98f -> min(maxZoom, tele * 1.02f)
+        maxZoom >= 2f -> 2f
+        else -> 1f
+    }
+}
+
+@Composable
+private fun DimForNight(kind: VisionKind) {
+    val activity = LocalActivity.current
+    DisposableEffect(kind) {
+        val window = activity?.window
+        val previous = window?.attributes?.screenBrightness
+        if (kind == VisionKind.IR && window != null) window.attributes = window.attributes.apply { screenBrightness = 0.08f }
+        window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        onDispose {
+            if (window != null) {
+                window.attributes = window.attributes.apply { screenBrightness = previous ?: WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE }
+                window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Marks(overlay: VisionOverlay?, mirrored: Boolean) {
+    Canvas(Modifier.fillMaxSize()) {
+        val o = overlay ?: return@Canvas
+        val scale = max(size.width / o.imageWidth, size.height / o.imageHeight)
+        val dx = (size.width - o.imageWidth * scale) / 2
+        val dy = (size.height - o.imageHeight * scale) / 2
+        fun map(x: Float, y: Float): Offset {
+            val vx = x * scale + dx
+            return Offset(if (mirrored) size.width - vx else vx, y * scale + dy)
+        }
+        o.candidates.forEach { drawCircle(Glow.copy(alpha = 0.6f), 10.dp.toPx(), map(it.x, it.y), style = Stroke(1.5.dp.toPx())) }
+        o.marks.forEach {
+            val c = map(it.x, it.y)
+            drawCircle(Danger.copy(alpha = 0.25f), 26.dp.toPx(), c)
+            drawCircle(Danger, 20.dp.toPx(), c, style = Stroke(3.dp.toPx()))
+            drawCircle(Danger, 3.dp.toPx(), c)
+        }
+    }
+}
+
+@Composable
+private fun Pills(marks: Int, still: Boolean, modifier: Modifier) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Pill(pluralStringResource(R.plurals.cam_marked, marks, marks), if (marks > 0) Danger else Ink)
+        if (!still) Pill(stringResource(R.string.cam_hold_still), Glow)
+    }
+}
+
+@Composable
+private fun Pill(text: String, color: Color) {
+    Text(
+        text,
+        style = Tokens.type.caption,
+        color = color,
+        modifier = Modifier.clip(RoundedCornerShape(50)).background(Shade.copy(alpha = 0.55f)).padding(horizontal = 12.dp, vertical = 6.dp),
+    )
+}
+
+@Composable
+private fun Banner(text: String, strong: Boolean) {
+    Text(
+        text,
+        style = Tokens.type.label,
+        color = if (strong) Shade else Ink,
+        modifier = Modifier
+            .clip(RoundedCornerShape(Tokens.radius.lg))
+            .background(if (strong) Glow else Ink.copy(alpha = 0.16f))
+            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .semantics { liveRegion = LiveRegionMode.Assertive },
+    )
+}
+
+@Composable
+private fun BottomPanel(modifier: Modifier, content: @Composable () -> Unit) {
+    Column(
+        modifier
+            .fillMaxWidth()
+            .background(Brush.verticalGradient(listOf(Color.Transparent, Shade.copy(alpha = 0.85f))))
+            .padding(start = 20.dp, end = 20.dp, top = 48.dp, bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) { content() }
+}
+
+@Composable
+private fun CoverageRing(covered: List<Boolean>, heading: Float?, modifier: Modifier) {
+    Canvas(modifier) {
+        val n = covered.size.takeIf { it > 0 } ?: 36
+        val sweep = 360f / n
+        val stroke = size.minDimension * 0.14f
+        val inset = stroke / 2
+        drawCircle(Shade.copy(alpha = 0.45f), size.minDimension / 2)
+        for (i in 0 until n) {
+            drawArc(
+                color = if (covered.getOrElse(i) { false }) Glow else Ink.copy(alpha = 0.25f),
+                startAngle = -90f + i * sweep + 0.8f,
+                sweepAngle = sweep - 1.6f,
+                useCenter = false,
+                topLeft = Offset(inset, inset),
+                size = Size(size.width - stroke, size.height - stroke),
+                style = Stroke(width = stroke),
+            )
+        }
+        heading?.let { h ->
+            val a = Math.toRadians((h - 90f).toDouble())
+            val r = size.minDimension / 2 - stroke * 1.4f
+            drawLine(Ink, center, Offset(center.x + (r * cos(a)).toFloat(), center.y + (r * sin(a)).toFloat()), 2.dp.toPx())
+        }
+    }
+}
+
+@Composable
+private fun CloseLookPanel(guide: CloseLookGuide, view: CloseLookGuide.View, onSelect: (Int) -> Unit, onSkip: () -> Unit) {
+    val spotDone = view.done.getOrElse(view.current) { false }
+    val prompt = when {
+        view.allDone -> R.string.close_all_done
+        spotDone -> R.string.close_spot_done
+        view.needsMove -> R.string.close_move
+        view.angle <= 0 -> R.string.close_angle_1
+        view.angle == 1 -> R.string.close_angle_2
+        else -> R.string.close_angle_3
+    }
+    Text(stringResource(R.string.close_progress, view.checked, guide.spots.size), style = Tokens.type.caption, color = Glow)
+    Text(guide.spots.getOrElse(view.current) { "" }, style = Tokens.type.heading, color = Ink)
+    Text(stringResource(prompt), style = Tokens.type.body, color = Ink, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+    Progress(if (spotDone) 1f else (view.angle + view.progress) / guide.anglesPerSpot, color = Glow)
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        guide.spots.forEachIndexed { i, spot ->
+            val selected = i == view.current
+            val done = view.done.getOrElse(i) { false }
+            Button(
+                (if (done) "✓ " else "") + spot,
+                { onSelect(i) },
+                variant = if (selected) Variant.PRIMARY else Variant.SECONDARY,
+            )
+        }
+    }
+    if (!view.allDone) Button(stringResource(R.string.close_skip_spot), onSkip, variant = Variant.GHOST)
+}

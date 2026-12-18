@@ -1,41 +1,84 @@
 package app.eyeshine.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.eyeshine.AppContainer
-import app.eyeshine.ui.capabilities.CapabilitiesScreen
-import app.eyeshine.ui.help.FoundCameraScreen
-import app.eyeshine.ui.help.LimitsScreen
-import app.eyeshine.ui.home.HomeScreen
-import app.eyeshine.ui.model.ModelScreen
-import app.eyeshine.ui.onboarding.BeforeYouStartScreen
-import app.eyeshine.ui.onboarding.PermissionsScreen
-import app.eyeshine.ui.sweep.SweepScreen
-import app.eyeshine.ui.sweep.SweepViewModel
-import app.eyeshine.ui.theme.Es
+import app.eyeshine.report.AppInfo
+import app.eyeshine.ui.camera.CameraTab
+import app.eyeshine.ui.components.LocalToaster
+import app.eyeshine.ui.components.Toaster
+import app.eyeshine.ui.help.FoundScreen
+import app.eyeshine.ui.room.RoomViewModel
+import app.eyeshine.ui.scan.ScanTab
+import app.eyeshine.ui.settings.AboutScreen
+import app.eyeshine.ui.settings.CapabilitiesScreen
+import app.eyeshine.ui.settings.LimitsScreen
+import app.eyeshine.ui.settings.ModelScreen
+import app.eyeshine.ui.settings.PermissionsScreen
+import app.eyeshine.ui.settings.SettingsScreen
+import app.eyeshine.ui.settings.TermsScreen
+import app.eyeshine.ui.shared.Problem
+import app.eyeshine.ui.shared.ProblemSheet
+import app.eyeshine.ui.shared.ReportPreview
+import app.eyeshine.ui.theme.Tokens
+import app.eyeshine.ui.tools.MagnetTool
+import app.eyeshine.ui.tools.UnplugTool
+import app.eyeshine.ui.welcome.SplashScreen
+import app.eyeshine.ui.welcome.WelcomeScreen
+import com.composeunstyled.TooltipHost
+
+enum class Tab { SCAN, CAMERA }
 
 sealed interface Route {
-    data object Before : Route
-    data class Permissions(val firstRun: Boolean) : Route
-    data class Capabilities(val firstRun: Boolean) : Route
-    data object Home : Route
-    data class Sweep(val token: Long) : Route
-    data class Report(val sweepId: Long) : Route
-    data object Model : Route
+    data object Main : Route
     data object Found : Route
+    data object Settings : Route
+    data object Model : Route
+    data object Capabilities : Route
+    data object Permissions : Route
     data object Limits : Route
+    data object Unplug : Route
+    data object Magnet : Route
+    data object Terms : Route
+    data object About : Route
+    data class Preview(val path: String) : Route
 }
 
-class Nav(private val stack: SnapshotStateList<Route>) {
+class Nav(private val stack: SnapshotStateList<Route>, private val tabState: MutableState<Tab>) {
+    val top: Route get() = stack.last()
+    val depth: Int get() = stack.size
+    var tab: Tab
+        get() = tabState.value
+        set(v) {
+            tabState.value = v
+        }
+
     fun push(r: Route) {
         stack.add(r)
     }
@@ -44,57 +87,87 @@ class Nav(private val stack: SnapshotStateList<Route>) {
         if (stack.size > 1) stack.removeAt(stack.lastIndex)
     }
 
-    fun replaceAll(r: Route) {
-        stack.clear()
-        stack.add(r)
-    }
-
-    fun replaceTop(r: Route) {
-        if (stack.isNotEmpty()) stack.removeAt(stack.lastIndex)
-        stack.add(r)
+    fun openTab(t: Tab) {
+        while (stack.size > 1) stack.removeAt(stack.lastIndex)
+        tab = t
     }
 }
 
 @Composable
 fun EyeshineRoot(container: AppContainer) {
-    val stack = remember {
-        mutableStateListOf<Route>(if (container.prefs.onboardingDone) Route.Home else Route.Before)
-    }
-    val nav = remember { Nav(stack) }
-    BackHandler(enabled = stack.size > 1) { nav.pop() }
-
-    Box(Modifier.fillMaxSize().background(Es.Bg)) {
-        when (val r = stack.last()) {
-            Route.Before -> BeforeYouStartScreen(onUnderstand = { nav.push(Route.Permissions(firstRun = true)) })
-            is Route.Permissions -> PermissionsScreen(
-                onContinue = {
-                    if (r.firstRun) nav.push(Route.Capabilities(firstRun = true)) else nav.pop()
-                },
-            )
-            is Route.Capabilities -> CapabilitiesScreen(
-                container = container,
-                onContinue = {
-                    if (r.firstRun) {
+    var welcomed by rememberSaveable { mutableStateOf(container.prefs.onboardingDone) }
+    var splashed by rememberSaveable { mutableStateOf(false) }
+    val toaster = remember { Toaster() }
+    CompositionLocalProvider(LocalToaster provides toaster) {
+        TooltipHost(Modifier.fillMaxSize().background(Tokens.colors.background)) {
+            Box(Modifier.fillMaxSize()) {
+                if (!splashed) {
+                    SplashScreen(onDone = { splashed = true })
+                } else if (welcomed) {
+                    Main(container)
+                } else {
+                    WelcomeScreen(onStart = {
                         container.prefs.onboardingDone = true
-                        nav.replaceAll(Route.Home)
-                    } else {
-                        nav.pop()
-                    }
-                },
-            )
-            Route.Home -> HomeScreen(container, nav)
-            is Route.Sweep -> {
-                val vm: SweepViewModel = viewModel(key = "sweep-${r.token}")
-                SweepScreen(vm, container, nav)
+                        welcomed = true
+                    })
+                }
+                toaster.Host(Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
             }
-            is Route.Report -> {
-                val vm: SweepViewModel = viewModel(key = "report-${r.sweepId}")
-                LaunchedEffect(r.sweepId) { vm.load(r.sweepId) }
-                SweepScreen(vm, container, nav)
-            }
-            Route.Model -> ModelScreen(container, onBack = nav::pop)
-            Route.Found -> FoundCameraScreen(onBack = nav::pop)
-            Route.Limits -> LimitsScreen(onBack = nav::pop)
         }
+    }
+}
+
+@Composable
+private fun Main(container: AppContainer) {
+    val stack = remember { mutableStateListOf<Route>(Route.Main) }
+    val tabState = rememberSaveable { mutableStateOf(Tab.SCAN) }
+    val nav = remember { Nav(stack, tabState) }
+    val room: RoomViewModel = viewModel()
+    val context = LocalContext.current
+    var problem by remember { mutableStateOf(container.crashLog.pending()?.let { Problem(it, crash = true) }) }
+    BackHandler(enabled = nav.depth > 1 || nav.tab != Tab.SCAN) {
+        if (nav.depth > 1) nav.pop() else nav.tab = Tab.SCAN
+    }
+    AnimatedContent(
+        targetState = nav.top,
+        transitionSpec = {
+            val forward = targetState != Route.Main
+            (slideInHorizontally(tween(240)) { if (forward) it / 6 else -it / 6 } + fadeIn(tween(200))) togetherWith
+                (slideOutHorizontally(tween(240)) { if (forward) -it / 6 else it / 6 } + fadeOut(tween(160)))
+        },
+        label = "route",
+    ) { route ->
+        when (route) {
+            Route.Main -> Tabs(container, nav, room)
+            Route.Found -> FoundScreen(onBack = nav::pop)
+            Route.Settings -> SettingsScreen(container, nav, onProblem = { problem = Problem(AppInfo.text(context), crash = false) })
+            Route.Terms -> TermsScreen(onBack = nav::pop)
+            Route.About -> AboutScreen(onBack = nav::pop)
+            is Route.Preview -> ReportPreview(route.path, onBack = nav::pop)
+            Route.Model -> ModelScreen(container, onBack = nav::pop)
+            Route.Capabilities -> CapabilitiesScreen(container, onBack = nav::pop)
+            Route.Permissions -> PermissionsScreen(onBack = nav::pop)
+            Route.Limits -> LimitsScreen(onBack = nav::pop)
+            Route.Unplug -> UnplugTool(room, container, onBack = nav::pop)
+            Route.Magnet -> MagnetTool(room, container, onBack = nav::pop)
+        }
+    }
+    ProblemSheet(problem, onDismiss = {
+        if (problem?.crash == true) container.crashLog.clear()
+        problem = null
+    })
+}
+
+@Composable
+private fun Tabs(container: AppContainer, nav: Nav, room: RoomViewModel) {
+    val ui by room.ui.collectAsState()
+    Column(Modifier.fillMaxSize()) {
+        Box(Modifier.weight(1f)) {
+            when (nav.tab) {
+                Tab.SCAN -> ScanTab(room, ui, container, nav)
+                Tab.CAMERA -> CameraTab(room, ui, container)
+            }
+        }
+        BottomBar(nav.tab, flags = ui.flags.size, onSelect = { nav.tab = it })
     }
 }

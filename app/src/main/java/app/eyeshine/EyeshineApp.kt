@@ -14,10 +14,15 @@ import app.eyeshine.radio.OuiDatabase
 import app.eyeshine.radio.ScanBudget
 import app.eyeshine.radio.WifiScanner
 import app.eyeshine.radio.lan.LanDiscovery
+import app.eyeshine.report.CrashLog
 import app.eyeshine.report.PdfReport
 import app.eyeshine.rules.RulesEngine
 import app.eyeshine.sensors.Beeper
 import app.eyeshine.sensors.Haptics
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.opencv.android.OpenCVLoader
 
 class EyeshineApp : Application() {
@@ -27,6 +32,7 @@ class EyeshineApp : Application() {
     override fun onCreate() {
         super.onCreate()
         container = AppContainer(this)
+        container.crashLog.install()
     }
 }
 
@@ -35,6 +41,7 @@ val Context.container: AppContainer get() = (applicationContext as EyeshineApp).
 /** Hand-wired dependencies; everything is lazy so start-up stays fast. */
 class AppContainer(val app: Application) {
     val prefs = Prefs(app)
+    val appearance = MutableStateFlow(prefs.appearance)
     val database: EyeshineDatabase by lazy { EyeshineDatabase.build(app) }
     val repository: SweepRepository by lazy { SweepRepository(database.sweeps()) }
     val oui: OuiDatabase by lazy { OuiDatabase.load(app.assets) }
@@ -54,6 +61,8 @@ class AppContainer(val app: Application) {
     val beeper: Beeper by lazy { Beeper().also { it.enabled = prefs.soundOn } }
     val explainer: ExplainerService by lazy { ExplainerService(app, prefs, ::capabilities) }
     val pdf: PdfReport get() = PdfReport(app)
+    val crashLog = CrashLog(app)
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     /** OpenCV's native library ships inside the app; no separate OpenCV Manager is needed. */
     val openCvReady: Boolean by lazy { runCatching { OpenCVLoader.initLocal() }.getOrDefault(false) }

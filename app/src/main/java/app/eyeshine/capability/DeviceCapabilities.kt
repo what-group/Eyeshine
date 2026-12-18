@@ -59,7 +59,7 @@ data class DeviceCapabilities(
     val ramGb: Double get() = totalRamBytes / 1_000_000_000.0
 
     /** "GPU or NPU + 6 GB RAM". 6 GB phones report about 5.5 GB usable. */
-    val languageModelCapable: Boolean get() = totalRamBytes >= 5_400_000_000L && supports64BitModelRuntime
+    val languageModelCapable: Boolean get() = totalRamBytes >= 3_500_000_000L && supports64BitModelRuntime
 
     /** "Longer exposures for the IR check on Camera2 FULL or LEVEL_3 phones". */
     val manualCameraControl: Boolean get() = manualSensor && (hardwareLevel == "FULL" || hardwareLevel == "LEVEL_3")

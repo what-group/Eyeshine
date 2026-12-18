@@ -35,6 +35,8 @@ import kotlin.random.Random
  * protocols: mDNS, WS-Discovery (ONVIF) and SSDP. Eyeshine never port-scans and never
  * connects to the devices it finds.
  */
+private const val MAX_PROBED = 24
+
 class LanDiscovery(private val context: Context) {
 
     private val cm = context.getSystemService(ConnectivityManager::class.java)
@@ -95,7 +97,8 @@ class LanDiscovery(private val context: Context) {
         } finally {
             runCatching { lock?.release() }
         }
-        val devices = collector.devices()
+        val found = collector.devices()
+        val devices = PortProbe(link.network.socketFactory).enrich(found.take(MAX_PROBED)) + found.drop(MAX_PROBED)
         val status = when {
             !anyWorked && permissionDenied -> CheckStatus(CheckState.SKIPPED, SkipReason.PERMISSION_REFUSED)
             !anyWorked -> CheckStatus(CheckState.NOT_RUN, SkipReason.ERROR)

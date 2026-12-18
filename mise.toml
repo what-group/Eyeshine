@@ -17,8 +17,8 @@ description = "Run every test that needs no device"
 depends = ["app:test"]
 
 [tasks."app:sdk"]
-description = "Install platform-tools and the API 36 platform into mise's Android SDK"
-run = "android sdk install platform-tools platforms/android-36"
+description = "Install platform-tools and the API 37.2 platform into mise's Android SDK"
+run = "android sdk install platform-tools platforms/android-37.2"
 
 [tasks."app:build"]
 description = "Build the debug APK into app/build/outputs/apk/debug"

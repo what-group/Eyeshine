@@ -1,10 +1,11 @@
 [versions]
-# AndroidX versions are pinned to ones that compile against API 36: core 1.19+ and
-# Compose 1.12+ need compileSdk 37. BOM 2026.06.01 = Compose 1.11.4.
 agp = "9.5.3"
 kotlin = "2.4.21"
 ksp = "2.3.16"
-composeBom = "2026.06.01"
+composeBom = "2026.12.00"
+composeUnstyled = "2.11.0"
+lottie = "6.7.1"
+mlkitPrompt = "1.0.0"
 coreKtx = "1.18.0"
 activityCompose = "1.13.0"
 lifecycle = "2.10.0"
@@ -30,7 +31,9 @@ androidx-compose-ui-graphics = { group = "androidx.compose.ui", name = "ui-graph
 androidx-compose-ui-tooling = { group = "androidx.compose.ui", name = "ui-tooling" }
 androidx-compose-ui-tooling-preview = { group = "androidx.compose.ui", name = "ui-tooling-preview" }
 androidx-compose-foundation = { group = "androidx.compose.foundation", name = "foundation" }
-androidx-compose-material3 = { group = "androidx.compose.material3", name = "material3" }
+compose-unstyled = { group = "com.composables", name = "composeunstyled", version.ref = "composeUnstyled" }
+lottie-compose = { group = "com.airbnb.android", name = "lottie-compose", version.ref = "lottie" }
+mlkit-genai-prompt = { group = "com.google.mlkit", name = "genai-prompt", version.ref = "mlkitPrompt" }
 androidx-camera-core = { group = "androidx.camera", name = "camera-core", version.ref = "camerax" }
 androidx-camera-camera2 = { group = "androidx.camera", name = "camera-camera2", version.ref = "camerax" }
 androidx-camera-lifecycle = { group = "androidx.camera", name = "camera-lifecycle", version.ref = "camerax" }

@@ -5,8 +5,8 @@
 <h1 align="center">Eyeshine</h1>
 
 <p align="center">
-  <strong>Check for hidden cameras wherever you need privacy, using only your phone.</strong><br>
-  Hotel and hostel rooms, PGs, washrooms, trial and changing rooms.<br>
+  <strong>Check any room for hidden cameras, using only your phone.</strong><br>
+  Hotel and hostel rooms, PGs, washrooms, trial and changing rooms, anywhere.<br>
   Runs entirely on the device: no account, no server, nothing uploaded.
 </p>
 
@@ -23,6 +23,20 @@
   <a href="docs/app.md">How it works</a> ·
   <a href="docs/setup.md">Build it</a>
 </p>
+
+## What it checks
+
+- **Scan:** Wi-Fi and Bluetooth devices that look like cameras, cameras on the Wi-Fi you joined (ONVIF, RTSP, camera web pages), and cheap camera chips right next to you
+- **Is it in this room?** Step outside for a moment and Eyeshine compares the signals
+- **Camera:** lens shine with the torch, and night-vision lights in the dark, picked for you from the light sensor
+- **Unplug test and magnet check:** what goes quiet when you switch something off, and batteries or motors hidden inside objects
+- **Report:** a PDF to share with the police or a helpline, previewed first
+
+It never says a room is safe. It shows you where to look.
+
+## Why "Eyeshine"
+
+Eyeshine is the glow you see when light hits an animal's eyes in the dark. A hidden camera's lens shines back at a light the same way, and that's one of the signs the app looks for.
 
 ## Quick start
 
@@ -44,7 +58,15 @@ mise run app:install
 | [Android Studio](docs/android-studio.md) | Opening the project in Studio, the emulator, editor settings |
 | [Releasing](docs/releasing.md) | CI, the release key and its passwords, the GitHub secrets, cutting a release |
 | [Troubleshooting](docs/troubleshooting.md) | Common build, install and device errors |
-| [How the app works](docs/app.md) | The six steps, the rules behind every flag, privacy, test coverage, known limits |
+| [How the app works](docs/app.md) | The screens, the rules behind every flag, the language model, privacy, known limits |
+
+## Report a problem
+
+In the app, open **Settings → Report a problem**, or tap **Post on GitHub** after a crash. It opens a [prefilled issue](https://github.com/what-group/Eyeshine/issues/new/choose) with the app version and phone model, never your location, photos or results.
+
+## Made by
+
+[What Group](https://github.com/what-group): [@anishshobithps](https://github.com/anishshobithps) and [@SANTHSIM22](https://github.com/SANTHSIM22).
 
 ## License
 

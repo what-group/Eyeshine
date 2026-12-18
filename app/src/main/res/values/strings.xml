@@ -1,553 +1,461 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Eyeshine</string>
-    <string name="tagline">Use your phone to check a room for hidden cameras.</string>
-    <string name="tagline_sub">Wi-Fi and Bluetooth scan, infrared check, lens check, unplug test and magnetic scan. Works offline on the phone.</string>
-
-    <string name="action_continue">Continue</string>
-    <string name="action_skip">Skip</string>
+    <string name="about_credit_compose">Jetpack Compose</string>
+    <string name="about_credit_litert">LiteRT-LM</string>
+    <string name="about_credit_lottie">Lottie</string>
+    <string name="about_credit_opencv">OpenCV</string>
+    <string name="about_credit_oui">Maker list from the IEEE, via Wireshark</string>
+    <string name="about_credit_unstyled">Compose Unstyled</string>
+    <string name="about_credits">Built with</string>
+    <string name="about_license">Apache License 2.0</string>
+    <string name="about_line">A free, open-source app that finds signs of hidden cameras with just your phone.</string>
+    <string name="about_made_by">Made by</string>
+    <string name="about_source">Source code</string>
+    <string name="about_team">What Group</string>
+    <string name="about_why">Eyeshine is the glow you see when light hits an animal’s eyes in the dark. A hidden camera’s lens shines back the same way, and that’s one of the signs this app looks for.</string>
+    <string name="about_why_title">Why “Eyeshine”</string>
     <string name="action_back">Back</string>
-    <string name="action_done">Done</string>
     <string name="action_cancel">Cancel</string>
-    <string name="action_close">Close</string>
-    <string name="action_open_settings">Open settings</string>
-    <string name="action_try_again">Try again</string>
-
-    <!-- First run: the user reads the limits first -->
-    <string name="before_title">Before you start</string>
-    <string name="before_body">Eyeshine helps you check a room, but it can’t tell you a room is safe.</string>
-    <string name="before_does">What it does</string>
-    <string name="before_does_1">Scan nearby Wi-Fi and Bluetooth</string>
-    <string name="before_does_2">Use your camera and torch</string>
-    <string name="before_does_3">Keep every result on this phone</string>
-    <string name="before_never">What it never does</string>
-    <string name="before_never_1">Call a room safe</string>
-    <string name="before_never_2">Upload your photos or location</string>
-    <string name="before_understand">I understand</string>
-    <string name="before_next">Next: permissions</string>
-    <string name="limits_can_find">Can find</string>
-    <string name="limits_can_find_1">Cheap Wi-Fi cameras that broadcast their own hotspot</string>
-    <string name="limits_can_find_2">Cameras on the room’s Wi-Fi, once you’ve joined it</string>
-    <string name="limits_can_find_3">Cameras with visible infrared night-vision LEDs</string>
-    <string name="limits_can_find_4">Lenses in line of sight that throw back torchlight</string>
-    <string name="limits_can_find_5">Hidden electronics that use power or hold a battery or magnet, with the magnetic checks (phones with a compass)</string>
-    <string name="limits_cant_find">Can’t find</string>
-    <string name="limits_cant_find_1">Wired cameras without infrared LEDs, if you can’t see the lens and the magnetic checks miss them</string>
-    <string name="limits_cant_find_2">Cameras on a network you haven’t joined</string>
-    <string name="limits_cant_find_3">940 nm “no-glow” infrared, which phone cameras barely pick up</string>
-
-    <!-- Permissions -->
-    <string name="perm_title">Permissions</string>
-    <string name="perm_intro">Each permission and what happens if you refuse it.</string>
-    <string name="perm_footer">Refusing a permission doesn’t stop the sweep. The summary just lists the checks that didn’t run.</string>
-    <string name="perm_used_for">Used for</string>
-    <string name="perm_if_refused">If refused</string>
-    <string name="perm_location">Location</string>
-    <string name="perm_location_used">Android only shares Wi-Fi scan results with this permission, and it stamps the summary with the place</string>
-    <string name="perm_location_refused">Wi-Fi scan marked “not run”</string>
-    <string name="perm_nearby">Nearby devices</string>
-    <string name="perm_nearby_used">Bluetooth LE scan, never used for location</string>
-    <string name="perm_nearby_refused">Bluetooth check skipped</string>
-    <string name="perm_camera">Camera</string>
-    <string name="perm_camera_used">Infrared and lens checks</string>
-    <string name="perm_camera_refused">Both camera checks skipped</string>
-    <string name="perm_local">Local network</string>
-    <string name="perm_local_used">Find cameras on the room’s Wi-Fi (Android 17)</string>
-    <string name="perm_local_refused">Network check skipped</string>
-    <string name="perm_local_not_needed">Not needed before Android 17.</string>
-    <string name="perm_install">At install</string>
-    <string name="perm_install_used">Wi-Fi state, multicast and vibration, granted without a prompt</string>
-    <string name="perm_install_refused">Not asked</string>
-    <string name="perm_allow">Allow permissions</string>
-    <string name="perm_granted">Allowed</string>
-    <string name="perm_refused">Refused</string>
-    <string name="perm_not_asked">Not asked yet</string>
-    <string name="perm_location_off">Location is switched off. Android won’t share Wi-Fi scan results until it’s on.</string>
-    <string name="perm_approximate">You allowed approximate location only. Android needs precise location to share Wi-Fi scan results.</string>
-    <string name="perm_app_settings">App settings</string>
-    <string name="perm_location_settings">Location settings</string>
-
-    <!-- Capabilities -->
-    <string name="caps_title">What this phone can do</string>
-    <string name="caps_intro">Eyeshine needs Android 12 or newer. Each time it starts, it checks what this phone has and turns each feature on or off by itself.</string>
-    <string name="caps_every">Every phone, Android 12+</string>
-    <string name="caps_extras">If the phone has it</string>
-    <string name="caps_wifi_bt">Wi-Fi + Bluetooth</string>
-    <string name="caps_wifi_bt_desc">Scan for camera hotspots and devices</string>
-    <string name="caps_camera">Rear camera + torch</string>
-    <string name="caps_camera_desc">Infrared and lens checks</string>
-    <string name="caps_light">Light sensor</string>
-    <string name="caps_light_desc">Starts the IR check only in a dark room</string>
-    <string name="caps_accel">Accelerometer</string>
-    <string name="caps_accel_desc">Notices when the phone is held still for a scan</string>
-    <string name="caps_llm">GPU or NPU + 6 GB RAM</string>
-    <string name="caps_llm_desc">A language model explains each result offline. Other phones get fixed sentences</string>
-    <string name="caps_manual">Pro camera controls</string>
-    <string name="caps_manual_desc">Longer exposures and noise reduction off, so the IR check sees faint points</string>
-    <string name="caps_pro_exposure">Long exposure</string>
-    <string name="caps_pro_noise">Noise reduction off</string>
-    <string name="caps_gyro">Gyroscope</string>
-    <string name="caps_gyro_desc">A map of which directions you checked</string>
-    <string name="caps_compass">Compass (magnetometer)</string>
-    <string name="caps_compass_desc">Magnetic scan, and a magnetic reading in the unplug test for wired cameras</string>
-    <string name="caps_tele">Telephoto lens</string>
-    <string name="caps_tele_on">%1$s optical zoom for close looks</string>
-    <string name="caps_tele_off">No telephoto: close looks use digital zoom</string>
-    <string name="caps_vibration">Strong vibration</string>
-    <string name="caps_vibration_desc">A buzz that grows as you point at a marked spot</string>
-    <string name="caps_photo">Evidence photos</string>
-    <string name="caps_photo_desc">A %1$s MP photo of every marked spot</string>
-    <string name="caps_photo_unknown">A photo of every marked spot</string>
-    <string name="caps_on">On</string>
-    <string name="caps_off">Off</string>
-    <string name="caps_needs_model">Needs model file</string>
-    <string name="caps_phone">%1$s · Android %2$s · %3$.1f GB RAM</string>
-
-    <!-- Home -->
-    <string name="home_start">Check a room</string>
-    <string name="home_history">Past checks</string>
-    <string name="home_history_empty">Your room checks appear here. They stay on this phone.</string>
-    <string name="home_nothing_flagged">Nothing flagged</string>
-    <string name="home_not_finished">Not finished</string>
-    <string name="home_caps">What this phone can do</string>
-    <string name="home_model">Language model</string>
-    <string name="home_found">If you find a camera</string>
-    <string name="home_permissions">Permissions</string>
-    <string name="home_limits">What it can and can’t find</string>
-    <string name="home_voice">Voice</string>
-    <string name="home_vibration">Vibration</string>
-    <string name="home_sound">Sound</string>
-    <string name="home_delete">Delete</string>
-    <plurals name="home_flag_count">
-        <item quantity="one">%d to look closer at</item>
-        <item quantity="other">%d to look closer at</item>
-    </plurals>
-
-    <!-- Rooms -->
-    <string name="room_hotel">Hotel room</string>
-    <string name="room_hostel">Hostel or PG room</string>
-    <string name="room_trial">Trial room</string>
-    <string name="room_washroom">Washroom</string>
-    <plurals name="room_spots">
-        <item quantity="one">%d hiding spot</item>
-        <item quantity="other">%d hiding spots</item>
-    </plurals>
-    <string-array name="spots_hotel">
-        <item>Smoke detector on the ceiling</item>
-        <item>TV, set-top box and remote</item>
-        <item>Alarm clock or clock radio</item>
-        <item>USB chargers and adapters</item>
-        <item>Extension boards and wall sockets</item>
-        <item>AC unit and air vents</item>
-        <item>Lamps and light fittings</item>
-        <item>Picture frames and wall art</item>
-        <item>Mirrors: check how they’re mounted</item>
-        <item>Tissue box, plants and decorations</item>
-        <item>Wi-Fi router or extender</item>
-        <item>Hooks, hangers and the wardrobe</item>
-    </string-array>
-    <string-array name="spots_hostel">
-        <item>Mobile chargers and adapters</item>
-        <item>Extension boards and switchboards</item>
-        <item>Wall clock</item>
-        <item>Bulb holders and tube lights</item>
-        <item>Ceiling fan and its cover</item>
-        <item>Smoke detector</item>
-        <item>Air freshener</item>
-        <item>Mirror</item>
-        <item>Shelves and cupboard corners</item>
-        <item>Curtain rods</item>
-        <item>Photo frames and wall hangings</item>
-    </string-array>
-    <string-array name="spots_trial">
-        <item>Mirror: check how it’s mounted</item>
-        <item>Ceiling corners and false-ceiling panels</item>
-        <item>Light fittings</item>
-        <item>Hooks and hangers</item>
-        <item>Air vents</item>
-        <item>Small holes in walls or partitions</item>
-        <item>Gaps around the door and partitions</item>
-        <item>Decorations and signboards</item>
-    </string-array>
-    <string-array name="spots_washroom">
-        <item>Exhaust fan and vents</item>
-        <item>Mirror</item>
-        <item>Light fittings</item>
-        <item>Geyser and pipes</item>
-        <item>Shower head and taps</item>
-        <item>Towel rods and hooks</item>
-        <item>Soap dispenser and tissue holder</item>
-        <item>Air freshener</item>
-        <item>Ceiling corners and gaps in tiles</item>
-        <item>Switchboards and sockets</item>
-    </string-array>
-    <string-array name="plug_hotel">
-        <item>Charger or adapter</item>
-        <item>Alarm clock</item>
-        <item>Extension board</item>
-        <item>TV or set-top box</item>
-        <item>Lamp</item>
-        <item>Air purifier</item>
-        <item>Wi-Fi router</item>
-    </string-array>
-    <string-array name="plug_hostel">
-        <item>Charger or adapter</item>
-        <item>Extension board</item>
-        <item>Bulb or tube light</item>
-        <item>Wall clock</item>
-        <item>Wi-Fi router</item>
-    </string-array>
-    <string-array name="plug_trial">
-        <item>Light fitting</item>
-        <item>Fan or air vent</item>
-    </string-array>
-    <string-array name="plug_washroom">
-        <item>Exhaust fan</item>
-        <item>Light fitting</item>
-        <item>Geyser</item>
-    </string-array>
-
-    <!-- Steps -->
-    <string name="step_room">Pick the room</string>
-    <string name="step_radio">Radio check</string>
-    <string name="step_lights">Lights off</string>
-    <string name="step_lens">Lens check</string>
-    <string name="step_unplug">Unplug test</string>
-    <string name="step_summary">Summary</string>
-    <string name="step_exit_title">Stop this check?</string>
-    <string name="step_exit_body">What the app found so far is saved. You can open it from Past checks.</string>
-    <string name="step_exit_confirm">Stop</string>
-
-    <string name="room_title">Which room are you checking?</string>
-    <string name="room_place_label">Place (optional)</string>
-    <string name="room_place_hint">e.g. hotel name, room 204</string>
-    <string name="room_start">Start the check</string>
-
-    <!-- Radio check -->
-    <string name="radio_title">Radio check</string>
-    <string name="radio_intro">Scanning Wi-Fi hotspots and Bluetooth, and looking for cameras on the room’s Wi-Fi. About 30 seconds.</string>
-    <string name="radio_wifi">Wi-Fi hotspots</string>
-    <string name="radio_ble">Bluetooth</string>
-    <string name="radio_lan">Room Wi-Fi</string>
-    <string name="radio_found">%d found</string>
-    <string name="radio_scanning">Scanning…</string>
-    <string name="radio_flagged">Look closer</string>
-    <string name="radio_notes">Worth a look</string>
-    <string name="radio_nearby">Everything nearby</string>
-    <string name="radio_nearby_hint">Recognise something? Your own phone, earbuds or the TV can be ignored. A strong signal means it’s close.</string>
-    <string name="radio_nothing_flagged">Nothing camera-like in this scan. Hidden cameras can still be missed: keep going with the other checks.</string>
-    <string name="radio_rescan">Scan again</string>
-    <string name="radio_next">Next: lights off</string>
-    <string name="radio_scan_limit">Android allows 4 Wi-Fi scans every 2 minutes. Showing the last results. Next scan in %1$s.</string>
-    <string name="radio_not_on_wifi">Join the room’s Wi-Fi to look for cameras on it, then scan again.</string>
-    <string name="radio_connected">Connected to %1$s</string>
-    <string name="radio_find">Find it</string>
-    <string name="radio_wifi_tab">Wi-Fi</string>
-    <string name="radio_ble_tab">Bluetooth</string>
-    <string name="radio_lan_tab">Room Wi-Fi</string>
-    <string name="radio_hidden_network">(hidden network)</string>
-    <string name="radio_unnamed">Unnamed device</string>
-    <string name="radio_empty">Nothing found.</string>
-
-    <string name="status_done">Done</string>
-    <string name="status_partial">Partly done</string>
-    <string name="status_skipped">Skipped</string>
-    <string name="status_not_run">Not run</string>
-    <string name="status_not_started">Not started</string>
-    <string name="reason_permission">permission refused</string>
-    <string name="reason_approximate">approximate location only</string>
-    <string name="reason_location_off">location is off</string>
-    <string name="reason_bluetooth_off">Bluetooth is off</string>
-    <string name="reason_wifi_off">Wi-Fi is off</string>
-    <string name="reason_no_hardware">not on this phone</string>
-    <string name="reason_not_on_wifi">not joined to the room’s Wi-Fi</string>
-    <string name="reason_not_dark">the room couldn’t go dark</string>
-    <string name="reason_scan_limit">scan limit reached, last results shown</string>
-    <string name="reason_user_skipped">skipped</string>
-    <string name="reason_error">something went wrong</string>
-    <string name="fix_permission">Allow</string>
-    <string name="fix_turn_on">Turn on</string>
-
-    <!-- Find it -->
-    <string name="finder_title">Find it</string>
-    <string name="finder_intro">Walk around slowly. The number goes up as you get closer.</string>
-    <string name="finder_waiting">Listening for the device…</string>
-    <string name="finder_warmer">Getting closer</string>
-    <string name="finder_colder">Getting further</string>
-    <string name="finder_steady">About the same</string>
-    <string name="finder_very_close">Very close: look around you</string>
-
-    <!-- Lights off + IR check -->
-    <string name="lights_title">Lights off</string>
-    <string name="lights_intro">Switch off the lights and close the curtains. The IR check only starts once the light sensor says the room is dark.</string>
-    <string name="lights_lux">%1$.0f lux</string>
-    <string name="lights_dark">The room is dark</string>
-    <string name="lights_not_dark">Still too bright</string>
-    <string name="lights_no_sensor">This phone has no light sensor. Switch the lights off, then start the IR check.</string>
-    <string name="lights_start_ir">Start IR check</string>
-    <string name="lights_cant_dark">This room can’t go dark</string>
-    <string name="ir_title">Infrared check</string>
-    <string name="ir_intro">Turn slowly in a full circle and hold still at likely spots. The app marks small lights that stay on in the dark.</string>
-    <string name="ir_too_bright">Too bright for the IR check. Switch off more lights.</string>
-    <string name="ir_visible_hint">If you can see a marked light with your own eyes, it’s probably a normal indicator light.</string>
-    <string name="ir_front_hint">Some phones see infrared better with the front camera.</string>
-    <string name="ir_use_front">Front camera</string>
-    <string name="ir_use_back">Rear camera</string>
-    <string name="ir_long_exposure">Long exposure on</string>
-    <string name="ir_done">Next: lens check</string>
-    <string name="lens_title">Lens check</string>
-    <string name="lens_intro">The torch blinks as you pan the phone slowly. Anything that reflects like a lens gets marked. Keep 1–3 m from what you’re checking.</string>
-    <string name="lens_no_torch">This phone has no torch, so the lens check can’t run.</string>
-    <string name="lens_done">Next: unplug test</string>
-    <string name="lens_next_close">Next: close look</string>
-    <string name="lens_skip_close">Skip close look</string>
-    <string name="close_title">Close look</string>
-    <string name="close_progress">%1$d of %2$d checked</string>
-    <string name="close_angle_1">Angle 1 of 3: stand 1–2 m away, face it straight on and hold the phone on it.</string>
-    <string name="close_angle_2">Angle 2 of 3: take a step to the left, aim at it again and hold.</string>
-    <string name="close_angle_3">Angle 3 of 3: take a step to the right of where you started, aim at it again and hold.</string>
-    <string name="close_move">Step to the side so the phone sees it from a new angle, then hold.</string>
-    <string name="close_spot_done">Checked from 3 angles. Pick another spot below.</string>
-    <string name="close_all_done">Every spot has been looked at up close. Go on to the unplug test, or pick a spot to look at again.</string>
-    <string name="close_skip_spot">Skip spot</string>
-    <string name="close_watch_tip">A lens only throws the torch back if you’re in its view, so look from where a camera would watch: the bed, the shower, the mirror.</string>
-    <string name="cam_zoom_optical">%1$s optical</string>
-    <string name="cam_zoom_digital">%1$s digital</string>
-    <string name="cam_zoom_plain">%1$s zoom</string>
-    <string name="tube_link">Tube trick: check by eye</string>
-    <string name="tube_title">Tube trick</string>
-    <string name="tube_1">Roll a sheet of paper into a tube, or use an empty toilet-roll tube.</string>
-    <string name="tube_2">Hold a torch right next to your eye, pointing the way you look.</string>
-    <string name="tube_3">Look through the tube at each spot and move your head slowly.</string>
-    <string name="tube_4">A camera lens shows up as a tiny bright dot that stays in place as you move. The tube blocks the light around it, so the dot stands out.</string>
-    <string name="tube_torch_on">Turn torch on</string>
-    <string name="tube_torch_off">Turn torch off</string>
-    <string name="cam_marked">%d marked</string>
-    <string name="cam_hold_still">Hold still</string>
-    <string name="cam_steady">Steady</string>
-    <string name="cam_move_slower">Move slower</string>
-    <string name="cam_coverage">Directions checked: %1$d%%</string>
-    <string name="cam_coverage_unavailable">No gyroscope: this phone can’t map which directions you checked.</string>
-    <string name="cam_zoom">Zoom</string>
-    <string name="cam_pointing">You’re pointing at a marked spot</string>
-    <string name="cam_permission">The camera checks need the camera permission.</string>
+    <string name="action_done">Done</string>
+    <string name="action_settings">Settings</string>
+    <string name="app_name">Eyeshine</string>
+    <string name="appearance_dark">Dark</string>
+    <string name="appearance_light">Light</string>
+    <string name="appearance_system">Match phone</string>
     <string name="cam_allow">Allow camera</string>
-    <string name="cam_skip">Skip camera checks</string>
-    <string name="cam_failed">The camera couldn’t start.</string>
-
-    <!-- Unplug test -->
-    <string name="unplug_title">Unplug test</string>
-    <string name="unplug_intro">Switch off a suspect object, scan again and see which device has gone.</string>
-    <string name="unplug_s1">Flag the object</string>
-    <string name="unplug_s2">Save the current scan</string>
-    <string name="unplug_s3">Unplug it and wait 30–60 s</string>
-    <string name="unplug_s4">Scan again: see what’s gone</string>
-    <string name="unplug_choose">What do you suspect?</string>
-    <string name="unplug_other">Something else</string>
-    <string name="unplug_other_hint">Name the object</string>
-    <string name="unplug_save">Save the current scan</string>
-    <string name="unplug_saving">Saving the current scan…</string>
-    <string name="unplug_saved">Saved: %1$d devices nearby</string>
-    <string name="unplug_now">Now unplug or switch off: %1$s</string>
-    <string name="unplug_unplugged">I’ve unplugged it</string>
-    <string name="unplug_waiting">Wait so its wireless signal drops out: %1$d s</string>
-    <string name="unplug_scan_again">Scan again</string>
-    <string name="unplug_budget">Android allows 4 Wi-Fi scans every 2 minutes. Next scan in %1$s.</string>
-    <string name="unplug_scanning">Scanning again…</string>
-    <string name="unplug_first_scan">First scan</string>
-    <string name="unplug_second_scan">Second scan, %1$s unplugged</string>
-    <string name="unplug_gone">Gone</string>
-    <string name="unplug_weaker">Much weaker</string>
-    <string name="unplug_not_compared">The scans couldn’t be compared: %1$s.</string>
-    <string name="unplug_another">Test another object</string>
-    <string name="unplug_next">Next: summary</string>
-    <string name="unplug_skip">Skip the unplug test</string>
-    <string name="unplug_flag">Flag</string>
-    <string name="unplug_tab">Unplug test</string>
-
-    <!-- Magnetic checks -->
-    <string name="mag_tab">Magnetic scan</string>
-    <string name="mag_title">Magnetic scan</string>
-    <string name="mag_intro">For things that shouldn’t have electronics inside: picture frames, tissue boxes, hooks, decorations. A battery, magnet, motor or metal inside makes the reading jump.</string>
-    <string name="mag_no_sensor">This phone has no compass (magnetometer), so the magnetic checks can’t run.</string>
-    <string name="mag_choose">What will you scan?</string>
-    <string name="mag_baseline_hint">First the phone takes a 2-second reading in the air, away from metal.</string>
-    <string name="mag_start">Start the magnetic scan</string>
-    <string name="mag_baseline">Hold the phone in the air, away from metal…</string>
-    <string name="mag_move">Move the phone slowly over every side of it, almost touching. Faster beeps mean a bigger change.</string>
-    <string name="mag_field">Now %1$s µT · in the air %2$s µT · biggest change %3$s µT</string>
-    <string name="mag_field_now">Field: %1$s µT</string>
-    <string name="mag_level_little">Little change</string>
-    <string name="mag_level_some">Some change</string>
-    <string name="mag_level_strong">Strong reading</string>
-    <string name="mag_calibrate">The compass needs calibrating: wave the phone in a figure 8 a few times.</string>
-    <string name="mag_sound_on">Sound on</string>
-    <string name="mag_sound_off">Sound off</string>
-    <string name="mag_done_object">Done with %1$s</string>
-    <string name="mag_scanned">Scanned</string>
-    <string name="mag_peak">up to %1$s µT</string>
-    <string name="umag_title">Magnetic check (wired cameras)</string>
-    <string name="umag_intro">Wired cameras don’t show up in radio scans, but they use power, and that current makes a small magnetic field the phone can sense.</string>
-    <string name="umag_idle">Nothing is connected to it or switched on</string>
-    <string name="umag_steps">Hold the phone against it, or rest the phone on it, and keep it still. When the phone beeps twice, switch it off at the wall.</string>
-    <string name="umag_start">Start magnetic check</string>
-    <string name="umag_skip">Skip it: I’ve unplugged it</string>
-    <string name="umag_settle">Keep the phone still…</string>
-    <string name="umag_measuring">Measuring… keep still</string>
-    <string name="umag_switch">Switch it off at the wall now. Keep the phone where it is.</string>
-    <string name="umag_switched">It’s off</string>
-    <string name="umag_measuring_again">Measuring again… keep still</string>
-    <string name="umag_speak_switch">Switch it off now.</string>
-    <string name="umag_changed">The magnetic field next to it changed by %1$s µT when it was switched off.</string>
-    <string name="umag_same">The magnetic field next to it didn’t change (%1$s µT).</string>
-    <string name="umag_moved">The phone moved during the magnetic check, so the two readings can’t be compared.</string>
-
-    <!-- Summary -->
-    <string name="summary_title">Summary</string>
-    <plurals name="summary_flags">
-        <item quantity="one">The app flagged %d thing to look closer at.</item>
-        <item quantity="other">The app flagged %d things to look closer at.</item>
+    <string name="cam_auto_lens">Turn slowly. Shines get a ring.</string>
+    <string name="cam_auto_night">Dark room. Turn slowly to find night lights.</string>
+    <string name="cam_back">Use back camera</string>
+    <string name="cam_close_done">Stop close look</string>
+    <string name="cam_close_look">Close look at each place</string>
+    <string name="cam_covered">%1$d%% of the room checked</string>
+    <string name="cam_failed">The camera couldn’t start. Close other camera apps and try again.</string>
+    <string name="cam_front">Use front camera</string>
+    <string name="cam_front_only">Only the front camera works on this phone. Point the screen at the room.</string>
+    <string name="cam_front_only_lens">Only the front camera works here, and it has no light. Use Night or the tube trick.</string>
+    <string name="cam_hold_still">Hold still</string>
+    <string name="cam_lens_hint">Turn slowly. Shines get a ring.</string>
+    <plurals name="cam_marked">
+        <item quantity="one">%d marked</item>
+        <item quantity="other">%d marked</item>
     </plurals>
-    <string name="summary_none">The app didn’t flag anything in the checks it could run. Hidden cameras can still be missed, so check the spots below by hand.</string>
-    <string name="summary_checked">What the app checked</string>
-    <string name="summary_findings">Look closer</string>
-    <string name="summary_notes">Worth a look</string>
-    <string name="summary_manual">Spots to check by hand</string>
-    <string name="summary_manual_hint">Tick each spot as you check it.</string>
-    <string name="summary_pdf">Save PDF record</string>
-    <string name="summary_share">Share PDF</string>
-    <string name="summary_downloads">Save to Downloads</string>
-    <string name="summary_saved_downloads">Saved to Downloads</string>
-    <string name="summary_found">I found a camera</string>
-    <string name="summary_done">Finish</string>
-    <string name="summary_explaining">Explaining results on this phone…</string>
-    <string name="summary_by_model">Explained by the language model on this phone</string>
-    <string name="summary_read_aloud">Read aloud</string>
-    <string name="summary_dismiss">I know this one</string>
-    <string name="summary_dismissed">Marked as known</string>
-    <string name="summary_undo">Undo</string>
-    <string name="summary_photo">Open photo</string>
-    <string name="summary_location">%1$.5f, %2$.5f (±%3$d m)</string>
-    <string name="summary_no_location">No location stamp</string>
-    <string name="summary_room_place">%1$s · %2$s</string>
-    <string name="check_wifi">Wi-Fi hotspots</string>
+    <string name="cam_mode_auto_named">%1$s · Auto</string>
+    <string name="cam_mode_lens">Lens</string>
+    <string name="cam_mode_night">Night</string>
+    <string name="cam_night_hint">Lights off. Turn slowly.</string>
+    <string name="cam_no_torch">This phone has no light, so lens shine can’t be checked. Try the tube trick.</string>
+    <string name="cam_permission">The camera looks for lenses. Nothing is recorded.</string>
+    <string name="cam_pointing">You’re pointing at a mark</string>
+    <string name="cam_switch_to">Switch to %1$s</string>
+    <string name="cam_too_bright">Too bright for night mode. Turn the lights off.</string>
+    <string name="cam_zoom">Zoom %1$s</string>
+    <string name="caps_camera">Camera and light</string>
+    <string name="caps_camera_desc">Finds lens shine and night-vision lights</string>
+    <string name="caps_compass">Compass</string>
+    <string name="caps_compass_desc">Magnet check and power check</string>
+    <string name="caps_gyro">Motion sensors</string>
+    <string name="caps_gyro_desc">Shows how much of the room you’ve covered</string>
+    <string name="caps_intro">Features turn on by themselves when this phone has them.</string>
+    <string name="caps_light">Light sensor</string>
+    <string name="caps_light_desc">Switches to night mode when the room is dark</string>
+    <string name="caps_llm">Smart explanations</string>
+    <string name="caps_llm_desc">Enough memory for AI on the phone</string>
+    <string name="caps_manual">Pro camera</string>
+    <string name="caps_manual_desc">Sees fainter night-vision lights</string>
+    <string name="caps_off">Off</string>
+    <string name="caps_on">On</string>
+    <string name="caps_phone">%1$s · Android %2$s · %3$.1f GB RAM</string>
+    <string name="caps_tele">Zoom lens</string>
+    <string name="caps_tele_off">Close looks use digital zoom</string>
+    <string name="caps_tele_on">%1$s zoom for close looks</string>
+    <string name="caps_vibration">Strong vibration</string>
+    <string name="caps_vibration_desc">Buzzes when you point at a mark</string>
+    <string name="caps_wifi_bt">Wi-Fi and Bluetooth</string>
+    <string name="caps_wifi_bt_desc">Listens for camera-like devices</string>
     <string name="check_ble">Bluetooth devices</string>
-    <string name="check_lan">Cameras on the room’s Wi-Fi</string>
+    <string name="check_close_look">%1$d of %2$d spots up close</string>
+    <plurals name="check_done_flags">
+        <item quantity="one">%d to look at</item>
+        <item quantity="other">%d to look at</item>
+    </plurals>
+    <string name="check_done_none">Nothing seen</string>
     <string name="check_ir">Infrared check</string>
+    <string name="check_lan">Cameras on the room’s Wi-Fi</string>
     <string name="check_lens">Lens check</string>
-    <string name="check_unplug">Unplug test</string>
     <string name="check_magnetic">Magnetic scan</string>
     <string name="check_magnetic_detail">%1$d objects, %2$d strong</string>
-    <string name="check_close_look">%1$d of %2$d spots up close</string>
-    <string name="check_seen">%1$d seen, %2$d flagged</string>
-    <string name="check_marked_coverage">%1$d marked, %2$d%% of directions</string>
     <string name="check_marked">%1$d marked</string>
+    <string name="check_marked_coverage">%1$d marked, %2$d%% of directions</string>
     <plurals name="check_objects">
         <item quantity="one">%d object tested</item>
         <item quantity="other">%d objects tested</item>
     </plurals>
-
-    <!-- A camera is found -->
-    <string name="found_title">A camera is found</string>
-    <string name="found_body">Don’t touch it. Take a photo and call 112, 181 or 1930.</string>
-    <string name="found_dont_touch">Don’t touch, move or unplug it. It’s evidence.</string>
-    <string name="found_photo">Take a photo of it and of where it is.</string>
-    <string name="found_open_camera">Open camera</string>
-    <string name="found_112">112: Emergency</string>
-    <string name="found_181">181: Women Helpline</string>
-    <string name="found_1930">1930: Cyber Crime Helpline</string>
-    <string name="found_online">You can also report it at cybercrime.gov.in.</string>
-    <string name="found_leave">If you feel unsafe, leave the room and tell someone you trust.</string>
-
-    <!-- Language model -->
-    <string name="model_title">Language model</string>
-    <string name="model_intro">On phones with a GPU or NPU and 6 GB RAM, a language model explains each result in your language, offline. It is never allowed to say “safe”, “clear” or “no cameras”. If it doesn’t load, the app uses fixed sentences.</string>
-    <string name="model_enabled">Use the language model</string>
-    <string name="model_none">No model file yet.</string>
-    <string name="model_loading">Loading the model…</string>
-    <string name="model_ready">Ready (%1$s)</string>
-    <string name="model_failed">Couldn’t load the model: %1$s</string>
-    <string name="model_unsupported">This phone can’t run it (needs about 6 GB RAM and a 64-bit processor). Results use fixed sentences.</string>
-    <string name="model_file">%1$s · %2$s</string>
-    <string name="model_import">Import a .litertlm model</string>
-    <string name="model_importing">Copying the model… %1$d%%</string>
-    <string name="model_adb">Or copy it from a computer with adb:</string>
-    <string name="model_adb_cmd" translatable="false">adb push model.litertlm /sdcard/Android/data/app.eyeshine/files/models/</string>
-    <string name="model_test">Test an explanation</string>
-    <string name="model_testing">Writing…</string>
-    <string name="model_remove">Remove model</string>
-    <string name="model_blocked">The model’s answer broke a rule, so the fixed sentence was used.</string>
-
-    <!-- Finding titles -->
-    <string name="f_title_wifi_camera">Camera-like Wi-Fi hotspot: %1$s</string>
-    <string name="f_title_wifi_vendor">Hotspot from a camera maker: %1$s</string>
-    <string name="f_title_wifi_setup">Smart-device hotspot: %1$s</string>
-    <string name="f_title_ble">Camera-like Bluetooth device: %1$s</string>
-    <string name="f_title_lan">Camera on this Wi-Fi: %1$s</string>
-    <string name="f_title_ir">Light point that stays in the dark</string>
-    <string name="f_title_lens">Lens-like reflection</string>
-    <string name="f_title_lens_at">Lens-like reflection: %1$s</string>
-    <string name="f_title_unplug">A device disappeared when you unplugged: %1$s</string>
-    <string name="f_title_unplug_nothing">Nothing disappeared when you unplugged: %1$s</string>
-    <string name="f_title_unplug_magnetic">It used power until you switched it off: %1$s</string>
-    <string name="f_title_magnetic">Strong magnetic reading: %1$s</string>
+    <string name="check_places_count">%1$d of %2$d</string>
+    <string name="check_row_lens">Lens shine</string>
+    <string name="check_row_magnet">Magnet check</string>
+    <string name="check_row_night">Night-vision lights</string>
+    <string name="check_row_unplug">Unplug test</string>
+    <string name="check_seen">%1$d seen, %2$d flagged</string>
+    <string name="check_unplug">Unplug test</string>
+    <string name="check_wifi">Wi-Fi hotspots</string>
+    <string name="close_all_done">Every place has had a close look.</string>
+    <string name="close_angle_1">Stand 1–2 m away, face it and hold still.</string>
+    <string name="close_angle_2">Take a step to the left, aim at it again and hold.</string>
+    <string name="close_angle_3">Take a step to the right, aim at it again and hold.</string>
+    <string name="close_move">Step to the side so the phone sees it from a new angle.</string>
+    <string name="close_progress">%1$d of %2$d places checked</string>
+    <string name="close_skip_spot">Skip this place</string>
+    <string name="close_spot_done">Done from 3 angles. Pick another place.</string>
+    <string name="ex_ble_flag">This Bluetooth device has a camera-like name or brand, and it’s close. Use Find it and walk around: the number goes up as you get closer. Check whatever you find.</string>
+    <string name="ex_ble_note">This Bluetooth device looks camera-related, but the match is loose or the signal is weak. If you can’t account for it, use Find it to see where it’s strongest.</string>
+    <string name="ex_ir">The camera saw a small light that stays on in the dark. If you can’t see that light with your own eyes, it may be the infrared LED of a night-vision camera. Look closely at that spot.</string>
+    <string name="ex_lan">A device on this room’s Wi-Fi presents itself as a camera. It may be a declared security camera or a hidden one. Ask the staff what it is, and look for it.</string>
+    <string name="ex_lens">Something here shines back the way a camera lens does. Shiny screws, glass and plastic can do this too, so look at the spot closely with a light.</string>
+    <string name="ex_magnetic">Something magnetic is inside or behind this: a battery, a magnet, a motor or metal. If it shouldn’t hold any of these, look at it closely for a small hole or lens, and check its back and base.</string>
+    <string name="ex_unplug_flag">A device disappeared when you unplugged this. Look closer at it. Don’t open or damage it: take a photo and ask for help.</string>
+    <string name="ex_unplug_magnetic">Something inside this was using power until you switched it off. That’s expected for a clock, lamp or TV, but a charger or adapter with nothing connected should use almost none. If nothing was connected, look closer at it: don’t open it, take a photo and ask for help.</string>
+    <string name="ex_unplug_nothing">No Wi-Fi or Bluetooth device disappeared when you unplugged this. A camera that records to a memory card wouldn’t show up in this test, so still look at it closely.</string>
+    <string name="ex_wifi_flag">Cheap Wi-Fi cameras often make their own hotspot with a name like this, and the strong signal means it’s probably close. Look at chargers, clocks, smoke detectors and decorations, and try the unplug test on anything plugged in.</string>
+    <string name="ex_wifi_note">This Wi-Fi looks camera-related, but the signal is weak or the match is loose, so it may be in another room. Try the step-out test.</string>
     <string name="f_direction">Facing %1$s, %2$s</string>
-    <string name="f_direction_up">%1$d° up</string>
     <string name="f_direction_down">%1$d° down</string>
     <string name="f_direction_level">level</string>
-
-    <!-- Finding reasons -->
-    <string name="r_camera_name">Its name matches %1$s.</string>
-    <string name="r_setup_mode">It looks like a smart-home device waiting to be set up.</string>
-    <string name="r_camera_vendor">Its hardware address belongs to %1$s, a camera maker.</string>
-    <string name="r_maker_vendor">Its hardware address belongs to %1$s, which also makes cameras.</string>
-    <string name="r_camera_bt_company">It sends Bluetooth data registered to %1$s, a camera maker.</string>
-    <string name="r_strong">Strong signal (%1$s dBm): probably in or next to this room.</string>
-    <string name="r_weak">Weak signal (%1$s dBm): it may be outside this room.</string>
-    <string name="r_onvif">It answered a network-camera (ONVIF) discovery request.</string>
-    <string name="r_video_service">It offers a video service (%1$s).</string>
-    <string name="r_homekit">It announces itself as a HomeKit camera.</string>
-    <string name="r_ssdp">Its network description mentions a camera.</string>
-    <string name="r_ir">A small light stayed put for %1$s seconds in the dark.</string>
-    <string name="r_lens">It shone only while the torch was on, and stayed put as you moved.</string>
-    <string name="r_vanished">Gone after the unplug: %1$s.</string>
-    <string name="r_nothing_vanished">No Wi-Fi or Bluetooth device disappeared.</string>
-    <string name="r_close_look">Found during the close look at %1$s.</string>
-    <string name="r_magnetic_strong">The magnetic reading changed by up to %1$s µT next to it.</string>
-    <string name="r_magnetic_changed">The magnetic field next to it changed by %1$s µT when it was switched off, so something inside was using power.</string>
-    <string name="r_magnetic_same">The magnetic field next to it didn’t change when it was switched off (%1$s µT).</string>
-    <string name="r_magnetic_idle">You said nothing was connected to it or switched on.</string>
-
-    <!-- Fixed explanations (used when no language model runs, or its answer breaks a rule) -->
-    <string name="ex_wifi_flag">Cheap Wi-Fi cameras often broadcast their own hotspot with a name like this, and the strong signal means it’s probably close. Look closely at chargers, clocks, smoke detectors and decorations, and try the unplug test on anything plugged in.</string>
-    <string name="ex_wifi_note">This hotspot looks camera-related, but the signal is weak or the match is loose, so it may be in another room. If it gets stronger as you walk around, look closer there.</string>
-    <string name="ex_ble_flag">This Bluetooth device has a camera-like name or maker, and it’s close. Use Find it and walk around: the signal gets stronger as you get closer. Check whatever you find.</string>
-    <string name="ex_ble_note">This Bluetooth device looks camera-related, but the match is loose or the signal is weak. If you can’t account for it, use Find it to see where it’s strongest.</string>
-    <string name="ex_lan">A device on this room’s Wi-Fi presents itself as a camera. It may be a declared security camera or a hidden one. Ask the staff what it is, and look for it.</string>
-    <string name="ex_ir">The camera saw a small light that stays on in the dark. If you can’t see that light with your own eyes, it may be the infrared LED of a night-vision camera. Look closely at that spot.</string>
-    <string name="ex_lens">Something here reflects the torch the way a camera lens does. Shiny screws, glass and plastic can do this too, so look at the spot closely with your torch.</string>
-    <string name="ex_unplug_flag">A device disappeared when you unplugged this. Look closer at it. Don’t open or damage it: take a photo and ask for help.</string>
-    <string name="ex_unplug_nothing">No Wi-Fi or Bluetooth device disappeared when you unplugged this. A camera that records to a memory card wouldn’t show up in this test, so still look at it closely.</string>
-    <string name="ex_unplug_magnetic">Something inside this was using power until you switched it off. That’s expected for a clock, lamp or TV, but a charger or adapter with nothing connected should use almost none. If nothing was connected, look closer at it: don’t open it, take a photo and ask for help.</string>
-    <string name="ex_magnetic">Something magnetic is inside or behind this: a battery, a magnet, a motor or metal. If it shouldn’t hold any of these, look at it closely for a small hole or lens, and check its back and base.</string>
-
-    <!-- PDF record -->
-    <string name="pdf_title">Eyeshine room check record</string>
-    <string name="pdf_disclaimer">This record lists what the app checked. It can’t tell you a room is safe.</string>
-    <string name="pdf_generated">Generated on this phone, %1$s</string>
-    <string name="pdf_room">Room</string>
-    <string name="pdf_place">Place</string>
-    <string name="pdf_location">Location</string>
-    <string name="pdf_time">Time</string>
+    <string name="f_direction_up">%1$d° up</string>
+    <string name="f_title_ble">Bluetooth device that looks like a camera: %1$s</string>
+    <string name="f_title_ir">A small light that stays on in the dark</string>
+    <string name="f_title_lan">Camera on this Wi-Fi: %1$s</string>
+    <string name="f_title_lens">A shine like a camera lens</string>
+    <string name="f_title_lens_at">A shine like a camera lens: %1$s</string>
+    <string name="f_title_magnetic">Strong magnet reading: %1$s</string>
+    <string name="f_title_unplug">Something went quiet when you switched off: %1$s</string>
+    <string name="f_title_unplug_magnetic">It used power until you switched it off: %1$s</string>
+    <string name="f_title_unplug_nothing">Nothing went quiet when you switched off: %1$s</string>
+    <string name="f_title_wifi_camera">Wi-Fi that looks like a camera: %1$s</string>
+    <string name="f_title_wifi_setup">Smart gadget’s Wi-Fi: %1$s</string>
+    <string name="f_title_wifi_vendor">Wi-Fi from a camera brand: %1$s</string>
+    <string name="find_colder">Getting further</string>
+    <string name="find_intro">Walk slowly. The number rises as you get closer.</string>
+    <string name="find_out_of_ten">out of 10</string>
+    <string name="find_steady">Keep moving</string>
+    <string name="find_title">Find %1$s</string>
+    <string name="find_very_close">Very close</string>
+    <string name="find_waiting">Looking for its signal…</string>
+    <string name="find_warmer">Getting closer</string>
+    <string name="finding_by_ai">Written on this phone by AI. The checks decide what’s flagged.</string>
+    <string name="finding_dismissed">Not a camera</string>
+    <string name="finding_find">Find it</string>
+    <string name="finding_next">What to do</string>
+    <string name="finding_not_camera">It’s not a camera</string>
+    <string name="finding_photo">Photo</string>
+    <string name="finding_read">Read aloud</string>
+    <string name="finding_undo">Undo</string>
+    <string name="finding_why">Why it was flagged</string>
+    <string name="found_112">112 · Emergency</string>
+    <string name="found_181">181 · Women Helpline</string>
+    <string name="found_1930">1930 · Cyber Crime</string>
+    <string name="found_body">Don’t touch it. Take a photo and get help.</string>
+    <string name="found_call">Call for help</string>
+    <string name="found_dont_touch">Don’t touch, move or unplug it. It’s evidence.</string>
+    <string name="found_leave">If you feel unsafe, leave and tell someone you trust</string>
+    <string name="found_now">Right now</string>
+    <string name="found_online">You can also report it at cybercrime.gov.in.</string>
+    <string name="found_photo">Take a photo of it and where it is</string>
+    <string name="hint_close">Strong signal, so it’s likely in this room or right next to it.</string>
+    <string name="hint_far">Weak signal, so it may be in another room.</string>
+    <string name="hint_in">Its signal dropped when you stepped out, so it’s likely in this room.</string>
+    <string name="hint_out">Its signal stayed the same outside, so it’s probably in another room.</string>
+    <string name="hint_unsure">Its signal changed a little outside. Look closer in this room to be sure.</string>
+    <string name="hint_wifi">It’s on the same Wi-Fi as you. It could be anywhere in the building.</string>
+    <string name="level_look_here">Look here</string>
+    <string name="level_worth_a_look">Worth a look</string>
+    <string name="limits_can_find">Can find</string>
+    <string name="limits_can_find_1">Cheap Wi-Fi cameras that make their own hotspot</string>
+    <string name="limits_can_find_2">Cameras on the Wi-Fi you joined</string>
+    <string name="limits_can_find_3">Cameras with night-vision lights</string>
+    <string name="limits_can_find_4">Lenses you can see that shine back at a light</string>
+    <string name="limits_can_find_5">Gadgets that hide a battery, magnet or power use</string>
+    <string name="limits_cant_find">Can’t find</string>
+    <string name="limits_cant_find_1">Wired cameras with no lights, if you can’t see the lens</string>
+    <string name="limits_cant_find_2">Cameras on a Wi-Fi you haven’t joined</string>
+    <string name="limits_cant_find_3">“No-glow” night vision, which phone cameras barely see</string>
+    <string name="limits_intro">No app finds every camera. Always look yourself too.</string>
+    <string name="mag_baseline">Hold the phone in the air…</string>
+    <string name="mag_calibrate">Wave the phone in a figure 8 to fix the compass.</string>
+    <string name="mag_choose">What are you checking?</string>
+    <string name="mag_done_object">Done</string>
+    <string name="mag_intro">Hold the phone in the air, then move it slowly over the object.</string>
+    <string name="mag_level_little">Little change</string>
+    <string name="mag_level_some">Some change</string>
+    <string name="mag_level_strong">Strong reading</string>
+    <string name="mag_move">Move it slowly over every side.</string>
+    <string name="mag_no_sensor">This phone has no compass, so it can’t do the magnet check.</string>
+    <string name="mag_other_hint">Teddy bear</string>
+    <string name="mag_peak">up to %1$s µT</string>
+    <string name="mag_scanned">Checked in this room</string>
+    <string name="mag_start">Start</string>
+    <string name="mag_title">Is there a battery or motor inside?</string>
+    <string name="model_blocked">The AI’s answer broke a rule, so the fixed sentence was used.</string>
+    <string name="model_checking">Checking the file…</string>
+    <string name="model_download">Download (%1$s)</string>
+    <string name="model_enabled">Use smart explanations</string>
+    <string name="model_fail_corrupt">The file was damaged. Try again.</string>
+    <string name="model_fail_network">The download stopped. Tap Download to continue.</string>
+    <string name="model_fail_space">Not enough space on this phone.</string>
+    <string name="model_intro">A small AI explains each result in your language. It runs on this phone and never decides what’s flagged.</string>
+    <string name="model_nano">Built into this phone</string>
+    <string name="model_nano_button">Get Gemini Nano</string>
+    <string name="model_nano_get">Android can add Gemini Nano to this phone. It runs on the phone.</string>
+    <string name="model_nano_ready">Gemini Nano is ready. It runs on this phone.</string>
+    <string name="model_progress">%1$s of %2$s</string>
+    <string name="model_ready_named">%1$s is ready</string>
+    <string name="model_remove">Remove model</string>
+    <string name="model_size">Downloads once (%1$s), then works offline.</string>
+    <string name="model_size_metered">You’re on mobile data. It downloads %1$s once.</string>
+    <string name="model_test">Try an explanation</string>
+    <string name="model_testing">Writing…</string>
+    <string name="model_unsupported">This phone doesn’t have enough memory, so results use plain sentences.</string>
     <string name="pdf_checks">What the app checked</string>
-    <string name="pdf_findings">Things to look closer at</string>
-    <string name="pdf_notes">Worth a look</string>
-    <string name="pdf_none">The app didn’t flag anything in the checks it could run.</string>
-    <string name="pdf_manual">Spots to check by hand</string>
-    <string name="pdf_unplug">Unplug tests</string>
-    <string name="pdf_devices">Devices seen in the radio check</string>
     <string name="pdf_coverage">Directions checked (10° slices, north at top)</string>
-    <string name="pdf_help">If you find a camera: don’t touch it. Take a photo and call 112 (emergency), 181 (women helpline) or 1930 (cyber crime helpline).</string>
-    <string name="pdf_page">Page %1$d</string>
+    <string name="pdf_devices">Devices seen in the radio check</string>
+    <string name="pdf_disclaimer">This record lists what the app checked. It can’t tell you a room is safe.</string>
     <string name="pdf_explained_model">Explained by the on-device language model.</string>
+    <string name="pdf_findings">Things to look closer at</string>
+    <string name="pdf_generated">Generated on this phone, %1$s</string>
+    <string name="pdf_help">If you find a camera: don’t touch it. Take a photo and call 112 (emergency), 181 (women helpline) or 1930 (cyber crime helpline).</string>
+    <string name="pdf_location">Location</string>
+    <string name="pdf_manual">Spots to check by hand</string>
+    <string name="pdf_none">The app didn’t flag anything in the checks it could run.</string>
+    <string name="pdf_notes">Worth a look</string>
+    <string name="pdf_page">Page %1$d</string>
+    <string name="pdf_place">Place</string>
+    <string name="pdf_time">Time</string>
+    <string name="pdf_title">Eyeshine room check record</string>
+    <string name="pdf_unplug">Unplug tests</string>
+    <string name="perm_allow">Allow</string>
+    <string name="perm_app_settings">Open app settings</string>
+    <string name="perm_camera">Camera</string>
+    <string name="perm_camera_used">Lens shine and night-vision lights</string>
+    <string name="perm_footer">Nothing is sent anywhere. Everything stays on this phone.</string>
+    <string name="perm_granted">Allowed</string>
+    <string name="perm_intro">Each one is asked only when a check needs it.</string>
+    <string name="perm_local">Local network</string>
+    <string name="perm_local_used">Finds cameras on this Wi-Fi</string>
+    <string name="perm_location">Location</string>
+    <string name="perm_location_off">Location is off. Android won’t share Wi-Fi results until it’s on.</string>
+    <string name="perm_location_settings">Turn on location</string>
+    <string name="perm_location_used">Android shares Wi-Fi results only with this</string>
+    <string name="perm_nearby">Nearby devices</string>
+    <string name="perm_nearby_used">Listens for Bluetooth devices</string>
+    <string name="perm_not_allowed">Not allowed</string>
+    <string name="places_hint">Tick each place after you look.</string>
+    <string-array name="plug_suspects">
+        <item>Charger or adapter</item>
+        <item>Clock</item>
+        <item>Extension board</item>
+        <item>TV or set-top box</item>
+        <item>Lamp or bulb</item>
+        <item>Fan or air purifier</item>
+        <item>Wi-Fi router</item>
+    </string-array>
+    <string name="presence_close">Close by</string>
+    <string name="presence_far">Could be nearby</string>
+    <string name="presence_in">In this room</string>
+    <string name="presence_out">Probably outside</string>
+    <string name="presence_unsure">Not sure</string>
+    <string name="presence_wifi">On this Wi-Fi</string>
+    <string name="preview_title">Report</string>
+    <string name="problem_copied">Copied</string>
+    <string name="problem_copy">Copy</string>
+    <string name="problem_crash_title">Eyeshine stopped last time</string>
+    <string name="problem_github">Post on GitHub</string>
+    <string name="problem_intro">Post this on GitHub so it can be fixed. It has no location, photos or results.</string>
+    <string name="progress_hint">Use any check, in any order. None of them means the room is safe.</string>
+    <string name="progress_hint_label">About this list</string>
+    <string name="progress_title">More checks</string>
+    <string name="r_camera_bt_company">Its Bluetooth signal is registered to %1$s, a camera brand.</string>
+    <string name="r_camera_name">Its name matches %1$s.</string>
+    <string name="r_camera_vendor">It’s made by %1$s, a camera brand.</string>
+    <string name="r_close_look">Found during the close look at %1$s.</string>
+    <string name="r_hidden_name">It hides its Wi-Fi name.</string>
+    <string name="r_homekit">It says it’s a home camera.</string>
+    <string name="r_ir">A small light stayed in the same place for %1$s seconds in the dark.</string>
+    <string name="r_lens">It shone only while the light was on, and stayed put as you moved.</string>
+    <string name="r_magnetic_changed">The magnet reading next to it changed when you switched it off, so something inside was using power.</string>
+    <string name="r_magnetic_idle">You said nothing was connected to it or switched on.</string>
+    <string name="r_magnetic_same">The magnet reading next to it didn’t change when you switched it off.</string>
+    <string name="r_magnetic_strong">The magnet reading jumped next to it.</string>
+    <string name="r_maker_vendor">It’s made by %1$s, which also makes cameras.</string>
+    <string name="r_module_chip">It uses a chip from %1$s, found in many cheap cameras and smart plugs.</string>
+    <string name="r_nothing_vanished">No Wi-Fi or Bluetooth device disappeared.</string>
+    <string name="r_onvif">It answered like a network camera does.</string>
+    <string name="r_rtsp">It sends a live video stream.</string>
+    <string name="r_setup_mode">It looks like a smart gadget waiting to be set up.</string>
+    <string name="r_ssdp">It describes itself as a camera.</string>
+    <string name="r_strong">Strong signal (%1$s), so it’s probably in or next to this room.</string>
+    <string name="r_vanished">Gone after the unplug: %1$s.</string>
+    <string name="r_video_service">It offers video (%1$s).</string>
+    <string name="r_weak">Weak signal (%1$s), so it may be in another room.</string>
+    <string name="r_web_page">Its web page is called “%1$s”, like a camera’s.</string>
+    <string name="reason_approximate">only rough location allowed</string>
+    <string name="reason_bluetooth_off">Bluetooth is off</string>
+    <string name="reason_error">something went wrong</string>
+    <string name="reason_location_off">location is off</string>
+    <string name="reason_no_hardware">not on this phone</string>
+    <string name="reason_not_dark">the room couldn’t go dark</string>
+    <string name="reason_not_on_wifi">not joined to this Wi-Fi</string>
+    <string name="reason_permission">permission not allowed</string>
+    <string name="reason_scan_limit">Android’s scan limit, last results shown</string>
+    <string name="reason_user_skipped">skipped</string>
+    <string name="reason_wifi_off">Wi-Fi is off</string>
+    <string name="report_making">Making PDF…</string>
+    <string name="report_share">Share report</string>
+    <string name="room_new_body">This clears the results and photos from your phone. Share the report first if you might need it.</string>
+    <string name="room_new_title">Start over?</string>
+    <string name="room_start_over">Start over</string>
+    <string name="scan_again">Scan again</string>
+    <string name="scan_bluetooth">Bluetooth %1$d</string>
+    <string name="scan_brand_device">%1$s device</string>
+    <string name="scan_button">Scan</string>
+    <string name="scan_empty">Nothing here</string>
+    <string name="scan_hidden">Hidden name</string>
+    <string name="scan_idle">Stand in the middle and tap Scan.</string>
+    <string name="scan_live">%1$d s left</string>
+    <string name="scan_nearby">Everything nearby</string>
+    <plurals name="scan_nearby_count">
+        <item quantity="one">See everything nearby (%d)</item>
+        <item quantity="other">See everything nearby (%d)</item>
+    </plurals>
+    <string name="scan_nearby_hint">Most are phones, TVs and routers.</string>
+    <plurals name="scan_result_flags">
+        <item quantity="one">%d thing to look at</item>
+        <item quantity="other">%d things to look at</item>
+    </plurals>
+    <string name="scan_result_flags_body">Tap one to see what to do.</string>
+    <string name="scan_result_none">Nothing seen by this scan</string>
+    <string name="scan_result_none_body">Try the checks below too.</string>
+    <string name="scan_running">Listening…</string>
+    <string name="scan_same_wifi">Same Wi-Fi %1$d</string>
+    <string name="scan_title">Scan this room</string>
+    <string name="scan_unnamed">No name</string>
+    <string name="scan_wait">Android allows only a few Wi-Fi scans. Next one in %1$s.</string>
+    <string name="scan_wifi">Wi-Fi %1$d</string>
+    <string name="settings_about">About</string>
+    <string name="settings_ai">Smart explanations</string>
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_feedback">Sound and feel</string>
+    <string name="settings_limits">What Eyeshine can’t find</string>
+    <string name="settings_more">More</string>
+    <string name="settings_permissions">Permissions</string>
+    <string name="settings_phone">What this phone can do</string>
+    <string name="settings_problem">Report a problem</string>
+    <string name="settings_sound">Beeps</string>
+    <string name="settings_terms">Terms of use</string>
+    <string name="settings_version">Eyeshine %1$s</string>
+    <string name="settings_vibration">Vibration</string>
+    <string name="settings_voice">Read results aloud</string>
+    <string name="signal_medium">Medium signal</string>
+    <string name="signal_strong">Strong signal</string>
+    <string name="signal_weak">Weak signal</string>
+    <string-array name="spots">
+        <item>Smoke detector and ceiling</item>
+        <item>Clocks</item>
+        <item>Chargers and adapters</item>
+        <item>Sockets and extension boards</item>
+        <item>TV and set-top box</item>
+        <item>Lamps, bulbs and light fittings</item>
+        <item>AC, fans and air vents</item>
+        <item>Mirrors: check how they’re mounted</item>
+        <item>Picture frames and wall art</item>
+        <item>Plants, tissue boxes and decorations</item>
+        <item>Hooks, hangers and the wardrobe</item>
+        <item>Shelves and cupboard corners</item>
+        <item>Wi-Fi router</item>
+        <item>Holes or gaps in walls and ceilings</item>
+    </string-array>
+    <string name="status_done">Done</string>
+    <string name="status_not_run">Not run</string>
+    <string name="status_not_started">Not started</string>
+    <string name="status_partial">Partly done</string>
+    <string name="status_skipped">Skipped</string>
+    <string name="stepout_back">Come back in.</string>
+    <string name="stepout_button">Is it in this room?</string>
+    <string name="stepout_desc">Step out to compare signals.</string>
+    <plurals name="stepout_in_room">
+        <item quantity="one">%d is in this room</item>
+        <item quantity="other">%d are in this room</item>
+    </plurals>
+    <string name="stepout_leave">Walk out and close the door.</string>
+    <string name="stepout_listen">Listening from outside…</string>
+    <string name="stepout_none_in_room">Nothing looked stronger inside</string>
+    <string name="stepout_speak_back">Done. Come back in.</string>
+    <string name="stepout_speak_leave">Walk out and close the door.</string>
+    <string name="stepout_title">Step outside</string>
+    <string name="summary_location">%1$.5f, %2$.5f (±%3$d m)</string>
+    <string name="summary_no_location">No location stamp</string>
+    <string name="tab_camera">Camera</string>
+    <string name="tab_scan">Check</string>
+    <string name="terms_1">Use Eyeshine only to protect your own privacy, in places you are staying or using.</string>
+    <string name="terms_2">Don’t use it to track, film or spy on anyone.</string>
+    <string name="terms_3">It can miss cameras. Always look with your own eyes too.</string>
+    <string name="terms_4">Results stay on your phone. Eyeshine only goes online to download the AI model, if you ask.</string>
+    <string name="terms_5">Free and open source, with no warranty. If you find a camera, don’t touch it and get help.</string>
+    <string name="tool_found">Found a camera?</string>
+    <string name="tool_magnet">Magnet check</string>
+    <string name="tool_places">Places to check</string>
+    <string name="tool_tube">Tube trick</string>
+    <string name="tool_unplug">Unplug test</string>
+    <string name="tube_1">Roll a sheet of paper into a tube.</string>
+    <string name="tube_2">Hold a light right next to your eye, pointing where you look.</string>
+    <string name="tube_3">Look through the tube at each place and move your head slowly.</string>
+    <string name="tube_4">A lens shows up as a tiny bright dot that stays put as you move.</string>
+    <string name="tube_title">Tube trick</string>
+    <string name="tube_torch_off">Turn light off</string>
+    <string name="tube_torch_on">Turn light on</string>
+    <string name="umag_changed">The reading next to it changed when you switched it off, so it was using power.</string>
+    <string name="umag_idle">Nothing is connected to it or switched on</string>
+    <string name="umag_intro">Hold the phone flat against it while you switch it off. A change means it was using power.</string>
+    <string name="umag_measuring">Reading…</string>
+    <string name="umag_measuring_again">Reading again…</string>
+    <string name="umag_moved">The phone moved, so the two readings can’t be compared. Try again and hold it still.</string>
+    <string name="umag_same">The reading next to it didn’t change when you switched it off.</string>
+    <string name="umag_settle">Hold still…</string>
+    <string name="umag_speak_switch">Switch it off now.</string>
+    <string name="umag_start">Hold and switch off</string>
+    <string name="umag_switch">Switch it off now</string>
+    <string name="umag_switched">Switched off</string>
+    <string name="umag_title">Power check</string>
+    <string name="unplug_another">Test something else</string>
+    <string name="unplug_budget">Android allows the next Wi-Fi scan in %1$s</string>
+    <string name="unplug_changes">What changed</string>
+    <string name="unplug_choose">Pick something plugged in</string>
+    <string name="unplug_gone">Gone</string>
+    <string name="unplug_intro">Listen, switch it off, then listen again.</string>
+    <string name="unplug_not_compared">Couldn’t compare the two: %1$s</string>
+    <string name="unplug_now">Now switch off %1$s at the wall.</string>
+    <string name="unplug_other">Something else</string>
+    <string name="unplug_other_hint">Desk lamp</string>
+    <string name="unplug_s1">Listening</string>
+    <string name="unplug_s2">Switch it off</string>
+    <string name="unplug_s3">Wait</string>
+    <string name="unplug_s4">Listening again</string>
+    <string name="unplug_save">Listen first</string>
+    <string name="unplug_saved">Heard %1$d devices.</string>
+    <string name="unplug_saving">Listening… keep it switched on</string>
+    <string name="unplug_scan_again">Listen again</string>
+    <string name="unplug_scanning">Listening again…</string>
+    <string name="unplug_tested">Tested in this room</string>
+    <string name="unplug_title">What goes quiet when it’s off?</string>
+    <string name="unplug_unplugged">I switched it off</string>
+    <string name="unplug_waiting">Wait %1$d s</string>
+    <string name="unplug_waiting_why">Devices take a moment to drop off.</string>
+    <string name="unplug_weaker">Weaker</string>
+    <string name="welcome_agree">I agree to the terms of use</string>
+    <string name="welcome_agree_button">I agree</string>
+    <string name="welcome_never">It never says a room is safe. It shows you where to look.</string>
+    <string name="welcome_point_1">Listen for cameras nearby</string>
+    <string name="welcome_point_2">Spot lens shine and night lights</string>
+    <string name="welcome_point_3">Test anything plugged in</string>
+    <string name="welcome_read_terms">Read the terms</string>
+    <string name="welcome_start">Start</string>
+    <string name="welcome_title">Find hidden cameras in any room</string>
 </resources>

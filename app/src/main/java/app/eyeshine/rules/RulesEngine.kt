@@ -12,6 +12,7 @@ import app.eyeshine.model.MagWindow
 import app.eyeshine.model.MagneticComparison
 import app.eyeshine.model.MagneticLevel
 import app.eyeshine.model.MagneticScan
+import app.eyeshine.model.Presence
 import app.eyeshine.model.MagneticVerdict
 import app.eyeshine.model.ParamKeys
 import app.eyeshine.model.RadioSnapshot
@@ -22,6 +23,9 @@ import app.eyeshine.model.VisionMark
 import app.eyeshine.model.WifiAp
 import app.eyeshine.radio.CameraSignatures
 import app.eyeshine.radio.OuiDatabase
+import app.eyeshine.radio.OuiVendor
+import app.eyeshine.radio.VendorKind
+import app.eyeshine.radio.lan.LanKeys
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.acos
@@ -48,11 +52,16 @@ class RulesEngine(private val oui: OuiDatabase, val t: Thresholds = Thresholds()
         /** Wi-Fi hotspots at or above this are "probably in or next to this room". */
         val wifiStrongDbm: Int = -60,
         val bleStrongDbm: Int = -70,
+        /** A cheap-camera chip this close is treated like camera evidence. */
+        val moduleCloseDbm: Int = -55,
         /** Unplug test only compares devices that were reasonably close before. */
         val unplugWifiMinDbm: Int = -80,
         val unplugBleMinDbm: Int = -85,
         val unplugAnonymousBleMinDbm: Int = -70,
         val unplugWeakerDb: Int = 20,
+        /** Step-out test: how much weaker a device must be just outside the door to count as in the room. */
+        val stepOutInsideDb: Int = 8,
+        val stepOutOutsideDb: Int = 3,
         /** Magnetic scan: change from the open-air reading, in µT. */
         val magSomeUt: Float = 8f,
         val magStrongUt: Float = 20f,
@@ -76,13 +85,14 @@ class RulesEngine(private val oui: OuiDatabase, val t: Thresholds = Thresholds()
             params[ParamKeys.FAMILY] = it.family
         }
         oui.lookup(ap.bssid, allowDerived = true)?.let {
-            reasons += if (it.cameraOnly) Reason.CAMERA_VENDOR else Reason.MAKER_VENDOR
+            reasons += vendorReason(it)
             params[ParamKeys.VENDOR] = it.label
+            if (it.kind == VendorKind.MODULE && ap.ssid.isBlank()) reasons += Reason.HIDDEN_NAME
         }
         if (reasons.isEmpty()) return@mapNotNull null
         val strong = ap.rssi >= t.wifiStrongDbm
         reasons += if (strong) Reason.STRONG_SIGNAL else Reason.WEAK_SIGNAL
-        val cameraEvidence = Reason.CAMERA_NAME in reasons || Reason.CAMERA_VENDOR in reasons
+        val cameraEvidence = Reason.CAMERA_NAME in reasons || Reason.CAMERA_VENDOR in reasons || moduleClose(reasons, ap.rssi)
         Finding(
             key = "wifi:${ap.bssid.lowercase(Locale.ROOT)}",
             kind = FindingKind.WIFI_HOTSPOT,
@@ -112,14 +122,14 @@ class RulesEngine(private val oui: OuiDatabase, val t: Thresholds = Thresholds()
         }
         if (ParamKeys.VENDOR !in params) {
             oui.lookup(d.address)?.let {
-                reasons += if (it.cameraOnly) Reason.CAMERA_VENDOR else Reason.MAKER_VENDOR
+                reasons += vendorReason(it)
                 params[ParamKeys.VENDOR] = it.label
             }
         }
         if (reasons.isEmpty()) return@mapNotNull null
         val strong = d.maxRssi >= t.bleStrongDbm
         reasons += if (strong) Reason.STRONG_SIGNAL else Reason.WEAK_SIGNAL
-        val cameraEvidence = reasons.any {
+        val cameraEvidence = moduleClose(reasons, d.maxRssi) || reasons.any {
             it == Reason.CAMERA_NAME || it == Reason.CAMERA_BT_COMPANY || it == Reason.CAMERA_VENDOR
         }
         Finding(
@@ -153,10 +163,15 @@ class RulesEngine(private val oui: OuiDatabase, val t: Thresholds = Thresholds()
             params[ParamKeys.FAMILY] = nameMatch.family
         }
         oui.lookup(d.details["mac"])?.let {
-            reasons += if (it.cameraOnly) Reason.CAMERA_VENDOR else Reason.MAKER_VENDOR
+            reasons += vendorReason(it)
             params[ParamKeys.VENDOR] = it.label
         }
-        val flagged = reasons.any { it != Reason.MAKER_VENDOR }
+        if (d.details[LanKeys.RTSP] != null) reasons += Reason.RTSP_STREAM
+        d.details[LanKeys.WEB_TITLE]?.takeIf(CameraSignatures::ssdpLooksLikeCamera)?.let {
+            reasons += Reason.CAMERA_WEB_PAGE
+            params[ParamKeys.TITLE] = it
+        }
+        val flagged = reasons.any { it != Reason.MAKER_VENDOR && it != Reason.MODULE_CHIP }
         if (!flagged) return@mapNotNull null
         Finding(
             key = "lan:${d.key}",
@@ -167,6 +182,14 @@ class RulesEngine(private val oui: OuiDatabase, val t: Thresholds = Thresholds()
             params = params,
         )
     }
+
+    private fun vendorReason(v: OuiVendor): Reason = when (v.kind) {
+        VendorKind.CAMERA -> Reason.CAMERA_VENDOR
+        VendorKind.MAKER -> Reason.MAKER_VENDOR
+        VendorKind.MODULE -> Reason.MODULE_CHIP
+    }
+
+    private fun moduleClose(reasons: List<Reason>, rssi: Int): Boolean = Reason.MODULE_CHIP in reasons && rssi >= t.moduleCloseDbm
 
     fun visionKey(mark: VisionMark): String = "${mark.kind.name.lowercase(Locale.ROOT)}:${mark.id}:${mark.seenAt}"
 
@@ -189,6 +212,16 @@ class RulesEngine(private val oui: OuiDatabase, val t: Thresholds = Thresholds()
             elevation = mark.elevation,
             imagePath = mark.imagePath,
         )
+    }
+
+    fun presence(insideDbm: Int, outsideDbm: Int?): Presence {
+        if (outsideDbm == null) return Presence.IN_ROOM
+        val drop = insideDbm - outsideDbm
+        return when {
+            drop >= t.stepOutInsideDb -> Presence.IN_ROOM
+            drop <= t.stepOutOutsideDb -> Presence.OUTSIDE
+            else -> Presence.UNSURE
+        }
     }
 
     fun magneticLevel(peakUt: Float): MagneticLevel = when {

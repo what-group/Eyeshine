@@ -49,7 +49,7 @@ echo $ANDROID_HOME       # .../mise/installs/android-sdk/24.0
 mise run app:sdk
 ```
 
-This installs `platform-tools` (for `adb`) and the API 36 platform into mise's SDK. Installing a package accepts the [Android SDK licence](https://developer.android.com/studio/terms) without a prompt, so read it first if you haven't. Gradle downloads the build tools (35.0.0) on the first build. Run it once per machine, and again if you change the `android-sdk` version in `mise.toml`.
+This installs `platform-tools` (for `adb`) and the API 37.2 platform into mise's SDK. Installing a package accepts the [Android SDK licence](https://developer.android.com/studio/terms) without a prompt, so read it first if you haven't. Gradle downloads the build tools (35.0.0) on the first build. Run it once per machine, and again if you change the `android-sdk` version in `mise.toml`.
 
 ## Tasks
 
@@ -85,22 +85,16 @@ Most of Eyeshine needs real hardware (torch, Bluetooth, an IR-sensitive camera, 
 
 To skip the cable, turn on **Wireless debugging** in Developer options, choose **Pair device with pairing code**, then run `adb pair <ip>:<port>` and `adb connect <ip>:<port>` with the addresses the phone shows.
 
-## Add the on-device language model (optional)
+## The on-device language model
 
-On phones with about 6 GB of RAM and a 64-bit CPU, Eyeshine can explain each finding with a local LiteRT-LM model. The app never downloads anything, and `*.litertlm` files are git-ignored, so add a model yourself:
-
-```bash
-adb push model.litertlm /sdcard/Android/data/app.eyeshine/files/models/
-```
-
-Or use **Language model → Import a .litertlm model** in the app. Without a model, the app uses fixed sentences. Pick a multilingual model if explanations should come out in Hindi or other Indian languages.
+Nothing to do here. On supported phones the app uses Android's built-in Gemini Nano. On others, Settings → **Smart explanations → Download** fetches a small model inside the app. See [Language model](app.md#language-model). `*.litertlm` files stay git-ignored.
 
 ## Pinned versions
 
 The app's toolchain is held back on purpose:
 
 - **AGP 9.5** builds Kotlin itself, so there's no separate Kotlin Android plugin. It needs Gradle 9.6 or newer, JDK 17 or newer, build tools 36.0.0, and an Android Studio release that supports AGP 9.5.
-- **API 36** is the compile and target SDK. AndroidX libraries stay on the newest versions that compile against it: core 1.19+ and Compose 1.12+ need compileSdk 37, a separate step that also means testing on Android 17.
+- **API 37.2** is the compile SDK, which Compose 1.13 and Compose Unstyled 2.11 need. **API 36** stays the target SDK, so the app's runtime behaviour doesn't change.
 - **JDK 21** is the LTS release mise pins for Gradle.
 - **API 31 (Android 12)** is the minimum. See [Supported phones](app.md#supported-phones).
 
@@ -116,10 +110,11 @@ It moves JDK 21, Gradle 9, AGP 9 and the SDK tools 24 to the newest version in t
 
 | Path | Contents |
 |---|---|
-| `app/` | Android app (Kotlin, Jetpack Compose, CameraX, OpenCV, Room, LiteRT-LM) |
+| `app/` | Android app (Kotlin, Jetpack Compose, Compose Unstyled, Lottie, CameraX, OpenCV, Room, LiteRT-LM, ML Kit) |
 | `gradle/libs.versions.toml` | Every library and plugin version |
 | `build.gradle.kts`, `settings.gradle.kts`, `gradlew` | Gradle build and wrapper |
 | `docs/` | These guides and the logo |
 | `mise.toml` | Pinned tools and every task |
 | `.github/workflows/` | CI on every push and pull request, releases from tags |
+| `.github/ISSUE_TEMPLATE/` | Crash and problem forms the app links to |
 | `.editorconfig` | Indentation and line endings for any editor |

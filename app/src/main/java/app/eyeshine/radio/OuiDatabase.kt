@@ -2,7 +2,9 @@ package app.eyeshine.radio
 
 import android.content.res.AssetManager
 
-data class OuiVendor(val label: String, val cameraOnly: Boolean)
+enum class VendorKind { CAMERA, MAKER, MODULE }
+
+data class OuiVendor(val label: String, val kind: VendorKind)
 
 /**
  * Camera-maker MAC prefixes (24-bit OUIs) from the IEEE registry, bundled as
@@ -42,9 +44,15 @@ class OuiDatabase(private val prefixes: Map<String, OuiVendor>) {
                 val cols = line.split('\t')
                 if (cols.size < 3) return@forEach
                 val prefix = normalize(cols[0]) ?: return@forEach
-                map[prefix.substring(0, 8)] = OuiVendor(cols[1].trim(), cols[2].trim() == "camera")
+                map[prefix.substring(0, 8)] = OuiVendor(cols[1].trim(), kindOf(cols[2].trim()))
             }
             return OuiDatabase(map)
+        }
+
+        private fun kindOf(s: String) = when (s) {
+            "camera" -> VendorKind.CAMERA
+            "module" -> VendorKind.MODULE
+            else -> VendorKind.MAKER
         }
 
         fun load(assets: AssetManager): OuiDatabase =

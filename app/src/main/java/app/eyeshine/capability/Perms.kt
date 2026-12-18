@@ -44,12 +44,4 @@ object Perms {
 
     fun localNetworkPermissions(): Array<String> =
         if (localNetworkApplies) arrayOf(ACCESS_LOCAL_NETWORK) else emptyArray()
-
-    /** Everything the first-run screen asks for, in one system prompt sequence. */
-    fun allRuntime(): Array<String> = (
-        locationPermissions().toList() +
-            blePermissions().toList() +
-            Manifest.permission.CAMERA +
-            localNetworkPermissions().toList()
-        ).distinct().toTypedArray()
 }

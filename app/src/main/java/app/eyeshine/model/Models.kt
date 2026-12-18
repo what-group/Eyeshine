@@ -2,9 +2,9 @@ package app.eyeshine.model
 
 import kotlinx.serialization.Serializable
 
-/** The four room types from step 01. Each comes with its own hiding spots (see RoomCatalog). */
+/** Where a device is, from comparing its signal inside the room with its signal just outside the door. */
 @Serializable
-enum class RoomType { HOTEL, HOSTEL_PG, TRIAL_ROOM, WASHROOM }
+enum class Presence { IN_ROOM, OUTSIDE, UNSURE }
 
 @Serializable
 data class WifiAp(
@@ -136,6 +136,10 @@ enum class Reason {
     MAGNETIC_CHANGED,
     MAGNETIC_SAME,
     MAGNETIC_IDLE,
+    MODULE_CHIP,
+    HIDDEN_NAME,
+    RTSP_STREAM,
+    CAMERA_WEB_PAGE,
 }
 
 /**
@@ -169,6 +173,7 @@ object ParamKeys {
     const val IP = "ip"
     const val MODEL = "model"
     const val MICROTESLA = "microtesla"
+    const val TITLE = "title"
 }
 
 @Serializable

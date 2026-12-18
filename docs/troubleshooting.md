@@ -5,7 +5,7 @@
 | Problem | Fix |
 |---|---|
 | `SDK location not found` | mise isn't active in this shell. Run `mise install` in the repo and check `echo $ANDROID_HOME`, or [set the SDK in Android Studio](android-studio.md#open-the-project) |
-| `Failed to find target with hash string 'android-36'` or `… licences have not been accepted` | Run `mise run app:sdk` |
+| `Failed to find target with hash string 'android-37.2'` or `… licences have not been accepted` | Run `mise run app:sdk` |
 | `Unsupported class file major version` or Gradle refuses to start | Gradle is running on a JDK it doesn't support. Use mise's JDK 21: check `java -version` in the terminal, or **Gradle JDK** in Android Studio |
 | Android Studio times out downloading `gradle-9.9.4-bin.zip` | Under **Settings → Build Tools → Gradle**, set **Distribution** to **Local installation** and use the `gradle-9.9.4` folder inside `mise where gradle` |
 | `The 'org.jetbrains.kotlin.android' plugin is no longer required` | AGP 9 builds Kotlin itself. Remove that plugin from the build files; keep the Compose, serialization and KSP plugins |

@@ -20,7 +20,7 @@ import app.eyeshine.explain.FindingText
 import app.eyeshine.model.CheckStatus
 import app.eyeshine.model.FindingKind
 import app.eyeshine.model.FindingLevel
-import app.eyeshine.model.RoomCatalog
+import app.eyeshine.model.Places
 import app.eyeshine.model.UnplugResult
 import app.eyeshine.radio.CameraSignatures
 import java.io.File
@@ -65,7 +65,6 @@ class PdfReport(private val context: Context) {
         box(c.getString(R.string.pdf_disclaimer))
         gap(10f)
 
-        row(c.getString(R.string.pdf_room), c.getString(RoomCatalog.title(record.room)))
         if (record.place.isNotBlank()) row(c.getString(R.string.pdf_place), record.place)
         row(
             c.getString(R.string.pdf_location),
@@ -140,7 +139,7 @@ class PdfReport(private val context: Context) {
         }
 
         heading(c.getString(R.string.pdf_manual))
-        RoomCatalog.spots(c, record.room).forEachIndexed { i, spot ->
+        Places.spots(c).forEachIndexed { i, spot ->
             text((if (i in record.manualChecked) "[x] " else "[  ] ") + spot, 10f)
         }
 

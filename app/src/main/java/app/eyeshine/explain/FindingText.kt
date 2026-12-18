@@ -13,7 +13,6 @@ import app.eyeshine.model.MagneticVerdict
 import app.eyeshine.model.ParamKeys
 import app.eyeshine.model.Reason
 import app.eyeshine.model.SkipReason
-import app.eyeshine.rules.RulesEngine
 import app.eyeshine.vision.Directions
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -58,10 +57,14 @@ object FindingText {
                 Reason.VANISHED_AFTER_UNPLUG -> c.getString(R.string.r_vanished, p[ParamKeys.DEVICES] ?: "")
                 Reason.NOTHING_VANISHED -> c.getString(R.string.r_nothing_vanished)
                 Reason.CLOSE_LOOK -> c.getString(R.string.r_close_look, p[ParamKeys.OBJECT] ?: "")
-                Reason.MAGNETIC_STRONG -> c.getString(R.string.r_magnetic_strong, p[ParamKeys.MICROTESLA] ?: "")
-                Reason.MAGNETIC_CHANGED -> c.getString(R.string.r_magnetic_changed, p[ParamKeys.MICROTESLA] ?: "")
-                Reason.MAGNETIC_SAME -> c.getString(R.string.r_magnetic_same, p[ParamKeys.MICROTESLA] ?: "")
+                Reason.MAGNETIC_STRONG -> c.getString(R.string.r_magnetic_strong)
+                Reason.MAGNETIC_CHANGED -> c.getString(R.string.r_magnetic_changed)
+                Reason.MAGNETIC_SAME -> c.getString(R.string.r_magnetic_same)
                 Reason.MAGNETIC_IDLE -> c.getString(R.string.r_magnetic_idle)
+                Reason.MODULE_CHIP -> c.getString(R.string.r_module_chip, p[ParamKeys.VENDOR] ?: "")
+                Reason.HIDDEN_NAME -> c.getString(R.string.r_hidden_name)
+                Reason.RTSP_STREAM -> c.getString(R.string.r_rtsp)
+                Reason.CAMERA_WEB_PAGE -> c.getString(R.string.r_web_page, p[ParamKeys.TITLE] ?: "")
             }
         }
         val extra = listOfNotNull(
@@ -101,8 +104,8 @@ object FindingText {
 
     /** One line for the magnetic part of an unplug test, for the step and the PDF. */
     fun magnetic(c: Context, m: MagneticComparison): String = when (m.verdict) {
-        MagneticVerdict.CHANGED -> c.getString(R.string.umag_changed, RulesEngine.ut(m.changeUt))
-        MagneticVerdict.SAME -> c.getString(R.string.umag_same, RulesEngine.ut(m.changeUt))
+        MagneticVerdict.CHANGED -> c.getString(R.string.umag_changed)
+        MagneticVerdict.SAME -> c.getString(R.string.umag_same)
         MagneticVerdict.MOVED -> c.getString(R.string.umag_moved)
     }
 

@@ -3,7 +3,6 @@ package app.eyeshine.data
 import android.content.Context
 import androidx.room.Dao
 import androidx.room.Database
-import androidx.room.Embedded
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -69,11 +68,6 @@ data class UnplugEntity(
     val afterJson: String,
 )
 
-data class SweepWithCount(
-    @Embedded val sweep: SweepEntity,
-    val flagCount: Int,
-)
-
 @Dao
 interface SweepDao {
     @Insert
@@ -85,11 +79,8 @@ interface SweepDao {
     @Query("SELECT * FROM sweeps WHERE id = :id")
     suspend fun sweep(id: Long): SweepEntity?
 
-    @Query(
-        "SELECT s.*, (SELECT COUNT(*) FROM findings f WHERE f.sweepId = s.id AND f.level = 'LOOK_CLOSER' AND f.dismissed = 0) " +
-            "AS flagCount FROM sweeps s ORDER BY s.startedAt DESC",
-    )
-    fun observeSweeps(): Flow<List<SweepWithCount>>
+    @Query("SELECT * FROM sweeps WHERE endedAt IS NULL AND startedAt >= :since ORDER BY startedAt DESC LIMIT 1")
+    suspend fun latestOpen(since: Long): SweepEntity?
 
     @Query("DELETE FROM sweeps WHERE id = :id")
     suspend fun deleteSweep(id: Long)

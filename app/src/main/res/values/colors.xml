@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="es_background">#FF101010</color>
-    <color name="es_yellow">#FFF0B41C</color>
+    <color name="es_background">#FFFFFFFF</color>
+    <color name="es_glow">#FFF0B41C</color>
 </resources>
