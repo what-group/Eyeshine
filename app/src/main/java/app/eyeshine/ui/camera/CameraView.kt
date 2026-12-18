@@ -5,14 +5,17 @@ import android.view.WindowManager
 import androidx.activity.compose.LocalActivity
 import androidx.camera.view.PreviewView
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -57,8 +60,8 @@ import app.eyeshine.sensors.CoverageMap
 import app.eyeshine.sensors.MotionMonitor
 import app.eyeshine.sensors.OrientationMonitor
 import app.eyeshine.ui.components.Button
+import app.eyeshine.ui.components.Glyph
 import app.eyeshine.ui.components.Icon
-import app.eyeshine.ui.components.IconButton
 import app.eyeshine.ui.components.Progress
 import app.eyeshine.ui.components.Variant
 import app.eyeshine.ui.theme.DarkPalette
@@ -70,6 +73,7 @@ import app.eyeshine.vision.TorchBlinker
 import app.eyeshine.vision.VisionOverlay
 import app.eyeshine.vision.VisionSession
 import com.composeunstyled.Text
+import com.composeunstyled.UnstyledButton
 import java.io.File
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.math.abs
@@ -126,9 +130,9 @@ fun CameraView(
         } }
 
     var closeLook by remember { mutableStateOf(false) }
-    var useFront by remember { mutableStateOf(false) }
+    var useFront by remember { mutableStateOf(!caps.rearCamera && caps.frontCamera) }
     var cameraFailed by remember { mutableStateOf(false) }
-    var frontOnly by remember { mutableStateOf(false) }
+    var frontOnly by remember { mutableStateOf(!caps.rearCamera && caps.frontCamera) }
     var bound by remember { mutableStateOf(false) }
     var maxZoom by remember { mutableFloatStateOf(1f) }
     var zoom by remember { mutableFloatStateOf(1f) }
@@ -287,24 +291,34 @@ fun CameraView(
                     Text(stringResource(R.string.cam_covered, covered.count { it } * 100 / max(1, covered.size)), style = Tokens.type.small, color = Ink.copy(alpha = 0.7f))
                 }
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally)) {
-                if (closeZoom > 1.05f) {
-                    val target = if (zoom > 1.05f) 1f else closeZoom
-                    IconButton(Icon.ZOOM, stringResource(R.string.cam_zoom, zoomText(target)), { zoom = target }, tint = Ink, filled = true)
-                }
-                if (kind == VisionKind.IR && caps.frontCamera && !frontOnly) {
-                    IconButton(Icon.FLIP, stringResource(if (useFront) R.string.cam_back else R.string.cam_front), { useFront = !useFront }, tint = Ink, filled = true)
-                }
-                if (guide != null) {
-                    IconButton(Icon.LIST, stringResource(if (closeLook) R.string.cam_close_done else R.string.cam_close_look), {
-                        closeLook = !closeLook
-                        zoom = if (closeLook) closeZoom else 1f
-                        closeSpot.set(if (closeLook) guide.currentSpot else null)
-                        guideView = guide.view()
-                        container.beeper.beep()
-                    }, tint = if (closeLook) Glow else Ink, filled = true)
+            if (guide != null) {
+                MediaButton(stringResource(if (closeLook) R.string.cam_close_done else R.string.cam_close_look), Icon.LENS, closeLook) {
+                    closeLook = !closeLook
+                    zoom = if (closeLook) closeZoom else 1f
+                    closeSpot.set(if (closeLook) guide.currentSpot else null)
+                    guideView = guide.view()
+                    container.beeper.beep()
                 }
             }
+            if (kind == VisionKind.IR && caps.frontCamera && !frontOnly) {
+                MediaButton(stringResource(if (useFront) R.string.cam_back else R.string.cam_front), Icon.FLIP, false) { useFront = !useFront }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MediaButton(text: String, icon: Icon, active: Boolean, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(50)
+    UnstyledButton(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(shape).background(if (active) Glow else Ink.copy(alpha = 0.16f)),
+        contentPadding = PaddingValues(horizontal = 20.dp),
+        indication = LocalIndication.current,
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Glyph(icon, size = 18.dp, color = if (active) Shade else Ink)
+            Text(text, style = Tokens.type.label, color = if (active) Shade else Ink)
         }
     }
 }

@@ -17,7 +17,7 @@
     <string name="cam_allow">कैमरा चालू करें</string>
     <string name="cam_auto_lens">धीरे घूमें। चमक पर घेरा बनता है।</string>
     <string name="cam_auto_night">अँधेरा है। नाइट लाइट ढूँढने के लिए धीरे घूमें।</string>
-    <string name="cam_close_done">पास से देखना बंद करें</string>
+    <string name="cam_close_done">हो गया</string>
     <string name="cam_close_look">हर जगह पास से देखें</string>
     <string name="cam_covered">कमरे का %1$d%% जाँचा</string>
     <string name="cam_failed">कैमरा शुरू नहीं हुआ। दूसरे कैमरा ऐप बंद करके फिर से कोशिश करें।</string>

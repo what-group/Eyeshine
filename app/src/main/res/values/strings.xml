@@ -26,8 +26,8 @@
     <string name="cam_auto_lens">Turn slowly. Shines get a ring.</string>
     <string name="cam_auto_night">Dark room. Turn slowly to find night lights.</string>
     <string name="cam_back">Use back camera</string>
-    <string name="cam_close_done">Stop close look</string>
-    <string name="cam_close_look">Close look at each place</string>
+    <string name="cam_close_done">Done</string>
+    <string name="cam_close_look">Look closer at each place</string>
     <string name="cam_covered">%1$d%% of the room checked</string>
     <string name="cam_failed">The camera couldn’t start. Close other camera apps and try again.</string>
     <string name="cam_front">Use front camera</string>
@@ -48,7 +48,6 @@
     <string name="cam_pointing">You’re pointing at a mark</string>
     <string name="cam_switch_to">Switch to %1$s</string>
     <string name="cam_too_bright">Too bright for night mode. Turn the lights off.</string>
-    <string name="cam_zoom">Zoom %1$s</string>
     <string name="caps_camera">Camera and light</string>
     <string name="caps_camera_desc">Finds lens shine and night-vision lights</string>
     <string name="caps_compass">Compass</string>
