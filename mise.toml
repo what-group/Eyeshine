@@ -44,6 +44,11 @@ run = "gradle connectedDebugAndroidTest"
 description = "Run Android lint on the debug build"
 run = "gradle lintDebug"
 
+[tasks."app:release-key"]
+description = "Make the release signing key and set its four GitHub secrets (asks for the password once)"
+raw = true
+run = "bash scripts/release-key.sh"
+
 [tasks."app:clean"]
 description = "Delete the app's build output"
 run = "gradle clean"

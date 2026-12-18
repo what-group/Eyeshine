@@ -22,40 +22,35 @@ The **debug key** is different: Android Studio and Gradle make one per machine a
 
 ## Set up the release key (once)
 
-Skip this if `~/eyeshine-release.jks` exists and the four secrets are set; check with `gh secret list`.
+Skip this if the four secrets are already set and a test run passes; check with `gh secret list`.
 
-### 1. Make the keystore
+### 1. Make the key and set the secrets
 
 ```bash
-mise exec -- keytool -genkeypair -v -keystore ~/eyeshine-release.jks -alias eyeshine -keyalg RSA -keysize 4096 -validity 10000
+mise run app:release-key
 ```
 
-keytool asks for:
+It asks for:
 
-1. **A keystore password**, twice. At least 6 characters; use a long random one from a password manager. Nothing shows as you type.
-2. **Name, organisational unit, organisation, city, state, country code.** These go into the public certificate. A name such as `Eyeshine` is enough; press Enter to skip the rest.
-3. **Confirmation.** Type `yes`.
+1. **A keystore password**, twice. At least 12 characters; generate a long random one in your password manager and paste it. Nothing shows as you type. If the two entries differ, it stops without changing anything.
+2. **A name for the certificate**, such as `Eyeshine`. It's public: anyone can read it from the APK.
 
-It doesn't ask for a key password, because PKCS12 uses the keystore password for both.
+Then it makes `~/eyeshine-release.jks` (readable only by you), checks the password opens it, and sets all four GitHub secrets from that single entry:
+
+| Secret | Value |
+|---|---|
+| `EYESHINE_KEYSTORE_BASE64` | The `.jks` file as base64 text, since GitHub secrets can only hold text |
+| `EYESHINE_KEYSTORE_PASSWORD` | The password you typed |
+| `EYESHINE_KEY_ALIAS` | `eyeshine` |
+| `EYESHINE_KEY_PASSWORD` | The same password, since PKCS12 uses one password for the file and the key |
+
+It refuses to run if `~/eyeshine-release.jks` already exists, so it can't replace a key by accident. Secrets can be replaced but never read back, even by admins.
 
 ### 2. Back it up
 
-Save the `.jks` file and its password together in a password manager, or another place two people on the team can reach. **If the key or its password is lost, no new release can update an existing install.** Everyone would have to uninstall Eyeshine, losing their saved sweeps, and install again.
+Save `~/eyeshine-release.jks` and its password together in your password manager, or another place two people on the team can reach. **If the key or its password is lost, no new release can update an existing install.** Everyone would have to uninstall Eyeshine, losing their saved sweeps, and install again.
 
-### 3. Add the GitHub secrets
-
-GitHub Actions can't read files from your machine, so the keystore goes in as text (base64), with three more secrets beside it. Run these from the repo:
-
-| Secret | What to put in it | Command |
-|---|---|---|
-| `EYESHINE_KEYSTORE_BASE64` | The `.jks` file, base64-encoded | `base64 -i ~/eyeshine-release.jks \| gh secret set EYESHINE_KEYSTORE_BASE64` |
-| `EYESHINE_KEYSTORE_PASSWORD` | The keystore password from step 1 | `gh secret set EYESHINE_KEYSTORE_PASSWORD` |
-| `EYESHINE_KEY_ALIAS` | `eyeshine` | `gh secret set EYESHINE_KEY_ALIAS --body eyeshine` |
-| `EYESHINE_KEY_PASSWORD` | The **same** keystore password again | `gh secret set EYESHINE_KEY_PASSWORD` |
-
-`gh` asks for the passwords with a hidden prompt, so they never land in your shell history. On Linux, use `base64 -w0 ~/eyeshine-release.jks` in the first command. Secrets can be replaced but never read back, even by admins; to change one, run its command again.
-
-### 4. Test the secrets
+### 3. Test the secrets
 
 ```bash
 gh workflow run release.yml --ref main
@@ -66,6 +61,20 @@ gh run watch
 ```
 
 Or open **Actions → Release → Run workflow**. A manual run is a **Test signing** run: it checks the keystore, password and alias, builds the release APK, signs it, checks the signature, and keeps the signed APK as the `eyeshine-signed-apk` artifact for 7 days. It publishes nothing.
+
+### Start over
+
+If the password is lost before any release has been published, move the old keystore away and run the task again:
+
+```bash
+mv ~/eyeshine-release.jks ~/eyeshine-release.jks.old
+```
+
+```bash
+mise run app:release-key
+```
+
+After a release has been published, don't replace the key: users of that release couldn't update.
 
 ## Cut a release
 
@@ -86,9 +95,10 @@ The workflow stops with one of these messages:
 | Message | Fix |
 |---|---|
 | `Tag vX doesn't match versionName` | Delete the tag (`git push origin :vX` and `git tag -d vX`), fix `versionName`, commit, and tag again |
-| `Missing repository secrets: …` | Set the secrets it names (step 3) |
-| `EYESHINE_KEYSTORE_BASE64 isn't valid base64` | Set it again with the `base64 -i` command, piping the file rather than pasting |
-| `Can't open the keystore` | The keystore password is wrong, or the base64 secret isn't the `.jks` file. Set both again |
+| `Missing repository secrets: …` | Run `mise run app:release-key`, or set the secrets it names |
+| `EYESHINE_KEYSTORE_BASE64 isn't valid base64` | Set it again by piping the file: `base64 -i ~/eyeshine-release.jks \| gh secret set EYESHINE_KEYSTORE_BASE64` |
+| `Can't open the keystore` with `keystore password was incorrect` | `EYESHINE_KEYSTORE_PASSWORD` doesn't match the keystore. If you still know the password, set both password secrets again; if not, [start over](#start-over) |
+| `Can't open the keystore` with another error | The base64 secret isn't the `.jks` file. The log prints the decoded file's size and fingerprint; compare with `wc -c` and `shasum -a 256` on your keystore |
 | `The keystore has no key named "…"` | Set `EYESHINE_KEY_ALIAS` to one of the names the message lists |
 | `This keystore is PKCS12, so the key password is the keystore password` | Set `EYESHINE_KEY_PASSWORD` to the keystore password |
 | `The release APK is signed with a debug key` | The signing variables didn't reach Gradle. Check the workflow's **Build the release APK** step |

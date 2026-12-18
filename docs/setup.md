@@ -61,6 +61,7 @@ This installs `platform-tools` (for `adb`) and the API 36 platform into mise's S
 | `mise run app:device-test` | OpenCV vision tests on a connected phone or emulator. Uninstalls the app afterwards |
 | `mise run app:lint` | Android lint on the debug build |
 | `mise run app:release` | Phone-only release APK (arm64-v8a), signed with the debug key unless the [release key](releasing.md#sign-a-local-build) is set |
+| `mise run app:release-key` | Makes the release signing key and sets its GitHub secrets. See [Releasing](releasing.md#set-up-the-release-key-once) |
 | `mise run app:clean` | Deletes the build output |
 | `mise run build` | Same as `app:build` |
 | `mise run test` | Every test that needs no device |
