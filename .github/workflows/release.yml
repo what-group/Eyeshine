@@ -68,7 +68,9 @@ jobs:
           KEY_PASSWORD: ${{ secrets.EYESHINE_KEY_PASSWORD }}
         run: |
           store="$RUNNER_TEMP/release.jks"
+          echo "Keystore file: $(wc -c < "$store") bytes, sha256 $(sha256sum "$store" | cut -c1-16)"
           if ! listing=$(mise exec -- keytool -list -keystore "$store" -storepass:env KEYSTORE_PASSWORD 2>&1); then
+            echo "$listing" | grep -iE "keytool error|exception|not found|command" | head -3
             echo "::error::Can't open the keystore. Either EYESHINE_KEYSTORE_PASSWORD is wrong or EYESHINE_KEYSTORE_BASE64 isn't the .jks file."
             exit 1
           fi
