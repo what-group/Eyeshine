@@ -5,7 +5,8 @@
 <h1 align="center">Eyeshine</h1>
 
 <p align="center">
-  <strong>Check a hotel or hostel room for hidden cameras, using only your phone.</strong><br>
+  <strong>Check for hidden cameras wherever you need privacy, using only your phone.</strong><br>
+  Hotel and hostel rooms, PGs, washrooms, trial and changing rooms.<br>
   Runs entirely on the device: no account, no server, nothing uploaded.
 </p>
 
