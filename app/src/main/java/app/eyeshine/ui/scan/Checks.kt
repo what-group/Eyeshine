@@ -1,16 +1,35 @@
 package app.eyeshine.ui.scan
 
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.eyeshine.R
 import app.eyeshine.model.BleDevice
@@ -18,8 +37,8 @@ import app.eyeshine.model.FindingKind
 import app.eyeshine.model.FindingLevel
 import app.eyeshine.model.Places
 import app.eyeshine.radio.CameraSignatures
-import app.eyeshine.ui.components.Badge
 import app.eyeshine.ui.components.Button
+import app.eyeshine.ui.components.Glyph
 import app.eyeshine.ui.components.Group
 import app.eyeshine.ui.components.Hint
 import app.eyeshine.ui.components.Icon
@@ -29,10 +48,11 @@ import app.eyeshine.ui.components.SectionLabel
 import app.eyeshine.ui.components.Segmented
 import app.eyeshine.ui.components.Separator
 import app.eyeshine.ui.components.Sheet
-import app.eyeshine.ui.components.Tone
 import app.eyeshine.ui.components.Variant
 import app.eyeshine.ui.room.RoomUi
 import app.eyeshine.ui.theme.Tokens
+import com.composeunstyled.Text
+import com.composeunstyled.UnstyledButton
 
 private data class Check(val icon: Icon, val label: Int, val ran: Boolean?, val flags: Int, val open: () -> Unit)
 
@@ -45,6 +65,7 @@ class CheckActions(
     val found: () -> Unit,
 )
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun MoreChecks(ui: RoomUi, actions: CheckActions) {
     val context = LocalContext.current
@@ -55,30 +76,21 @@ fun MoreChecks(ui: RoomUi, actions: CheckActions) {
         Check(Icon.MOON, R.string.check_row_night, ch.ir.ran, flagsOf(ui, setOf(FindingKind.IR_POINT)), actions.camera),
         Check(Icon.PLUG, R.string.check_row_unplug, ch.unplug.ran, flagsOf(ui, unplugKinds), actions.unplug),
         Check(Icon.MAGNET, R.string.check_row_magnet, ch.magnetic.ran, flagsOf(ui, setOf(FindingKind.MAGNETIC_OBJECT)), actions.magnet),
+        Check(Icon.LIST, R.string.tool_places, if (ui.manualChecked.isEmpty()) null else ui.manualChecked.size >= spots, 0, actions.places),
         Check(Icon.TUBE, R.string.tool_tube, null, 0, actions.tube),
     )
     SectionLabel(stringResource(R.string.progress_title), trailing = {
         Hint(stringResource(R.string.progress_hint), stringResource(R.string.progress_hint_label))
     })
+    FlowRow(
+        Modifier.fillMaxWidth(),
+        maxItemsInEachRow = 3,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        checks.forEach { CheckCircle(it, Modifier.weight(1f)) }
+    }
     Group {
-        checks.forEachIndexed { i, check ->
-            if (i > 0) Separator()
-            ListRow(
-                title = stringResource(check.label),
-                icon = check.icon,
-                iconTint = if (check.flags > 0) Tokens.colors.destructive else Tokens.colors.foreground,
-                onClick = check.open,
-                trailing = { CheckBadge(check) },
-            )
-        }
-        Separator()
-        ListRow(
-            title = stringResource(R.string.tool_places),
-            icon = Icon.LIST,
-            onClick = actions.places,
-            trailing = { Badge(stringResource(R.string.check_places_count, ui.manualChecked.size, spots), if (ui.manualChecked.isEmpty()) Tone.NEUTRAL else Tone.DONE) },
-        )
-        Separator()
         ListRow(
             title = stringResource(R.string.tool_found),
             icon = Icon.ALERT,
@@ -88,20 +100,54 @@ fun MoreChecks(ui: RoomUi, actions: CheckActions) {
     }
 }
 
+@Composable
+private fun CheckCircle(check: Check, modifier: Modifier) {
+    val c = Tokens.colors
+    val tint = if (check.flags > 0) c.destructive else c.foreground
+    val label = stringResource(check.label)
+    val state = when {
+        check.flags > 0 -> pluralStringResource(R.plurals.check_done_flags, check.flags, check.flags)
+        check.ran == true -> stringResource(R.string.check_done_none)
+        else -> null
+    }
+    UnstyledButton(
+        onClick = check.open,
+        modifier = modifier.clip(RoundedCornerShape(Tokens.radius.xl)).semantics(mergeDescendants = true) {
+            contentDescription = label
+            if (state != null) stateDescription = state
+        },
+        indication = LocalIndication.current,
+    ) {
+        Column(Modifier.padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(Modifier.size(76.dp)) {
+                Box(
+                    Modifier.size(72.dp).align(Alignment.Center).clip(CircleShape).background(tint.copy(alpha = 0.08f)).border(1.dp, if (check.flags > 0) tint.copy(alpha = 0.5f) else c.border, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Glyph(check.icon, size = 28.dp, color = tint)
+                }
+                StatusDot(check, Modifier.align(Alignment.TopEnd))
+            }
+            Text(label, style = Tokens.type.caption, textAlign = TextAlign.Center, maxLines = 2, modifier = Modifier.clearAndSetSemantics { })
+        }
+    }
+}
+
+@Composable
+private fun StatusDot(check: Check, modifier: Modifier) {
+    val c = Tokens.colors
+    val (bg, content) = when {
+        check.flags > 0 -> c.destructive to @Composable { Text(check.flags.coerceAtMost(9).toString(), style = Tokens.type.caption, color = c.destructiveForeground) }
+        check.ran == true -> c.primary to @Composable { Glyph(Icon.CHECK, size = 14.dp, color = c.primaryForeground) }
+        else -> return
+    }
+    Box(modifier.size(24.dp).clip(CircleShape).background(bg).border(2.dp, c.background, CircleShape), contentAlignment = Alignment.Center) { content() }
+}
+
 private val unplugKinds = setOf(FindingKind.UNPLUG_VANISHED, FindingKind.UNPLUG_MAGNETIC, FindingKind.UNPLUG_NOTHING)
 
 private fun flagsOf(ui: RoomUi, kinds: Set<FindingKind>) =
     ui.findings.count { it.finding.kind in kinds && it.finding.level == FindingLevel.LOOK_CLOSER && !it.dismissed }
-
-@Composable
-private fun CheckBadge(check: Check) {
-    when {
-        check.ran == null -> Unit
-        check.flags > 0 -> Badge(pluralStringResource(R.plurals.check_done_flags, check.flags, check.flags), Tone.DANGER)
-        check.ran -> Badge(stringResource(R.string.check_done_none), Tone.DONE)
-        else -> Unit
-    }
-}
 
 private enum class NearbyTab { BLE, WIFI, LAN }
 

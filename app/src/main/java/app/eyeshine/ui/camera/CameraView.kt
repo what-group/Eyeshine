@@ -1,5 +1,8 @@
 package app.eyeshine.ui.camera
 
+import android.graphics.ColorMatrix
+import android.graphics.ColorMatrixColorFilter
+import android.graphics.RenderEffect
 import android.os.SystemClock
 import android.view.WindowManager
 import androidx.activity.compose.LocalActivity
@@ -7,7 +10,6 @@ import androidx.camera.view.PreviewView
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,7 +21,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -40,11 +42,14 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -53,17 +58,14 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import app.eyeshine.AppContainer
 import app.eyeshine.R
 import app.eyeshine.capability.DeviceCapabilities
-import app.eyeshine.model.Places
 import app.eyeshine.model.VisionKind
 import app.eyeshine.model.VisionMark
 import app.eyeshine.sensors.CoverageMap
 import app.eyeshine.sensors.MotionMonitor
 import app.eyeshine.sensors.OrientationMonitor
-import app.eyeshine.ui.components.Button
 import app.eyeshine.ui.components.Glyph
 import app.eyeshine.ui.components.Icon
 import app.eyeshine.ui.components.Progress
-import app.eyeshine.ui.components.Variant
 import app.eyeshine.ui.theme.DarkPalette
 import app.eyeshine.ui.theme.Tokens
 import app.eyeshine.vision.CameraRig
@@ -97,6 +99,9 @@ fun CameraView(
     onMark: (VisionMark) -> Unit,
     onPhoto: (VisionMark, String) -> Unit,
     onSave: (CameraCheckResult) -> Unit,
+    closeLookGuide: CloseLookGuide,
+    closeLook: Boolean,
+    onCloseLook: (Boolean) -> Unit,
 ) {
     val context = LocalContext.current
     val caps = remember { container.capabilities() }
@@ -108,8 +113,7 @@ fun CameraView(
     val coverage = remember { CoverageMap() }
     val startedAt = remember { SystemClock.elapsedRealtime() }
     val evidenceDir = remember(sweepId) { File(context.filesDir, "evidence/sweep_$sweepId") }
-    val spots = remember { Places.spots(context) }
-    val guide = remember { if (kind == VisionKind.LENS) CloseLookGuide(spots) else null }
+    val guide = closeLookGuide.takeIf { kind == VisionKind.LENS }
     val closeSpot = remember { AtomicReference<String?>(null) }
     val photos = remember { EvidencePhotos(rig, scope, evidenceDir) }
     val mark by rememberUpdatedState(onMark)
@@ -129,13 +133,11 @@ fun CameraView(
             implementationMode = PreviewView.ImplementationMode.COMPATIBLE
         } }
 
-    var closeLook by remember { mutableStateOf(false) }
     var useFront by remember { mutableStateOf(!caps.rearCamera && caps.frontCamera) }
     var cameraFailed by remember { mutableStateOf(false) }
     var frontOnly by remember { mutableStateOf(!caps.rearCamera && caps.frontCamera) }
     var bound by remember { mutableStateOf(false) }
     var maxZoom by remember { mutableFloatStateOf(1f) }
-    var zoom by remember { mutableFloatStateOf(1f) }
     var usedOptical by remember { mutableStateOf(false) }
     var covered by remember { mutableStateOf(coverage.covered()) }
     var heading by remember { mutableStateOf<Float?>(null) }
@@ -146,6 +148,7 @@ fun CameraView(
     val overlay by session.overlay.collectAsState()
     val noiseReductionOff = caps.noiseReductionOff && !useFront
     val closeZoom = closeZoomOf(caps, maxZoom)
+    val zoom = if (closeLook && guide != null) closeZoom else 1f
     val save by rememberUpdatedState(onSave)
 
     fun result() = CameraCheckResult(
@@ -173,6 +176,7 @@ fun CameraView(
         }
     }
     DimForNight(kind)
+    SpeakPlace(container, guide?.currentSpot.takeIf { closeLook })
 
     LaunchedEffect(useFront) {
         bound = false
@@ -224,7 +228,10 @@ fun CameraView(
             val axis = orientation.rotation()?.let { Directions.cameraAxis(it, rig.front) }
             if (guide != null && closeLook) {
                 when (guide.tick(dt, motion.angularSpeedDps, axis)) {
-                    CloseLookGuide.Event.ANGLE_DONE -> container.beeper.beep()
+                    CloseLookGuide.Event.ANGLE_DONE -> {
+                        container.beeper.beep()
+                        container.haptics.tick()
+                    }
                     CloseLookGuide.Event.SPOT_DONE, CloseLookGuide.Event.ALL_DONE -> {
                         container.beeper.twice()
                         container.haptics.tick()
@@ -254,12 +261,17 @@ fun CameraView(
     }
 
     Box(Modifier.fillMaxSize()) {
-        AndroidView({ previewView }, Modifier.fillMaxSize())
+        AndroidView({ previewView }, Modifier.fillMaxSize().nightBoost(kind == VisionKind.IR))
         Marks(overlay, useFront)
         Column(Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(top = 64.dp, end = 12.dp), horizontalAlignment = Alignment.End) {
             if (caps.directionMap) CoverageRing(covered, heading, Modifier.size(64.dp))
         }
-        Pills(marks, still, Modifier.align(Alignment.TopStart).statusBarsPadding().padding(top = 64.dp, start = 12.dp))
+        Column(Modifier.align(Alignment.TopStart).statusBarsPadding().padding(top = 64.dp, start = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Pills(marks, still, Modifier)
+            if (kind == VisionKind.IR && caps.frontCamera && caps.rearCamera && !frontOnly) {
+                FlipButton(stringResource(if (useFront) R.string.cam_back else R.string.cam_front)) { useFront = !useFront }
+            }
+        }
         val banner = when {
             cameraFailed -> stringResource(R.string.cam_failed)
             frontOnly && kind == VisionKind.LENS -> stringResource(R.string.cam_front_only_lens)
@@ -273,13 +285,7 @@ fun CameraView(
             if (banner != null) Banner(banner, pointing)
             val view = guideView
             if (closeLook && guide != null && view != null) {
-                CloseLookPanel(guide, view, onSelect = {
-                    guide.select(it)
-                    guideView = guide.view()
-                }, onSkip = {
-                    guide.skip()
-                    guideView = guide.view()
-                })
+                CloseLookPanel(guide, view)
             } else if (!(frontOnly && kind == VisionKind.LENS)) {
                 Text(
                     stringResource(hintOf(kind, auto)),
@@ -291,28 +297,36 @@ fun CameraView(
                     Text(stringResource(R.string.cam_covered, covered.count { it } * 100 / max(1, covered.size)), style = Tokens.type.small, color = Ink.copy(alpha = 0.7f))
                 }
             }
-            if (guide != null) {
-                MediaButton(stringResource(if (closeLook) R.string.cam_close_done else R.string.cam_close_look), Icon.LENS, closeLook) {
-                    closeLook = !closeLook
-                    zoom = if (closeLook) closeZoom else 1f
-                    closeSpot.set(if (closeLook) guide.currentSpot else null)
+            if (guide != null && closeLook) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    MediaButton(stringResource(R.string.close_next), Icon.CHEVRON, true, Modifier.weight(1.4f)) {
+                        guide.skip()
+                        guideView = guide.view()
+                        closeSpot.set(guide.currentSpot)
+                    }
+                    MediaButton(stringResource(R.string.close_stop), Icon.CLOSE, false, Modifier.weight(1f)) {
+                        onCloseLook(false)
+                        closeSpot.set(null)
+                    }
+                }
+            } else if (guide != null) {
+                MediaButton(stringResource(R.string.cam_close_look), Icon.LENS, false) {
+                    onCloseLook(true)
+                    closeSpot.set(guide.currentSpot)
                     guideView = guide.view()
                     container.beeper.beep()
                 }
-            }
-            if (kind == VisionKind.IR && caps.frontCamera && !frontOnly) {
-                MediaButton(stringResource(if (useFront) R.string.cam_back else R.string.cam_front), Icon.FLIP, false) { useFront = !useFront }
             }
         }
     }
 }
 
 @Composable
-private fun MediaButton(text: String, icon: Icon, active: Boolean, onClick: () -> Unit) {
+private fun MediaButton(text: String, icon: Icon, active: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val shape = RoundedCornerShape(50)
     UnstyledButton(
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(shape).background(if (active) Glow else Ink.copy(alpha = 0.16f)),
+        modifier = modifier.fillMaxWidth().heightIn(min = 56.dp).clip(shape).background(if (active) Glow else Ink.copy(alpha = 0.16f)),
         contentPadding = PaddingValues(horizontal = 20.dp),
         indication = LocalIndication.current,
     ) {
@@ -340,12 +354,17 @@ private fun closeZoomOf(caps: DeviceCapabilities, maxZoom: Float): Float {
 }
 
 @Composable
+private fun SpeakPlace(container: AppContainer, place: String?) {
+    LaunchedEffect(place) { place?.let { container.speaker.speak(it, interrupt = true) } }
+}
+
+@Composable
 private fun DimForNight(kind: VisionKind) {
     val activity = LocalActivity.current
     DisposableEffect(kind) {
         val window = activity?.window
         val previous = window?.attributes?.screenBrightness
-        if (kind == VisionKind.IR && window != null) window.attributes = window.attributes.apply { screenBrightness = 0.08f }
+        if (kind == VisionKind.IR && window != null) window.attributes = window.attributes.apply { screenBrightness = 0.15f }
         window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         onDispose {
             if (window != null) {
@@ -448,7 +467,7 @@ private fun CoverageRing(covered: List<Boolean>, heading: Float?, modifier: Modi
 }
 
 @Composable
-private fun CloseLookPanel(guide: CloseLookGuide, view: CloseLookGuide.View, onSelect: (Int) -> Unit, onSkip: () -> Unit) {
+private fun CloseLookPanel(guide: CloseLookGuide, view: CloseLookGuide.View) {
     val spotDone = view.done.getOrElse(view.current) { false }
     val prompt = when {
         view.allDone -> R.string.close_all_done
@@ -458,20 +477,34 @@ private fun CloseLookPanel(guide: CloseLookGuide, view: CloseLookGuide.View, onS
         view.angle == 1 -> R.string.close_angle_2
         else -> R.string.close_angle_3
     }
-    Text(stringResource(R.string.close_progress, view.checked, guide.spots.size), style = Tokens.type.caption, color = Glow)
-    Text(guide.spots.getOrElse(view.current) { "" }, style = Tokens.type.heading, color = Ink)
-    Text(stringResource(prompt), style = Tokens.type.body, color = Ink, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-    Progress(if (spotDone) 1f else (view.angle + view.progress) / guide.anglesPerSpot, color = Glow)
-    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        guide.spots.forEachIndexed { i, spot ->
-            val selected = i == view.current
-            val done = view.done.getOrElse(i) { false }
-            Button(
-                (if (done) "✓ " else "") + spot,
-                { onSelect(i) },
-                variant = if (selected) Variant.PRIMARY else Variant.SECONDARY,
-            )
-        }
+    val place = guide.spots.getOrElse(view.current) { "" }
+    Column(Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(stringResource(R.string.close_progress, view.current + 1, guide.spots.size), style = Tokens.type.caption, color = Glow)
+        Text(place, style = Tokens.type.title, color = Ink)
+        Text(stringResource(prompt), style = Tokens.type.body, color = Ink)
     }
-    if (!view.allDone) Button(stringResource(R.string.close_skip_spot), onSkip, variant = Variant.GHOST)
+    Progress(if (spotDone) 1f else (view.angle + view.progress) / guide.anglesPerSpot, color = Glow)
 }
+
+@Composable
+private fun FlipButton(label: String, onClick: () -> Unit) {
+    UnstyledButton(
+        onClick = onClick,
+        modifier = Modifier.size(48.dp).clip(CircleShape).background(Shade.copy(alpha = 0.55f)).semantics { contentDescription = label },
+        indication = LocalIndication.current,
+    ) {
+        Glyph(Icon.FLIP, size = 22.dp, color = Ink)
+    }
+}
+
+private val boost = ColorMatrix(
+    floatArrayOf(
+        0.55f, 1.1f, 0.2f, 0f, 12f,
+        0.65f, 1.3f, 0.25f, 0f, 18f,
+        0.5f, 1.0f, 0.2f, 0f, 10f,
+        0f, 0f, 0f, 1f, 0f,
+    ),
+)
+
+private fun Modifier.nightBoost(on: Boolean): Modifier =
+    if (!on) this else graphicsLayer { renderEffect = RenderEffect.createColorFilterEffect(ColorMatrixColorFilter(boost)).asComposeRenderEffect() }

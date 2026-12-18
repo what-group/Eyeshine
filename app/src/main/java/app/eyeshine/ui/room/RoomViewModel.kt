@@ -2,6 +2,9 @@ package app.eyeshine.ui.room
 
 import android.app.Application
 import android.os.SystemClock
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import app.eyeshine.R
@@ -19,6 +22,7 @@ import app.eyeshine.model.MagneticComparison
 import app.eyeshine.model.MagneticLevel
 import app.eyeshine.model.MagneticScan
 import app.eyeshine.model.ParamKeys
+import app.eyeshine.model.Places
 import app.eyeshine.model.Presence
 import app.eyeshine.model.RadioSnapshot
 import app.eyeshine.model.SweepChecks
@@ -27,6 +31,11 @@ import app.eyeshine.model.VisionKind
 import app.eyeshine.model.VisionMark
 import app.eyeshine.sensors.Locator
 import app.eyeshine.ui.camera.CameraCheckResult
+import app.eyeshine.vision.CloseLookGuide
+import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -40,10 +49,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import java.io.File
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 enum class UnplugPhase { CHOOSE, SAVING, READY, WAITING, SCANNING, RESULT }
 
@@ -112,6 +117,13 @@ class RoomViewModel(app: Application) : AndroidViewModel(app) {
     val ui: StateFlow<RoomUi> = _ui.asStateFlow()
 
     private val creating = Mutex()
+
+    var guide = CloseLookGuide(Places.spots(app))
+        private set
+
+    var closeLookOn by mutableStateOf(false)
+
+    var cameraMode by mutableStateOf<VisionKind?>(null)
     private var findingsJob: Job? = null
     private val ctx get() = getApplication<Application>()
 
@@ -177,6 +189,9 @@ class RoomViewModel(app: Application) : AndroidViewModel(app) {
         val id = _ui.value.sweepId
         findingsJob?.cancel()
         _ui.value = RoomUi()
+        guide = CloseLookGuide(Places.spots(ctx))
+        closeLookOn = false
+        cameraMode = null
         if (id != 0L) forget(id)
     }
 

@@ -26,7 +26,6 @@
     <string name="cam_auto_lens">Turn slowly. Shines get a ring.</string>
     <string name="cam_auto_night">Dark room. Turn slowly to find night lights.</string>
     <string name="cam_back">Use back camera</string>
-    <string name="cam_close_done">Done</string>
     <string name="cam_close_look">Look closer at each place</string>
     <string name="cam_covered">%1$d%% of the room checked</string>
     <string name="cam_failed">The camera couldn’t start. Close other camera apps and try again.</string>
@@ -89,7 +88,6 @@
         <item quantity="one">%d object tested</item>
         <item quantity="other">%d objects tested</item>
     </plurals>
-    <string name="check_places_count">%1$d of %2$d</string>
     <string name="check_row_lens">Lens shine</string>
     <string name="check_row_magnet">Magnet check</string>
     <string name="check_row_night">Night-vision lights</string>
@@ -102,9 +100,10 @@
     <string name="close_angle_2">Take a step to the left, aim at it again and hold.</string>
     <string name="close_angle_3">Take a step to the right, aim at it again and hold.</string>
     <string name="close_move">Step to the side so the phone sees it from a new angle.</string>
-    <string name="close_progress">%1$d of %2$d places checked</string>
-    <string name="close_skip_spot">Skip this place</string>
+    <string name="close_next">Next place</string>
+    <string name="close_progress">Place %1$d of %2$d</string>
     <string name="close_spot_done">Done from 3 angles. Pick another place.</string>
+    <string name="close_stop">Stop</string>
     <string name="ex_ble_flag">This Bluetooth device has a camera-like name or brand, and it’s close. Use Find it and walk around: the number goes up as you get closer. Check whatever you find.</string>
     <string name="ex_ble_note">This Bluetooth device looks camera-related, but the match is loose or the signal is weak. If you can’t account for it, use Find it to see where it’s strongest.</string>
     <string name="ex_ir">The camera saw a small light that stays on in the dark. If you can’t see that light with your own eyes, it may be the infrared LED of a night-vision camera. Look closely at that spot.</string>

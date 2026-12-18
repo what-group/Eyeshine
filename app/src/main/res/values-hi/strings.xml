@@ -17,7 +17,6 @@
     <string name="cam_allow">कैमरा चालू करें</string>
     <string name="cam_auto_lens">धीरे घूमें। चमक पर घेरा बनता है।</string>
     <string name="cam_auto_night">अँधेरा है। नाइट लाइट ढूँढने के लिए धीरे घूमें।</string>
-    <string name="cam_close_done">हो गया</string>
     <string name="cam_close_look">हर जगह पास से देखें</string>
     <string name="cam_covered">कमरे का %1$d%% जाँचा</string>
     <string name="cam_failed">कैमरा शुरू नहीं हुआ। दूसरे कैमरा ऐप बंद करके फिर से कोशिश करें।</string>
@@ -63,6 +62,9 @@
     <string name="check_seen">%1$d दिखे, %2$d चिह्नित</string>
     <string name="check_unplug">अनप्लग टेस्ट</string>
     <string name="check_wifi">Wi-Fi हॉटस्पॉट</string>
+    <string name="close_next">अगली जगह</string>
+    <string name="close_progress">%2$d में से जगह %1$d</string>
+    <string name="close_stop">रोकें</string>
     <string name="ex_ble_flag">इस Bluetooth डिवाइस का नाम या कंपनी कैमरे जैसी है, और यह पास में है। “ढूँढें” चुनें और घूमें: पास जाने पर सिग्नल तेज़ होता है। जो मिले उसे जाँचें।</string>
     <string name="ex_ble_note">यह Bluetooth डिवाइस कैमरे से जुड़ा लगता है, लेकिन मेल पक्का नहीं है या सिग्नल कमज़ोर है। अगर आप इसे पहचान नहीं पा रहे, तो “ढूँढें” से देखें कि सिग्नल कहाँ सबसे तेज़ है।</string>
     <string name="ex_ir">कैमरे ने एक छोटी रोशनी देखी जो अँधेरे में जलती रहती है। अगर आपको यह रोशनी अपनी आँखों से नहीं दिखती, तो यह नाइट-विज़न कैमरे की इन्फ़्रारेड LED हो सकती है। उस जगह को ध्यान से देखें।</string>

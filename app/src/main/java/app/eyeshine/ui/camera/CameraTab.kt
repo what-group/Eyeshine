@@ -68,7 +68,6 @@ fun CameraTab(room: RoomViewModel, ui: RoomUi, container: AppContainer) {
 @Composable
 private fun Ready(room: RoomViewModel, ui: RoomUi, container: AppContainer) {
     val context = LocalContext.current
-    var manual by remember { mutableStateOf<VisionKind?>(null) }
     var roomId by remember { mutableLongStateOf(ui.sweepId) }
     LaunchedEffect(Unit) { roomId = room.roomId() }
     val light = remember { LightMonitor(context) }
@@ -77,7 +76,7 @@ private fun Ready(room: RoomViewModel, ui: RoomUi, container: AppContainer) {
         onDispose { light.stop() }
     }
     val dark = rememberDark(light)
-    val kind = manual ?: if (dark) VisionKind.IR else VisionKind.LENS
+    val kind = room.cameraMode ?: if (dark) VisionKind.IR else VisionKind.LENS
     Box(Modifier.fillMaxSize().background(Tokens.colors.media)) {
         if (roomId != 0L) {
             key(kind, roomId) {
@@ -85,15 +84,18 @@ private fun Ready(room: RoomViewModel, ui: RoomUi, container: AppContainer) {
                     kind = kind,
                     container = container,
                     sweepId = roomId,
-                    auto = manual == null,
+                    auto = room.cameraMode == null,
                     onMark = room::onVisionMark,
                     onPhoto = room::attachPhoto,
                     onSave = { room.saveCamera(kind, it) },
+                    closeLookGuide = room.guide,
+                    closeLook = room.closeLookOn,
+                    onCloseLook = { room.closeLookOn = it },
                 )
             }
         }
-        ModeChip(kind, manual == null, Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 10.dp)) {
-            manual = if (kind == VisionKind.LENS) VisionKind.IR else VisionKind.LENS
+        ModeChip(kind, room.cameraMode == null, Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 10.dp)) {
+            room.cameraMode = if (kind == VisionKind.LENS) VisionKind.IR else VisionKind.LENS
         }
     }
 }
