@@ -1,0 +1,199 @@
+1
+00:00:00,000 --> 00:00:02,280
+In a women's hostel near Hyderabad,
+
+2
+00:00:02,240 --> 00:00:05,160
+someone found a camera inside a phone charger.
+
+3
+00:00:05,000 --> 00:00:07,320
+A regular one, plugged into the wall.
+
+4
+00:00:07,460 --> 00:00:09,140
+And it keeps happening.
+
+5
+00:00:08,980 --> 00:00:12,020
+In Krishnagiri, police sent ten teams to search a
+
+6
+00:00:11,940 --> 00:00:14,580
+hostel of more than six thousand women.
+
+7
+00:00:14,420 --> 00:00:17,380
+In Hyderabad, a hotel owner was caught filming his
+
+8
+00:00:17,260 --> 00:00:18,660
+own guests.
+
+9
+00:00:18,880 --> 00:00:20,670
+These cameras are tiny,
+
+10
+00:00:20,490 --> 00:00:22,400
+and they hide in ordinary things,
+
+11
+00:00:22,280 --> 00:00:25,360
+like a clock, a mirror or a smoke detector.
+
+12
+00:00:25,240 --> 00:00:27,920
+In one study, people searching a room by eye
+
+13
+00:00:27,800 --> 00:00:29,840
+missed two out of three.
+
+14
+00:00:30,120 --> 00:00:31,560
+So you download an app,
+
+15
+00:00:31,400 --> 00:00:32,240
+right?
+
+16
+00:00:32,120 --> 00:00:35,120
+The EFF tested twenty of them against two hidden
+
+17
+00:00:35,000 --> 00:00:36,000
+cameras.
+
+18
+00:00:36,120 --> 00:00:38,480
+Exactly one app found both.
+
+19
+00:00:39,260 --> 00:00:41,180
+That's why we built Eyeshine.
+
+20
+00:00:41,020 --> 00:00:43,340
+It walks you through checking the room properly,
+
+21
+00:00:43,180 --> 00:00:46,310
+step by step, and it works offline.
+
+22
+00:00:46,570 --> 00:00:48,540
+It runs on Android 10 and up,
+
+23
+00:00:48,380 --> 00:00:50,900
+so roughly nine in ten phones out there.
+
+24
+00:00:50,740 --> 00:00:52,070
+Got a better camera,
+
+25
+00:00:51,930 --> 00:00:54,100
+a gyroscope, or a chip that can run a
+
+26
+00:00:53,980 --> 00:00:55,340
+small AI model?
+
+27
+00:00:55,180 --> 00:00:57,140
+Eyeshine uses those too.
+
+28
+00:00:58,080 --> 00:00:59,600
+First, it listens.
+
+29
+00:00:59,440 --> 00:01:02,320
+Cheap cameras often run their own Wi-Fi hotspot,
+
+30
+00:01:02,160 --> 00:01:05,880
+so Eyeshine flags strong signals with camera-like names.
+
+31
+00:01:06,860 --> 00:01:08,740
+Next, switch off the lights.
+
+32
+00:01:08,580 --> 00:01:10,010
+Once the room is dark,
+
+33
+00:01:09,830 --> 00:01:12,540
+the camera looks for the tiny infrared lights that
+
+34
+00:01:12,460 --> 00:01:13,930
+night vision gives away.
+
+35
+00:01:14,050 --> 00:01:16,640
+Torch on, and sweep slowly.
+
+36
+00:01:16,480 --> 00:01:18,680
+A lens throws light straight back,
+
+37
+00:01:18,560 --> 00:01:21,840
+so anything that glints and stays put gets marked.
+
+38
+00:01:21,980 --> 00:01:23,900
+Still unsure about that charger?
+
+39
+00:01:23,740 --> 00:01:25,660
+Unplug it and scan again.
+
+40
+00:01:25,500 --> 00:01:27,020
+If a signal vanishes,
+
+41
+00:01:26,860 --> 00:01:28,260
+you know where to look.
+
+42
+00:01:28,640 --> 00:01:30,600
+At the end, you get a record of what
+
+43
+00:01:30,480 --> 00:01:32,720
+was checked and where to look by hand.
+
+44
+00:01:32,560 --> 00:01:34,600
+It won't tell you the room is safe,
+
+45
+00:01:34,560 --> 00:01:36,550
+because no app honestly can.
+
+46
+00:01:36,970 --> 00:01:38,760
+And if you do find a camera,
+
+47
+00:01:38,600 --> 00:01:39,960
+don't touch it.
+
+48
+00:01:39,800 --> 00:01:42,160
+Take a photo, and call 112.
+
+49
+00:01:43,040 --> 00:01:44,120
+Eyeshine.
+
+50
+00:01:44,000 --> 00:01:46,040
+Check the room before you trust it.

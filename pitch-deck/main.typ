@@ -52,9 +52,17 @@
     "Android local network permission",
     "https://developer.android.com/privacy-and-security/local-network-permission",
   ),
-  iqoo: (
-    "iQOO 16 spec sheet",
-    "https://www.iqoo.com/my/products/param/iqoo-16",
+  versions: (
+    "Android versions, Oct 2026",
+    "https://9to5google.com/2026/10/30/android-17-is-on-1-of-devices-after-four-months-android-16-on-over-25",
+  ),
+  camlevel: (
+    "Camera2 hardware levels",
+    "https://developer.android.com/reference/android/hardware/camera2/CameraCharacteristics#INFO_SUPPORTED_HARDWARE_LEVEL",
+  ),
+  perfclass: (
+    "Android performance class",
+    "https://developer.android.com/topic/performance/performance-class",
   ),
   litert: (
     "LiteRT on Qualcomm NPU",
@@ -378,7 +386,7 @@
   text(
     size: 17pt,
     fill: c.text3,
-  )[Everything runs offline, and a language model on the phone explains each result in the user's language.]
+  )[Everything runs offline. On phones that can run one, a language model explains each result in the user's language.]
 })
 
 #slide(
@@ -485,39 +493,32 @@
 
 #slide(
   no: "05",
-  src: via("iqoo", "litert"),
-  name: "Hardware",
+  src: via("versions", "camlevel", "perfclass", "litertlm"),
+  name: "Any phone",
   {
-    headline([Built on the phone's own hardware])
+    headline([Runs on most phones, does more on better ones])
     v(6pt)
-    lede[Standard Android APIs and pretrained models do the work, so there's no custom training.]
+    lede[Eyeshine needs Android 10 or newer, which covers about 9 in 10 phones in use. On first run it checks what the phone has and switches on the extras it can.]
     v(10pt)
-    let parts = (
-      ("Wi-Fi 6 + Bluetooth 6.0", [Scan for camera hotspots and devices]),
-      ("50 MP rear camera + flash", [Infrared and lens checks]),
-      ("Ambient light sensor", [Starts the IR check only in a dark room]),
-      ("Gyroscope + accelerometer", [Shows which directions you checked]),
-      (
-        "Snapdragon NPU",
-        [Can run a language model offline, with the GPU or CPU as a fallback],
-      ),
-      (
-        "X+Z dual-axis motor",
-        [Vibrates when the phone points at a flagged spot],
-      ),
-      ("GNSS with NavIC", [Adds the location to the summary]),
-      (
-        "3x periscope (stretch)",
-        [Zooms in on a suspect spot from across the room],
-      ),
+    let base = (
+      ("Wi-Fi + Bluetooth", [Scan for camera hotspots and devices]),
+      ("Rear camera + torch", [Infrared and lens checks]),
+      ("Light sensor", [Starts the IR check only in a dark room]),
+      ("Accelerometer", [Notices when the phone is held still for a scan]),
+    )
+    let extra = (
+      ("GPU or NPU + 6 GB RAM", [A language model explains each result offline. Other phones get fixed sentences]),
+      ("Manual camera control", [Longer exposures for the IR check on Camera2 FULL or LEVEL_3 phones]),
+      ("Gyroscope", [A map of which directions you checked]),
+      ("Telephoto or strong vibration", [Zoom on a suspect spot, and a buzz when you point at it]),
     )
     let card(name, role, lit) = panel(inset: 14pt, screws: false, lit: lit, {
       tag(name, size: 9.5pt, fill: if lit { c.yellow } else { c.text })
       v(2pt)
       text(size: 14pt, fill: c.text3, role)
     })
-    let side(items, toward) = rows(gap: 12pt, ..items.map((
-      (name, role, lit),
+    let side(items, toward, lit) = rows(gap: 12pt, ..items.map((
+      (name, role),
     ) => grid(
       columns: if toward == right { (1fr, 26pt) } else { (26pt, 1fr) },
       align: horizon,
@@ -531,12 +532,9 @@
       columns: (1fr, 250pt, 1fr),
       column-gutter: 4pt,
       align: horizon,
-      side(parts.slice(0, 4).map(((n, r)) => (n, r, false)), right),
-      align(center, image("assets/phone-layers.svg", height: 450pt)),
-      side(
-        parts.slice(4).enumerate().map(((i, (n, r))) => (n, r, i == 0)),
-        left,
-      ),
+      [#tag("Every phone, Android 10+", size: 10pt) #v(10pt) #side(base, right, false)],
+      align(center, image("assets/phone-layers.svg", height: 400pt)),
+      [#tag("If the phone has it", size: 10pt, fill: c.yellow) #v(10pt) #side(extra, left, true)],
     )
   },
 )
@@ -890,7 +888,7 @@
         (
           "For phone makers",
           "Built in",
-          [iQOO could add it to OriginOS with Wi-Fi access that regular apps don't get, the kind research systems like Lumos and DeWiCam rely on.],
+          [A phone maker like iQOO could build it into its Android skin, with Wi-Fi access that regular apps don't get, the kind research systems like Lumos and DeWiCam rely on.],
           true,
         ),
       ).map(((who, model, d, lit)) => panel(
@@ -967,8 +965,9 @@
     ([People with detectors missed 58.8% of devices], ("ucl",)),
     ([Limit of 4 Wi-Fi scans in 2 minutes], ("wifi",)),
     ([Bluetooth and local network permissions], ("bt", "localnet")),
-    ([iQOO 16 sensors, cameras, radios and motor], ("iqoo",)),
-    ([Language models on the phone's NPU], ("litert", "litertlm")),
+    ([Android 10 and newer on about 9 in 10 phones], ("versions",)),
+    ([Manual camera control and device performance class], ("camlevel", "perfclass")),
+    ([Language models on the phone's GPU or NPU], ("litert", "litertlm")),
     ([Infrared and lens checks with OpenCV], ("opencv",)),
     ([Find cameras on the room's Wi-Fi], ("onvif",)),
     ([Phone cameras almost cannot see 940 nm infrared], ("ir940",)),

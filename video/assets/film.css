@@ -1,0 +1,81 @@
+@font-face { font-family: "Saira"; font-weight: 400; src: url("fonts/Saira-Regular.ttf"); }
+@font-face { font-family: "Saira"; font-weight: 500; src: url("fonts/Saira-Medium.ttf"); }
+@font-face { font-family: "Saira"; font-weight: 600; src: url("fonts/Saira-SemiBold.ttf"); }
+@font-face { font-family: "Saira Expanded"; font-weight: 700; src: url("fonts/SairaExpanded-Bold.ttf"); }
+@font-face { font-family: "Saira Expanded"; font-weight: 800; src: url("fonts/SairaExpanded-ExtraBold.ttf"); }
+
+:root {
+  --void: #07090d;
+  --cream: #f6ead2;
+  --cream2: #c9bba2;
+  --cream3: #8f8473;
+  --yellow: #ecb71c;
+  --board0: #0d0d0e;
+  --raised: #222224;
+  --rim: #2c2c2e;
+  --cell: #29292b;
+  --text: #f3f2ee;
+  --text3: #a09f9b;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--void); -webkit-font-smoothing: antialiased; }
+
+.void { position: absolute; inset: 0; background: var(--void); }
+.vignette { position: absolute; inset: 0; z-index: 50; background: radial-gradient(ellipse at 50% 50%, rgba(7, 9, 13, 0) 50%, rgba(7, 9, 13, 0.75) 100%); pointer-events: none; }
+
+.room { position: absolute; left: 0; top: 0; width: 3840px; height: 2160px; transform-origin: 0 0; --lx: 2712px; --ly: 1092px; --lr: 0px; }
+.room .art, .room .glow { position: absolute; left: 0; top: 0; width: 3840px; height: 2160px; overflow: visible; }
+.room .dark { position: absolute; inset: 0; background: radial-gradient(circle at var(--lx) var(--ly), rgba(28, 18, 6, 0.32) calc(var(--lr) * 0.35), rgba(6, 9, 18, 0.9) var(--lr)); }
+.room .pool { position: absolute; inset: 0; background: radial-gradient(circle at var(--lx) var(--ly), rgba(255, 214, 150, 0.06), rgba(255, 214, 150, 0) var(--lr)); mix-blend-mode: screen; }
+.room .on-room { position: absolute; }
+.panel { position: absolute; inset: 0; }
+.diagram { position: absolute; overflow: visible; }
+.diagram .callout { opacity: 0; }
+.diagram .callout circle { fill: var(--cream); }
+.diagram .callout path { stroke: var(--cream); stroke-width: 2.5; fill: none; }
+.diagram .callout text { font-family: "Saira", sans-serif; font-weight: 500; font-size: 38px; fill: var(--cream); }
+.prompt { display: flex; align-items: center; gap: 18px; padding: 20px; border-radius: 16px; background: var(--raised); border: 2px solid var(--yellow); font-family: "Saira", sans-serif; font-weight: 600; font-size: 30px; color: var(--text); }
+.prompt svg { width: 54px; height: 54px; flex-shrink: 0; }
+.scanline { position: absolute; left: 0; right: 0; height: 3px; background: var(--yellow); box-shadow: 0 0 0 6px rgba(236, 183, 28, 0.18); opacity: 0; }
+.big { font-family: "Saira Expanded", sans-serif; font-weight: 800; line-height: 0.95; color: var(--cream); }
+.say { font-family: "Saira", sans-serif; font-weight: 500; font-size: 40px; line-height: 1.2; color: var(--cream2); }
+.label { position: absolute; font-family: "Saira", sans-serif; font-weight: 500; font-size: 32px; color: var(--cream); white-space: nowrap; }
+.label small { display: block; font-size: 28px; font-weight: 400; color: var(--cream3); }
+.note { position: absolute; font-family: "Saira", sans-serif; font-size: 28px; color: var(--cream3); }
+.hl { color: var(--yellow); }
+
+.ring { position: absolute; border-radius: 50%; border: 4px solid var(--yellow); }
+.ring.dash { border-style: dashed; border-color: var(--cream3); }
+.irdot { position: absolute; width: 16px; height: 16px; border-radius: 50%; background: #f1ecff; box-shadow: 0 0 0 5px rgba(205, 190, 255, 0.28); }
+.spark { position: absolute; width: 22px; height: 22px; border-radius: 50%; background: #fff6d8; box-shadow: 0 0 0 6px rgba(236, 183, 28, 0.55), 0 0 0 14px rgba(236, 183, 28, 0.18); }
+
+.hand { position: absolute; border-radius: 56px; border: 12px solid #15171c; background: #000; overflow: hidden; box-shadow: 0 0 0 2px #2c3038, 0 50px 80px rgba(0, 0, 0, 0.6); }
+.hand .page { position: absolute; left: 0; top: 0; width: 100%; }
+
+.phone { position: absolute; width: 480px; height: 912px; border-radius: 60px; border: 12px solid #15171c; background: var(--board0); overflow: hidden; box-shadow: 0 0 0 2px #2c3038, 0 50px 80px rgba(0, 0, 0, 0.6); }
+.phone .notch { position: absolute; left: 190px; top: 14px; width: 76px; height: 22px; border-radius: 11px; background: #000; }
+.screen { position: absolute; inset: 0; padding: 64px 30px 30px; display: flex; flex-direction: column; gap: 16px; }
+.app-head { display: flex; align-items: center; gap: 12px; font-family: "Saira Expanded", sans-serif; font-weight: 800; font-size: 28px; color: var(--text); }
+.app-head svg { width: 44px; height: 25px; }
+.app-title { font-family: "Saira Expanded", sans-serif; font-weight: 800; font-size: 38px; text-transform: uppercase; color: var(--text); line-height: 1; margin-top: 14px; }
+.app-sub { font-family: "Saira", sans-serif; font-size: 30px; color: var(--text3); line-height: 1.25; }
+.bar-ui { height: 10px; border-radius: 5px; background: var(--cell); overflow: hidden; }
+.bar-ui i { display: block; height: 100%; width: 100%; background: var(--yellow); transform-origin: left center; }
+.rows { display: flex; flex-direction: column; gap: 8px; }
+.row { display: grid; grid-template-columns: 1fr 104px 64px; gap: 10px; justify-items: end; align-items: center; height: 68px; padding: 0 14px; border-radius: 8px; border: 2px solid transparent; font-family: "Saira", sans-serif; font-weight: 500; font-size: 30px; color: var(--text); }
+.row > :first-child { justify-self: start; }
+.row .dim-t { color: var(--text3); }
+.row.head { height: 36px; font-size: 28px; color: var(--text3); }
+.flag { font-family: "Saira Expanded", sans-serif; font-weight: 800; font-size: 22px; letter-spacing: 0.1em; color: var(--board0); background: var(--yellow); border-radius: 4px; padding: 4px 8px; }
+.finder { position: relative; width: 396px; border-radius: 18px; background: #000; border: 2px solid var(--rim); overflow: hidden; }
+.finder .feed { position: absolute; left: 0; top: 0; width: 1920px; transform-origin: 0 0; }
+.finder .feed img { position: absolute; left: 0; top: 0; width: 1920px; }
+.finder .room { left: 0; top: 0; }
+.marker { position: absolute; width: 76px; height: 76px; border: 3px solid var(--yellow); border-radius: 8px; }
+.room .body { position: absolute; inset: 0; }
+.room .secs { position: absolute; left: 0; top: 0; width: 1920px; height: 1509px; overflow: visible; }
+.room .led { position: absolute; width: 7px; height: 7px; border-radius: 50%; background: #ff5240; opacity: 0; }
+.wordmark { position: absolute; overflow: visible; }
+.wordmark path { fill: var(--cream); fill-opacity: 0; stroke: var(--cream); stroke-width: 14; stroke-linejoin: round; }
+.room .ring { border-width: 8px; }

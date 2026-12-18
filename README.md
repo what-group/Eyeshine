@@ -2,7 +2,7 @@
 
 ![A phone charger with a hidden lens, next to a clock, a mirror, a power strip and a smoke detector](docs/hiding-spots.svg)
 
-Eyeshine helps you check a hotel or hostel room for hidden cameras, using only your phone. It's our entry for the Open Innovation track of the iQOO Builders Cup (India Edition). This repo holds the Android app and the pitch deck.
+Eyeshine helps you check a hotel or hostel room for hidden cameras, using only your phone. It's our entry for the Open Innovation track of the iQOO Builders Cup (India Edition). This repo holds the Android app, the pitch deck and a short demo film.
 
 ## The idea
 
@@ -27,7 +27,8 @@ app/            Android app (Kotlin, Compose)
 gradle/, *.gradle.kts, gradlew   Gradle build for the app
 docs/           drawings used in this README
 pitch-deck/     Typst pitch deck, art scripts and built PDF
-mise.toml       pinned tools and tasks for the deck
+video/          HyperFrames demo film, voice and sound scripts
+mise.toml       pinned tools and tasks for the deck and the film
 ```
 
 ## Build and run the app
@@ -240,3 +241,7 @@ mise run deck:build
 ```
 
 The PDF lands in `pitch-deck/build/eyeshine-pitch.pdf`. Other tasks: `deck:watch` rebuilds on save, `deck:art` redraws the drawings (needs Google Chrome), and `deck:team` redraws the team portraits.
+
+## Make the film
+
+The 1:50 demo film in `video/` is voiced and scored with ElevenLabs and rendered with HyperFrames. See [video/README.md](video/README.md), or run `mise run video:render` once `video/.env` holds an ElevenLabs key.

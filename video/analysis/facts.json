@@ -1,0 +1,298 @@
+{
+  "schema": 1,
+  "files": {
+    "assets/music/score.mp3": {
+      "size": 2468302,
+      "mtimeMs": 1797330933751.1863,
+      "seconds": 102.844083,
+      "hasAudio": true,
+      "transferTag": null,
+      "silent": false
+    },
+    "assets/sfx/clock.wav": {
+      "size": 13038,
+      "mtimeMs": 1797330937081.8835,
+      "seconds": 0.135,
+      "hasAudio": true,
+      "transferTag": null,
+      "silent": false
+    },
+    "assets/sfx/glint.mp3": {
+      "size": 13627,
+      "mtimeMs": 1797303501208.0703,
+      "seconds": 0.8,
+      "hasAudio": true,
+      "transferTag": null,
+      "silent": false
+    },
+    "assets/sfx/pop.mp3": {
+      "size": 8194,
+      "mtimeMs": 1797303499979.3032,
+      "seconds": 0.469637,
+      "hasAudio": true,
+      "transferTag": null,
+      "silent": false
+    },
+    "assets/sfx/riser.mp3": {
+      "size": 34525,
+      "mtimeMs": 1797303508156.5032,
+      "seconds": 2.090431,
+      "hasAudio": true,
+      "transferTag": null,
+      "silent": false
+    },
+    "assets/sfx/room.wav": {
+      "size": 10602318,
+      "mtimeMs": 1797330937036.05,
+      "seconds": 110.44,
+      "hasAudio": true,
+      "transferTag": null,
+      "silent": false
+    },
+    "assets/sfx/switch.mp3": {
+      "size": 8612,
+      "mtimeMs": 1797303504682.3762,
+      "seconds": 0.48,
+      "hasAudio": true,
+      "transferTag": null,
+      "silent": false
+    },
+    "assets/sfx/tick.mp3": {
+      "size": 6940,
+      "mtimeMs": 1797303498701.8628,
+      "seconds": 0.385941,
+      "hasAudio": true,
+      "transferTag": null,
+      "silent": false
+    },
+    "assets/sfx/torch.mp3": {
+      "size": 8194,
+      "mtimeMs": 1797303505731.5193,
+      "seconds": 0.459592,
+      "hasAudio": true,
+      "transferTag": null,
+      "silent": false
+    },
+    "assets/sfx/unplug.mp3": {
+      "size": 11119,
+      "mtimeMs": 1797303506743.897,
+      "seconds": 0.631791,
+      "hasAudio": true,
+      "transferTag": null,
+      "silent": false
+    },
+    "assets/sfx/whoosh-a.mp3": {
+      "size": 8612,
+      "mtimeMs": 1797308048750.1755,
+      "seconds": 0.480884,
+      "hasAudio": true,
+      "transferTag": null,
+      "silent": false
+    },
+    "assets/sfx/whoosh-b.mp3": {
+      "size": 9030,
+      "mtimeMs": 1797308049757.583,
+      "seconds": 0.516395,
+      "hasAudio": true,
+      "transferTag": null,
+      "silent": false
+    },
+    "assets/voice/narration.wav": {
+      "size": 10153038,
+      "mtimeMs": 1797331635469.4321,
+      "seconds": 105.76,
+      "hasAudio": true,
+      "transferTag": null,
+      "silent": false
+    }
+  },
+  "probes": {
+    "assets/sfx/glint.mp3": {
+      "size": 13627,
+      "mtimeMs": 1797303501208.0703,
+      "file": {
+        "rel": "assets/sfx/glint.mp3",
+        "duration": 0.8,
+        "width": 0,
+        "height": 0,
+        "fps": 0,
+        "hasVideo": false,
+        "hasAudio": true,
+        "startMs": 1797303500408.0703,
+        "startFrom": "modified",
+        "startTime": 0.025057
+      },
+      "print": "13627:a9af5f75baa83dba179f9b0cfc8d10b9d390639e"
+    },
+    "assets/sfx/pop.mp3": {
+      "size": 8194,
+      "mtimeMs": 1797303499979.3032,
+      "file": {
+        "rel": "assets/sfx/pop.mp3",
+        "duration": 0.469637,
+        "width": 0,
+        "height": 0,
+        "fps": 0,
+        "hasVideo": false,
+        "hasAudio": true,
+        "startMs": 1797303499509.6663,
+        "startFrom": "modified",
+        "startTime": 0.025057
+      },
+      "print": "8194:7518da47bd3c9eabf769f62fe0d5dd3e2d54fcad"
+    },
+    "assets/sfx/clock.wav": {
+      "size": 13038,
+      "mtimeMs": 1797330937081.8835,
+      "file": {
+        "rel": "assets/sfx/clock.wav",
+        "duration": 0.135,
+        "width": 0,
+        "height": 0,
+        "fps": 0,
+        "hasVideo": false,
+        "hasAudio": true,
+        "startMs": 1797330936946.8835,
+        "startFrom": "modified",
+        "startTime": 0
+      },
+      "print": "13038:105e50bc80269b19c1e60064bfb6ea0f94afa672"
+    },
+    "assets/sfx/riser.mp3": {
+      "size": 34525,
+      "mtimeMs": 1797303508156.5032,
+      "file": {
+        "rel": "assets/sfx/riser.mp3",
+        "duration": 2.090431,
+        "width": 0,
+        "height": 0,
+        "fps": 0,
+        "hasVideo": false,
+        "hasAudio": true,
+        "startMs": 1797303506066.0723,
+        "startFrom": "modified",
+        "startTime": 0.025057
+      },
+      "print": "34525:db5ad02acfd34ccaf55e60bd740e4e6df2babf27"
+    },
+    "assets/sfx/switch.mp3": {
+      "size": 8612,
+      "mtimeMs": 1797303504682.3762,
+      "file": {
+        "rel": "assets/sfx/switch.mp3",
+        "duration": 0.48,
+        "width": 0,
+        "height": 0,
+        "fps": 0,
+        "hasVideo": false,
+        "hasAudio": true,
+        "startMs": 1797303504202.3762,
+        "startFrom": "modified",
+        "startTime": 0.025057
+      },
+      "print": "8612:952462bf57d979f6583952a37c49d0aa0c311aab"
+    },
+    "assets/sfx/torch.mp3": {
+      "size": 8194,
+      "mtimeMs": 1797303505731.5193,
+      "file": {
+        "rel": "assets/sfx/torch.mp3",
+        "duration": 0.459592,
+        "width": 0,
+        "height": 0,
+        "fps": 0,
+        "hasVideo": false,
+        "hasAudio": true,
+        "startMs": 1797303505271.9272,
+        "startFrom": "modified",
+        "startTime": 0.025057
+      },
+      "print": "8194:66840adb1aad3054213e6acd4a6e4776915fe2fb"
+    },
+    "assets/sfx/tick.mp3": {
+      "size": 6940,
+      "mtimeMs": 1797303498701.8628,
+      "file": {
+        "rel": "assets/sfx/tick.mp3",
+        "duration": 0.385941,
+        "width": 0,
+        "height": 0,
+        "fps": 0,
+        "hasVideo": false,
+        "hasAudio": true,
+        "startMs": 1797303498315.9219,
+        "startFrom": "modified",
+        "startTime": 0.025057
+      },
+      "print": "6940:b32ae787b719d4c0faefd3ef39d50ef67c400e89"
+    },
+    "assets/sfx/unplug.mp3": {
+      "size": 11119,
+      "mtimeMs": 1797303506743.897,
+      "file": {
+        "rel": "assets/sfx/unplug.mp3",
+        "duration": 0.631791,
+        "width": 0,
+        "height": 0,
+        "fps": 0,
+        "hasVideo": false,
+        "hasAudio": true,
+        "startMs": 1797303506112.106,
+        "startFrom": "modified",
+        "startTime": 0.025057
+      },
+      "print": "11119:94781c1d67c4c09bfe510584542821044b3fc8d4"
+    },
+    "assets/sfx/room.wav": {
+      "size": 10602318,
+      "mtimeMs": 1797330937036.05,
+      "file": {
+        "rel": "assets/sfx/room.wav",
+        "duration": 110.44,
+        "width": 0,
+        "height": 0,
+        "fps": 0,
+        "hasVideo": false,
+        "hasAudio": true,
+        "startMs": 1797330826596.05,
+        "startFrom": "modified",
+        "startTime": 0
+      },
+      "print": "10602318:de70fc39cd3e4c219e379b9f3ef259e9a76d1609"
+    },
+    "assets/sfx/whoosh-a.mp3": {
+      "size": 8612,
+      "mtimeMs": 1797308048750.1755,
+      "file": {
+        "rel": "assets/sfx/whoosh-a.mp3",
+        "duration": 0.480884,
+        "width": 0,
+        "height": 0,
+        "fps": 0,
+        "hasVideo": false,
+        "hasAudio": true,
+        "startMs": 1797308048269.2915,
+        "startFrom": "modified",
+        "startTime": 0.025057
+      },
+      "print": "8612:26a2fc77b36f6fbf27c1ea2c048333b44f9de3b3"
+    },
+    "assets/sfx/whoosh-b.mp3": {
+      "size": 9030,
+      "mtimeMs": 1797308049757.583,
+      "file": {
+        "rel": "assets/sfx/whoosh-b.mp3",
+        "duration": 0.516395,
+        "width": 0,
+        "height": 0,
+        "fps": 0,
+        "hasVideo": false,
+        "hasAudio": true,
+        "startMs": 1797308049241.188,
+        "startFrom": "modified",
+        "startTime": 0.025057
+      },
+      "print": "9030:95423c2187d0dd909d5ce61dbfc35883d72962ed"
+    }
+  }
+}

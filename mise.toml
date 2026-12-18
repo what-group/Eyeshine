@@ -59,8 +59,53 @@ run = "typstyle -i *.typ"
 
 [tasks.build]
 description = "Build everything in the repo"
-depends = ["deck:build"]
+depends = ["deck:build", "video:build"]
 
 [tasks.fmt]
 description = "Format everything in the repo"
 depends = ["deck:fmt"]
+
+[tasks."video:fonts"]
+description = "Copy the deck's Saira cuts into the film"
+dir = "{{config_root}}/video"
+depends = ["deck:fonts"]
+run = "mkdir -p assets/fonts && cp ../pitch-deck/fonts/Saira-{Regular,Medium,SemiBold}.ttf ../pitch-deck/fonts/SairaExpanded-{Bold,ExtraBold}.ttf assets/fonts/"
+
+[tasks."video:scenes"]
+description = "Write every scene file from the room, the diagrams and the scene list"
+dir = "{{config_root}}/video"
+run = "node tools/scenes.mjs"
+
+[tasks."video:voice"]
+description = "Voice script.json with ElevenLabs and time every word (needs ELEVENLABS_API_KEY in video/.env)"
+dir = "{{config_root}}/video"
+run = "node tools/voice.mjs"
+
+[tasks."video:sound"]
+description = "Make the ElevenLabs music bed and sound effects"
+dir = "{{config_root}}/video"
+run = "node tools/sound.mjs"
+
+[tasks."video:build"]
+description = "Place every scene, voice line and sound from the measured audio, and write captions.srt"
+dir = "{{config_root}}/video"
+depends = ["video:fonts", "video:scenes"]
+run = "node tools/score.mjs"
+
+[tasks."video:check"]
+description = "Lint and audit the film"
+dir = "{{config_root}}/video"
+depends = ["video:build"]
+run = "npx --yes hyperframes@0.10.45 check"
+
+[tasks."video:preview"]
+description = "Open the film in the HyperFrames preview"
+dir = "{{config_root}}/video"
+depends = ["video:build"]
+run = "npx --yes hyperframes@0.10.45 preview"
+
+[tasks."video:render"]
+description = "Render video/renders/eyeshine.mp4"
+dir = "{{config_root}}/video"
+depends = ["video:build"]
+run = "npx --yes hyperframes@0.10.45 render -q delivery -o renders/eyeshine.mp4"

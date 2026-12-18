@@ -1,0 +1,9 @@
+.env
+renders/
+snapshots/
+.thumbnails/
+.waveform-cache/
+.hyperframes/
+.media/
+.tts/
+assets/fonts/
