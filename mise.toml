@@ -3,7 +3,7 @@ min_version = "2026.7.0"
 [tools]
 java = "temurin-21.0.13.1+2.0.LTS"
 android-sdk = "24.0"
-gradle = "8.13"
+gradle = "8.14.9"
 
 [env]
 _.path = { path = ["{{env.ANDROID_HOME}}/platform-tools"], tools = true }
@@ -48,6 +48,15 @@ run = "gradle lintDebug"
 description = "Make the release signing key and set its four GitHub secrets (asks for the password once)"
 raw = true
 run = "bash scripts/release-key.sh"
+
+[tasks.upgrade]
+description = "Move JDK 21, Gradle 8 and the Android SDK tools to their newest versions, and the Gradle wrapper with them"
+run = "bash scripts/upgrade.sh"
+
+[tasks.release]
+description = "Release the next patch, minor or major version: mise run release <patch|minor|major>"
+raw = true
+run = "bash scripts/release.sh"
 
 [tasks."app:clean"]
 description = "Delete the app's build output"

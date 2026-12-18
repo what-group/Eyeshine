@@ -1,8 +1,15 @@
 # Releasing
 
-## CI
+## The pipeline
 
-`.github/workflows/ci.yml` runs on every push to `main`, every pull request, and by hand from the **Actions** tab. It runs `app:sdk`, `app:lint`, `app:test` and `app:build` on Ubuntu, with the same mise tools you use locally. The debug APK is kept for 14 days as the `eyeshine-debug-apk` artifact. When a step fails, the lint and test reports are uploaded as `app-reports`.
+One workflow, `.github/workflows/ci.yml`, builds every change and publishes releases. It runs on Ubuntu with the same mise tools you use locally, in two jobs:
+
+| Job | Runs on | What it does |
+|---|---|---|
+| **Lint, test and build** | Every push to `main`, every pull request, every `v*` tag, and by hand | `app:sdk`, `app:lint`, `app:test` and `app:build`. Keeps the debug APK for 14 days as `eyeshine-debug-apk`, and the lint and test reports as `app-reports` when a step fails |
+| **Sign and publish** | `v*` tags, and by hand with **test signing** ticked | Starts only after the first job passes. Checks the signing secrets, builds the arm64 release APK with the release key, checks the signature, and publishes a GitHub Release. A manual run is a **Test signing** run that keeps the signed APK as `eyeshine-signed-apk` for 7 days and publishes nothing |
+
+The second job is the only one allowed to write to the repo, and it never restores caches, so nothing from a pull request can end up in a release. Dependabot opens a pull request each week when a GitHub Action used here has a new version.
 
 The device tests need a phone, so they aren't in CI. Run `mise run app:device-test` before you cut a release.
 
@@ -53,14 +60,14 @@ Save `~/eyeshine-release.jks` and its password together in your password manager
 ### 3. Test the secrets
 
 ```bash
-gh workflow run release.yml --ref main
+gh workflow run ci.yml --ref main -f test-signing=true
 ```
 
 ```bash
 gh run watch
 ```
 
-Or open **Actions → Release → Run workflow**. A manual run is a **Test signing** run: it checks the keystore, password and alias, builds the release APK, signs it, checks the signature, and keeps the signed APK as the `eyeshine-signed-apk` artifact for 7 days. It publishes nothing.
+Or open **Actions → CI → Run workflow** and tick **test signing**. It checks the keystore, password and alias, builds and signs the release APK, checks the signature, and keeps the signed APK as `eyeshine-signed-apk` for 7 days. It publishes nothing.
 
 ### Start over
 
@@ -78,15 +85,32 @@ After a release has been published, don't replace the key: users of that release
 
 ## Cut a release
 
-1. In `app/build.gradle.kts`, raise `versionCode` by one and set `versionName`, for example `0.3.0`.
-2. Commit, push to `main`, and wait for CI to pass.
-3. Tag the commit and push the tag:
+From an up-to-date `main` with nothing uncommitted:
 
-   ```bash
-   git tag v0.3.0 && git push origin v0.3.0
-   ```
+```bash
+mise run release patch
+```
 
-The tag starts `.github/workflows/release.yml`. It checks that the tag matches `versionName`, runs the same checks as a test run, and publishes a GitHub Release with `eyeshine-v0.3.0-arm64.apk`, a `SHA256SUMS` file and release notes generated from the commits since the last release. The release job never restores caches, so nothing from another workflow can end up in a release.
+Use `minor` or `major` instead of `patch` as the table below says. The task:
+
+1. Lists the commits since the last release and runs the unit tests.
+2. Asks you to confirm, for example `Release v0.2.1 (versionCode 2 -> 3)`.
+3. Sets `versionName` and raises `versionCode` by one in `app/build.gradle.kts`, commits `Release v0.2.1`, and tags it.
+4. Pushes the commit and the tag together, so CI never sees one without the other.
+
+CI then lints, tests and builds the tag, and the **Sign and publish** job publishes a GitHub Release with `eyeshine-v0.2.1-arm64.apk`, a `SHA256SUMS` file and release notes generated from the commits since the last release. It stops if the tag doesn't match `versionName`, so a tag pushed by hand has to match too.
+
+## Which version to bump
+
+Versions follow [Semantic Versioning](https://semver.org): `major.minor.patch`. `versionCode` goes up by one on every release whatever you bump, because Android only installs an update with a higher `versionCode`.
+
+| Bump | When | Example |
+|---|---|---|
+| `patch` | Fixes that don't change what the app does: a crash, wrong wording, a translation, a tuned threshold, a dependency update | 0.2.0 → 0.2.1 |
+| `minor` | Something new a user can see: a new check, room type, language or screen; a new permission; raising the minimum Android version while the app is still 0.x | 0.2.1 → 0.3.0 |
+| `major` | A change that can break things for existing users: saved sweeps that no longer open, a removed check, raising the minimum Android version after 1.0 | 0.3.0 → 1.0.0 |
+
+While the version starts with `0`, the app is in early development and `minor` covers anything larger than a fix. Release `1.0.0` when the checks have been tuned against real cameras and you're ready to promise stable behaviour.
 
 ## When a release fails
 

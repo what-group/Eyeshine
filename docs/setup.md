@@ -31,15 +31,15 @@ mise install
 
 | Tool | Version | Used for |
 |---|---|---|
-| Java (Temurin) | 21 | Gradle and the Android build. Gradle 8.13 won't run on a newer JDK |
-| Gradle | 8.13 | The `app:*` tasks. Same version as the wrapper |
+| Java (Temurin) | 21 | Gradle and the Android build. Gradle 8 won't run on a newer JDK |
+| Gradle | 8.14.9 | The `app:*` tasks. Same version as the wrapper |
 | Android SDK command-line tools | 24.0 | `android sdk`, `lint`, `keytool` (with Java). mise sets `ANDROID_HOME` to this SDK |
 
 Check it worked:
 
 ```bash
 java -version            # 21
-gradle --version         # Gradle 8.13
+gradle --version         # Gradle 8.14.9
 echo $ANDROID_HOME       # .../mise/installs/android-sdk/24.0
 ```
 
@@ -65,11 +65,13 @@ This installs `platform-tools` (for `adb`) and the API 36 platform into mise's S
 | `mise run app:clean` | Deletes the build output |
 | `mise run build` | Same as `app:build` |
 | `mise run test` | Every test that needs no device |
+| `mise run upgrade` | Moves JDK 21, Gradle 8 and the SDK tools to their newest versions, with the Gradle wrapper. See [Pinned versions](#pinned-versions) |
+| `mise run release <patch\|minor\|major>` | Bumps the version, tags it and pushes, which publishes a release. See [Releasing](releasing.md#cut-a-release) |
 | `mise tasks` | Lists every task |
 
 ## Run it on your phone
 
-Most of Eyeshine needs real hardware (torch, Bluetooth, an IR-sensitive camera, a compass), so test on a phone running Android 10 or newer.
+Most of Eyeshine needs real hardware (torch, Bluetooth, an IR-sensitive camera, a compass), so test on a phone running Android 12 or newer.
 
 1. Open **Settings → About phone** and tap **Build number** seven times. On vivo and iQOO phones, tap **Software version** instead.
 2. In **Developer options**, turn on **USB debugging**. Some phones also need **Install via USB**.
@@ -99,9 +101,16 @@ The app's toolchain is held back on purpose:
 
 - **AGP 8.13** is the newest Android Gradle Plugin that Android Studio 2025.1.4 can open.
 - **API 36** is the compile and target SDK. Every AndroidX version is the newest that still compiles against it: core 1.19+ and Compose 1.12+ need API 37 and AGP 9.1.
-- **Gradle 8.13** is what AGP 8.13 needs, and it runs only on JDK 17–21, so mise pins JDK 21.
+- **Gradle 8** is what AGP 8.x runs on; Gradle 9 needs AGP 9. Gradle 8 runs only on JDK 17–21, so mise pins JDK 21.
+- **API 31 (Android 12)** is the minimum. See [Supported phones](app.md#supported-phones).
 
-Gradle 8.13 is pinned twice: in `mise.toml` for the tasks, and in `gradle/wrapper/gradle-wrapper.properties` for Android Studio. Change both together. Library versions, Kotlin and Compose included, live only in `gradle/libs.versions.toml`.
+`mise.toml` pins exact versions, so every machine and CI build with the same tools. To move up, run:
+
+```bash
+mise run upgrade
+```
+
+It moves JDK 21, Gradle 8 and the SDK tools 24 to the newest version in the same line, regenerates the Gradle wrapper to match (Android Studio uses the wrapper), and lists newer major versions without installing them. Build and test after it, then commit `mise.toml` and `gradle/wrapper/` together. A major move, such as Gradle 9 or AGP 9, means a newer Android Studio for everyone and is done by hand. Library versions, Kotlin and Compose included, live only in `gradle/libs.versions.toml`.
 
 ## Repo layout
 

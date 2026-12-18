@@ -45,4 +45,4 @@ unset EYESHINE_NEW_PASSWORD password again
 echo
 echo "Done. Now:"
 echo "  1. Save $keystore and its password together in your password manager."
-echo "  2. Test the secrets: gh workflow run release.yml --ref main && gh run watch"
+echo "  2. Test the secrets: gh workflow run ci.yml --ref main -f test-signing=true && gh run watch"

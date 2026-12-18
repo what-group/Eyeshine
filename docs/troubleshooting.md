@@ -7,7 +7,8 @@
 | `SDK location not found` | mise isn't active in this shell. Run `mise install` in the repo and check `echo $ANDROID_HOME`, or [set the SDK in Android Studio](android-studio.md#open-the-project) |
 | `Failed to find target with hash string 'android-36'` or `… licences have not been accepted` | Run `mise run app:sdk` |
 | `Unsupported class file major version` or Gradle refuses to start | Gradle is on a JDK newer than 21. Check `java -version` in the terminal, or **Gradle JDK** in Android Studio |
-| Android Studio times out downloading `gradle-8.13-bin.zip` | Under **Settings → Build Tools → Gradle**, set **Distribution** to **Local installation** and use the `gradle-8.13` folder inside `mise where gradle` |
+| Android Studio times out downloading `gradle-8.14.9-bin.zip` | Under **Settings → Build Tools → Gradle**, set **Distribution** to **Local installation** and use the `gradle-8.14.9` folder inside `mise where gradle` |
+| `Warning: SDK processing. This version only understands SDK XML versions up to 3` | Harmless. Google's SDK servers now publish version 4 package files, and AGP 8.13 predates them. It goes away with a newer AGP |
 
 ## Phone
 
