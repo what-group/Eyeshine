@@ -6,6 +6,7 @@ import app.eyeshine.capability.DeviceCapabilities
 import app.eyeshine.data.ExplanationSource
 import app.eyeshine.data.Prefs
 import app.eyeshine.model.Finding
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -17,10 +18,11 @@ class ExplainerService(
     private val context: Context,
     private val prefs: Prefs,
     private val capabilities: () -> DeviceCapabilities,
+    scope: CoroutineScope,
 ) {
-    val llm = LlmExplainer(context)
+    val llm = LlmExplainer(context, prefs)
     val nano = NanoExplainer()
-    val downloader = ModelDownloader(context)
+    val downloader = ModelDownloader({ context.filesDir }, scope)
 
     val option: ModelOption get() = ModelCatalog.pick(capabilities())
 
@@ -30,7 +32,12 @@ class ExplainerService(
         .listFiles { f -> f.isFile && f.name.endsWith(".litertlm") && f.length() > 0 }
         ?.maxByOrNull { it.lastModified() }
 
-    suspend fun ready(): Boolean = prefs.languageModelOn && (nano.status() == NanoStatus.READY || (canRunModel && modelFile() != null))
+    /**
+     * Scans explain their findings automatically when this is true, so it must be false
+     * when loading the model would only crash the app again.
+     */
+    suspend fun ready(): Boolean = prefs.languageModelOn &&
+        (nano.status() == NanoStatus.READY || (canRunModel && !llm.crashedEverywhere && modelFile() != null))
 
     fun fixed(f: Finding): String = FindingText.fixedExplanation(context, f)
 
@@ -64,11 +71,11 @@ class ExplainerService(
     }
 
     private fun systemPrompt(): String = """
-        You explain results from Eyeshine, a phone app that helps someone check a room for hidden cameras.
+        You explain results from Eyeshine, a phone app that helps someone check a room for hidden cameras, microphones and location trackers.
         Reply in ${userLanguage()} only. Write two or three short sentences in plain, calm words. No lists, headings or markdown.
         Say what the app noticed, why it can matter, and one physical thing the person should check next.
         Use only the facts given. Do not guess brands, places or numbers that are not in the facts.
-        Never say or suggest that the room is safe or clear, that there is no camera, or that there is nothing to worry about.
+        Never say or suggest that the room is safe or clear, that there is no camera, microphone or tracker, or that there is nothing to worry about.
         If something is uncertain, tell them to look closer by hand.
     """.trimIndent()
 

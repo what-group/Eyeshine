@@ -65,7 +65,17 @@ fun iconOf(kind: FindingKind): Icon = when (kind) {
     FindingKind.LENS_GLINT -> Icon.LENS
     FindingKind.UNPLUG_VANISHED, FindingKind.UNPLUG_NOTHING, FindingKind.UNPLUG_MAGNETIC -> Icon.PLUG
     FindingKind.MAGNETIC_OBJECT -> Icon.MAGNET
+    FindingKind.TRACKER -> Icon.TRACKER
+    FindingKind.MICROPHONE -> Icon.MIC
+    FindingKind.ULTRASOUND -> Icon.WAVE
 }
+
+/** Findings about things that aren't cameras: their dismiss button says "it's mine", not "not a camera". */
+private val notCameraKinds = setOf(FindingKind.TRACKER, FindingKind.MICROPHONE, FindingKind.ULTRASOUND)
+
+/** A finding about one Bluetooth device, which "Find it" can follow. */
+fun bluetoothAddress(f: Finding): String? =
+    f.params[ParamKeys.ADDRESS]?.takeIf { f.kind == FindingKind.BLE_DEVICE || f.kind == FindingKind.TRACKER || f.kind == FindingKind.MICROPHONE }
 
 fun toneOf(sf: StoredFinding): Tone = when {
     sf.dismissed -> Tone.NEUTRAL
@@ -76,7 +86,7 @@ fun toneOf(sf: StoredFinding): Tone = when {
 @Composable
 fun levelLabel(sf: StoredFinding): String = stringResource(
     when {
-        sf.dismissed -> R.string.finding_dismissed
+        sf.dismissed -> if (sf.finding.kind in notCameraKinds) R.string.finding_dismissed_known else R.string.finding_dismissed
         sf.finding.level == FindingLevel.LOOK_CLOSER -> R.string.level_look_here
         else -> R.string.level_worth_a_look
     },
@@ -89,7 +99,8 @@ fun whereOf(f: Finding, presence: Presence?): Where? = when {
     presence == Presence.OUTSIDE -> Where(R.string.presence_out, R.string.hint_out, Tone.NEUTRAL)
     presence == Presence.UNSURE -> Where(R.string.presence_unsure, R.string.hint_unsure, Tone.WARN)
     f.kind == FindingKind.LAN_DEVICE -> Where(R.string.presence_wifi, R.string.hint_wifi, Tone.NEUTRAL)
-    f.kind != FindingKind.WIFI_HOTSPOT && f.kind != FindingKind.BLE_DEVICE -> null
+    f.kind == FindingKind.MICROPHONE && f.params[ParamKeys.IP] != null -> Where(R.string.presence_wifi, R.string.hint_wifi, Tone.NEUTRAL)
+    f.kind != FindingKind.WIFI_HOTSPOT && bluetoothAddress(f) == null -> null
     strong(f) -> Where(R.string.presence_close, R.string.hint_close, Tone.WARN)
     else -> Where(R.string.presence_far, R.string.hint_far, Tone.NEUTRAL)
 }
@@ -189,7 +200,7 @@ private fun FindingActions(
 ) {
     val context = LocalContext.current
     val f = sf.finding
-    val address = f.params[ParamKeys.ADDRESS].takeIf { f.kind == FindingKind.BLE_DEVICE }
+    val address = bluetoothAddress(f)
     val photo = remember(f.photoPath) { f.photoPath?.let(::File)?.takeIf { it.exists() } }
     FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (address != null && onFind != null) Button(stringResource(R.string.finding_find), { onFind(address) }, icon = Icon.FIND)
@@ -197,7 +208,13 @@ private fun FindingActions(
         if (photo != null) Button(stringResource(R.string.finding_photo), { openPhoto(context, photo) }, variant = Variant.SECONDARY, icon = Icon.CAMERA)
         if (onNotCamera != null && f.level == FindingLevel.LOOK_CLOSER) {
             Button(
-                stringResource(if (sf.dismissed) R.string.finding_undo else R.string.finding_not_camera),
+                stringResource(
+                    when {
+                        sf.dismissed -> R.string.finding_undo
+                        f.kind in notCameraKinds -> R.string.finding_mine
+                        else -> R.string.finding_not_camera
+                    },
+                ),
                 { onNotCamera(!sf.dismissed) },
                 variant = Variant.OUTLINE,
             )

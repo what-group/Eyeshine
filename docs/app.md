@@ -76,6 +76,9 @@ On a phone with a multi-camera, the close look reads which physical lens is acti
 | Unplug | A device seen before (Wi-Fi ≥ −80 dBm) is missing from a *fresh* second scan | "Nothing disappeared" note, with its caveat |
 | Magnetic unplug | Field next to the object changes ≥ 2 µT (vector, gyroscope phones) or ≥ 3 µT (strength only) when switched off, phone turned < 2° and tilted < 3°, **and** the user said nothing was connected | Change on an object in use (clock, lamp) → note. Phone moved → not compared |
 | Magnetic scan | — (metal and magnets move the reading too) | Change ≥ 20 µT from the open-air reading → "worth a look" note; 8–20 µT shown as "some change" |
+| Tracker | A Bluetooth location tag that is away from its owner, or doesn't say (Tile, Chipolo, Pebblebee, iTAG), with max RSSI ≥ −70 dBm | Near its owner, weaker, or AirPods (always "away" when paired with Android) → note |
+| Microphone | A wireless microphone or voice-recorder name (DJI Mic, RØDE Wireless GO, Hollyland Lark, "recorder"…) with max RSSI ≥ −70 dBm. A camera match wins over a microphone match | Smart speakers by Bluetooth name, or on the room Wi-Fi by name/model or `_amzn-wplay._tcp` → note |
+| Hidden tones | — (plenty of electronics whine this high) | A narrow peak 17–21.5 kHz, ≥ 18 dB above the band's median, in ≥ 60 % of blocks for ≥ 2 s → note |
 
 Data behind the rules:
 
@@ -87,6 +90,30 @@ Data behind the rules:
   themselves during discovery (at most 24), sends one RTSP `OPTIONS` to 554 and 8554 and one
   `GET /` to 80, 8080 and 8000, with a 300 ms connect timeout.
 - `radio/CameraSignatures.kt`: SSID and name patterns, Bluetooth SIG company IDs and mDNS types.
+- `radio/TrackerSignatures.kt`: location-tag advertisements, following the IETF DULT accessory
+  draft and the open-source AirGuard detector (seemoo-lab, Apache 2.0). Apple Find My is
+  manufacturer data 0x004C type 0x12 (length 0x19 once away from the owner; status bits 4–5 say
+  AirTag, other Find My tag or AirPods); Google Find My Device is service data 0xFEAA frame
+  0x40/0x41; Samsung SmartTag is service data 0xFD5A; DULT is 0xFCB2; Tile 0xFEED, Chipolo
+  0xFE33, Pebblebee 0xFA25.
+- `radio/MicSignatures.kt`: wireless-microphone, recorder and smart-speaker names. A phone only
+  notices a microphone that sends something out; one that only records sends nothing.
+
+### Hiding spots in the lens check
+
+`vision/SpotDetector.kt` runs a 3.7 MB YOLOX-Nano model (`assets/models/hiding_spots.onnx`,
+COCO-trained, Megvii's release 0.1.1rc0, Apache 2.0) through OpenCV's DNN module, which the
+app already ships, so the only cost is the model file. `vision/SpotWatcher.kt` turns a camera
+frame upright into a 416×416 picture about three times a second, runs the model on its own
+thread and steadies the boxes. Each box is named after a place in the close look, and tapping
+it starts the close look there. The boxes never make a finding.
+
+COCO only knows 4 of the 14 places: clocks, TVs, plants and decorations (vases, teddy bears),
+and books for shelves. `assets/models/hiding_spots.json` maps the model's classes to places, so
+a model trained on all 14 (smoke detectors, chargers, sockets, vents…) only needs a new
+`.onnx` file and a new map: train YOLOX-Nano on the custom classes and export it with the
+YOLOX repository's `tools/export_onnx.py`. Ultralytics' YOLO models are AGPL, which doesn't fit
+this app's Apache 2.0 licence.
 
 Points are tracked as world directions (rotation-vector sensor), so a mark stays on the right
 spot as you pan. The phone buzzes when you point back at one, and coverage is counted in 10°
@@ -129,6 +156,16 @@ Settings → **Smart explanations** offers, in this order:
    Both are Apache 2.0 and need no account. Phones need a 64-bit CPU and about 3.5 GB of RAM.
 3. **Fixed sentences** everywhere else.
 
+Some phones' GPU drivers crash in native code while the model loads, which closes the whole
+app with no Java exception to catch. `explain/LlmExplainer.kt` writes the backend it's loading
+on to disk first (`Prefs.llmLoading`, a synchronous write); if that mark is still there at the
+next load, the app died there, so that backend is skipped until the app is updated. Settings
+says so and offers **Try the AI again**. When both backends have crashed, scans stop asking for
+explanations, so a scan can't take the app down again. The download belongs to
+`ModelDownloader`, not the screen: a second tap can't start a second download into the same
+file, **Cancel** closes the connection at once (even after leaving the screen), and a file left
+complete but unchecked is checked instead of re-requested.
+
 ## Privacy
 
 - **Nothing is uploaded.** No account, no analytics. The app goes online to check GitHub's releases API for a new version once a day (Settings → Updates), when the user taps **Download** for the AI model (huggingface.co), and when they open a GitHub link in the browser.
@@ -137,6 +174,9 @@ Settings → **Smart explanations** offers, in this order:
 - **Data stays on the phone.** The room record lives in a private database, and backup and device transfer are off (`data_extraction_rules.xml`). **Start over** deletes the results, photos and PDF. PDFs leave only when the user shares them.
 - **Crash reports.** A crash is saved on the phone (`report/CrashLog.kt`). On the next start the app shows it and offers **Copy** and **Post on GitHub**, which opens a prefilled issue form (`.github/ISSUE_TEMPLATE/crash.yml`). It holds the app version, phone model, Android version and the error trace, and nothing else. Nothing is sent unless the user posts it.
 - **Refusing a permission never stops a check.** Each one is asked only when a check needs it.
+- **Microphone.** Only the listening check uses it, after the user taps **Start listening**.
+  Sound is analysed in memory in blocks of 4096 samples (about 85 ms) and dropped; nothing is
+  recorded or saved (`sensors/UltrasoundListener.kt`).
 
 ## What's verified, and what still needs real hardware
 
@@ -187,7 +227,10 @@ The app can't find:
 - wired cameras without infrared LEDs, if the lens check doesn't see the lens and the magnetic
   checks miss them (a camera on a separate power supply, or one buried in a metal object),
 - cameras on a network you haven't joined,
-- 940 nm "no-glow" infrared.
+- 940 nm "no-glow" infrared,
+- bugs that use a SIM card, GPS trackers that report over the mobile network, and recorders
+  that only store sound: a phone has no way to sense them,
+- tones above what the phone's microphone hears. Many phones filter above about 20 kHz.
 
 Main-camera IR-cut filters also weaken infrared, so the IR check offers the front camera, which
 often sees infrared better.

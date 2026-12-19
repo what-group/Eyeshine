@@ -80,6 +80,7 @@ fun PermissionsScreen(onBack: () -> Unit) {
             Permission(Icon.WIFI, R.string.perm_location, R.string.perm_location_used, Perms.fineLocation(context)),
             Permission(Icon.BLUETOOTH, R.string.perm_nearby, R.string.perm_nearby_used, Perms.bleScan(context)),
             Permission(Icon.CAMERA, R.string.perm_camera, R.string.perm_camera_used, Perms.camera(context)),
+            Permission(Icon.MIC, R.string.perm_mic, R.string.perm_mic_used, Perms.mic(context)),
             Permission(Icon.NETWORK, R.string.perm_local, R.string.perm_local_used, Perms.localNetwork(context)).takeIf { Perms.localNetworkApplies },
         )
     }
@@ -99,7 +100,7 @@ fun PermissionsScreen(onBack: () -> Unit) {
         }
         if (perms.any { !it.granted }) {
             Button(stringResource(R.string.perm_allow), {
-                launcher.launch((scanPermissions() + android.Manifest.permission.CAMERA).distinct().toTypedArray())
+                launcher.launch((scanPermissions() + android.Manifest.permission.CAMERA + android.Manifest.permission.RECORD_AUDIO).distinct().toTypedArray())
             }, Modifier.fillMaxWidth())
             Button(stringResource(R.string.perm_app_settings), { openAppSettings(context) }, Modifier.fillMaxWidth(), variant = Variant.OUTLINE)
         }
@@ -113,14 +114,20 @@ fun LimitsScreen(onBack: () -> Unit) {
         Muted(stringResource(R.string.limits_intro), style = Tokens.type.body)
         SectionLabel(stringResource(R.string.limits_can_find))
         Group {
-            listOf(R.string.limits_can_find_1, R.string.limits_can_find_2, R.string.limits_can_find_3, R.string.limits_can_find_4, R.string.limits_can_find_5).forEachIndexed { i, res ->
+            listOf(
+                R.string.limits_can_find_1, R.string.limits_can_find_2, R.string.limits_can_find_3, R.string.limits_can_find_4,
+                R.string.limits_can_find_5, R.string.limits_can_find_6, R.string.limits_can_find_7, R.string.limits_can_find_8,
+            ).forEachIndexed { i, res ->
                 if (i > 0) Separator()
                 ListRow(title = stringResource(res), icon = Icon.CHECK, iconTint = Tokens.colors.glow)
             }
         }
         SectionLabel(stringResource(R.string.limits_cant_find))
         Group {
-            listOf(R.string.limits_cant_find_1, R.string.limits_cant_find_2, R.string.limits_cant_find_3).forEachIndexed { i, res ->
+            listOf(
+                R.string.limits_cant_find_1, R.string.limits_cant_find_2, R.string.limits_cant_find_3,
+                R.string.limits_cant_find_4, R.string.limits_cant_find_5,
+            ).forEachIndexed { i, res ->
                 if (i > 0) Separator()
                 ListRow(title = stringResource(res), icon = Icon.CLOSE, iconTint = Tokens.colors.mutedForeground)
             }

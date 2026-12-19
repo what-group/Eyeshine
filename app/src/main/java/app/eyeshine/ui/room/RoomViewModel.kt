@@ -26,6 +26,7 @@ import app.eyeshine.model.Places
 import app.eyeshine.model.Presence
 import app.eyeshine.model.RadioSnapshot
 import app.eyeshine.model.SweepChecks
+import app.eyeshine.model.UltrasoundTone
 import app.eyeshine.model.UnplugResult
 import app.eyeshine.model.VisionKind
 import app.eyeshine.model.VisionMark
@@ -109,7 +110,7 @@ const val STEP_OUT_LEAVE_MS = 10_000L
 const val STEP_OUT_LISTEN_MS = 10_000L
 private const val RESUME_WINDOW_MS = 12 * 60 * 60 * 1000L
 
-val radioKinds = setOf(FindingKind.WIFI_HOTSPOT, FindingKind.BLE_DEVICE, FindingKind.LAN_DEVICE)
+val radioKinds = setOf(FindingKind.WIFI_HOTSPOT, FindingKind.BLE_DEVICE, FindingKind.LAN_DEVICE, FindingKind.TRACKER, FindingKind.MICROPHONE)
 
 class RoomViewModel(app: Application) : AndroidViewModel(app) {
     private val c = app.container
@@ -313,7 +314,7 @@ class RoomViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun presenceFor(f: Finding, inside: RadioSnapshot, outside: RadioSnapshot): Presence? = when (f.kind) {
-        FindingKind.BLE_DEVICE -> {
+        FindingKind.BLE_DEVICE, FindingKind.TRACKER, FindingKind.MICROPHONE -> {
             val address = f.params[ParamKeys.ADDRESS]
             val before = inside.ble.firstOrNull { it.address == address }
             before?.let { b -> c.rules.presence(b.maxRssi, outside.ble.firstOrNull { it.address == address || (b.fingerprint != null && it.fingerprint == b.fingerprint) }?.maxRssi) }
@@ -444,6 +445,13 @@ class RoomViewModel(app: Application) : AndroidViewModel(app) {
                 magnetic = CheckStatus(CheckState.DONE, count = scans.size, flagged = scans.count { s -> s.level == MagneticLevel.STRONG }),
             )
         }
+    }
+
+    /** Saves a listening session: every steady tone becomes a note. Very short sessions don't count. */
+    fun addUltrasound(tones: List<UltrasoundTone>, seconds: Int) = viewModelScope.launch {
+        if (seconds < 5 && tones.isEmpty()) return@launch
+        tones.forEach { addFinding(c.rules.ultrasoundFinding(it)) }
+        updateChecks { it.copy(ultrasound = CheckStatus(CheckState.DONE, count = maxOf(tones.size, it.ultrasound.count))) }
     }
 
     private fun explainWithModel() {

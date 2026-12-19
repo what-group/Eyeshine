@@ -21,6 +21,7 @@ import app.eyeshine.update.AutoUpdate
 import app.eyeshine.update.Updater
 import app.eyeshine.sensors.Beeper
 import app.eyeshine.sensors.Haptics
+import app.eyeshine.vision.SpotDetector
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -62,7 +63,7 @@ class AppContainer(val app: Application) {
     val speaker: Speaker by lazy { Speaker(app).also { it.enabled = prefs.voiceOn } }
     val haptics: Haptics by lazy { Haptics(app).also { it.enabled = prefs.vibrationOn } }
     val beeper: Beeper by lazy { Beeper().also { it.enabled = prefs.soundOn } }
-    val explainer: ExplainerService by lazy { ExplainerService(app, prefs, ::capabilities) }
+    val explainer: ExplainerService by lazy { ExplainerService(app, prefs, ::capabilities, scope) }
     val pdf: PdfReport get() = PdfReport(app)
     val crashLog = CrashLog(app)
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -71,4 +72,7 @@ class AppContainer(val app: Application) {
 
     /** OpenCV's native library ships inside the app; no separate OpenCV Manager is needed. */
     val openCvReady: Boolean by lazy { runCatching { OpenCVLoader.initLocal() }.getOrDefault(false) }
+
+    /** The model that points out hiding spots in the lens check. Loaded once, off the main thread. */
+    val spotDetector: SpotDetector? by lazy { if (openCvReady) SpotDetector.load(app) else null }
 }

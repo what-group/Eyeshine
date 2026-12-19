@@ -28,8 +28,10 @@
 
 - **Scan:** Wi-Fi and Bluetooth devices that look like cameras, cameras on the Wi-Fi you joined (ONVIF, RTSP, camera web pages), and cheap camera chips right next to you
 - **Is it in this room?** Step outside for a moment and Eyeshine compares the signals
-- **Camera:** lens shine with the torch, and night-vision lights in the dark, picked for you from the light sensor
+- **Trackers and microphones:** AirTags, SmartTags, Tiles and other Bluetooth tags (flagged when they're away from their owner), wireless microphones and voice recorders, and smart speakers on the Wi-Fi
+- **Camera:** lens shine with the torch, and night-vision lights in the dark, picked for you from the light sensor. A small on-phone AI boxes the places cameras are often hidden, and tapping one starts the close look there
 - **Unplug test and magnet check:** what goes quiet when you switch something off, and batteries or motors hidden inside objects
+- **Hidden tones:** the microphone listens for steady sounds too high to hear, which some tracking beacons and gadgets give off. Nothing is recorded
 - **Report:** a PDF to share with the police or a helpline, previewed first
 
 It never says a room is safe. It shows you where to look.

@@ -37,6 +37,7 @@ import app.eyeshine.model.FindingKind
 import app.eyeshine.model.FindingLevel
 import app.eyeshine.model.Places
 import app.eyeshine.radio.CameraSignatures
+import app.eyeshine.radio.TrackerSignatures
 import app.eyeshine.ui.components.Button
 import app.eyeshine.ui.components.Glyph
 import app.eyeshine.ui.components.Group
@@ -60,6 +61,7 @@ class CheckActions(
     val camera: () -> Unit,
     val unplug: () -> Unit,
     val magnet: () -> Unit,
+    val listen: () -> Unit,
     val places: () -> Unit,
     val tube: () -> Unit,
     val found: () -> Unit,
@@ -76,6 +78,7 @@ fun MoreChecks(ui: RoomUi, actions: CheckActions) {
         Check(Icon.MOON, R.string.check_row_night, ch.ir.ran, flagsOf(ui, setOf(FindingKind.IR_POINT)), actions.camera),
         Check(Icon.PLUG, R.string.check_row_unplug, ch.unplug.ran, flagsOf(ui, unplugKinds), actions.unplug),
         Check(Icon.MAGNET, R.string.check_row_magnet, ch.magnetic.ran, flagsOf(ui, setOf(FindingKind.MAGNETIC_OBJECT)), actions.magnet),
+        Check(Icon.WAVE, R.string.check_row_listen, ch.ultrasound.ran, flagsOf(ui, setOf(FindingKind.ULTRASOUND)), actions.listen),
         Check(Icon.LIST, R.string.tool_places, if (ui.manualChecked.isEmpty()) null else ui.manualChecked.size >= spots, 0, actions.places),
         Check(Icon.TUBE, R.string.tool_tube, null, 0, actions.tube),
     )
@@ -200,7 +203,10 @@ private fun countOf(tab: NearbyTab, ui: RoomUi): Int {
 
 @Composable
 private fun bleName(d: BleDevice): String =
-    d.name ?: CameraSignatures.brandOf(d.companyIds)?.let { stringResource(R.string.scan_brand_device, it) } ?: stringResource(R.string.scan_unnamed)
+    d.tracker?.let { stringResource(R.string.scan_tracker_device, TrackerSignatures.label(it.brand)) }
+        ?: d.name
+        ?: CameraSignatures.brandOf(d.companyIds)?.let { stringResource(R.string.scan_brand_device, it) }
+        ?: stringResource(R.string.scan_unnamed)
 
 @Composable
 fun strengthLabel(rssi: Int): String = stringResource(

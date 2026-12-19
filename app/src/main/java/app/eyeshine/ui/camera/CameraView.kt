@@ -10,6 +10,7 @@ import androidx.camera.view.PreviewView
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,6 +39,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -45,6 +47,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -52,6 +55,10 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -71,6 +78,8 @@ import app.eyeshine.ui.theme.Tokens
 import app.eyeshine.vision.CameraRig
 import app.eyeshine.vision.CloseLookGuide
 import app.eyeshine.vision.Directions
+import app.eyeshine.vision.SpotBox
+import app.eyeshine.vision.SpotOverlay
 import app.eyeshine.vision.TorchBlinker
 import app.eyeshine.vision.VisionOverlay
 import app.eyeshine.vision.VisionSession
@@ -83,7 +92,9 @@ import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 private val Glow = DarkPalette.glow
 private val Danger = DarkPalette.destructive
@@ -146,6 +157,7 @@ fun CameraView(
     var guideView by remember { mutableStateOf(guide?.view()) }
     val still by motion.still.collectAsState()
     val overlay by session.overlay.collectAsState()
+    val spotOverlay by session.spots.collectAsState()
     val noiseReductionOff = caps.noiseReductionOff && !useFront
     val closeZoom = closeZoomOf(caps, maxZoom)
     val zoom = if (closeLook && guide != null) closeZoom else 1f
@@ -177,6 +189,13 @@ fun CameraView(
     }
     DimForNight(kind)
     SpeakPlace(container, guide?.currentSpot.takeIf { closeLook })
+
+    // The hiding-spot model needs light, so only the lens check uses it.
+    LaunchedEffect(kind) {
+        if (kind != VisionKind.LENS) return@LaunchedEffect
+        val detector = withContext(Dispatchers.Default) { container.spotDetector }
+        if (detector != null) session.enableSpots(detector)
+    }
 
     LaunchedEffect(useFront) {
         bound = false
@@ -260,14 +279,27 @@ fun CameraView(
         }
     }
 
+    // During the close look, only the place being checked keeps its box.
+    val spotBoxes = spotOverlay?.boxes.orEmpty().filter { guide != null && (!closeLook || it.spot == guideView?.current) }
+    val aiPlaces = spotBoxes.map { it.spot }.distinct().size
+
     Box(Modifier.fillMaxSize()) {
         AndroidView({ previewView }, Modifier.fillMaxSize().nightBoost(kind == VisionKind.IR))
+        if (guide != null) {
+            SpotBoxes(spotOverlay, spotBoxes, useFront, guide.spots) { spot ->
+                guide.select(spot)
+                onCloseLook(true)
+                closeSpot.set(guide.currentSpot)
+                guideView = guide.view()
+                container.beeper.beep()
+            }
+        }
         Marks(overlay, useFront)
         Column(Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(top = 64.dp, end = 12.dp), horizontalAlignment = Alignment.End) {
             if (caps.directionMap) CoverageRing(covered, heading, Modifier.size(64.dp))
         }
         Column(Modifier.align(Alignment.TopStart).statusBarsPadding().padding(top = 64.dp, start = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Pills(marks, still, Modifier)
+            Pills(marks, still, Modifier, aiPlaces.takeIf { !closeLook } ?: 0)
             if (kind == VisionKind.IR && caps.frontCamera && caps.rearCamera && !frontOnly) {
                 FlipButton(stringResource(if (useFront) R.string.cam_back else R.string.cam_front)) { useFront = !useFront }
             }
@@ -296,6 +328,7 @@ fun CameraView(
                 if (caps.directionMap) {
                     Text(stringResource(R.string.cam_covered, covered.count { it } * 100 / max(1, covered.size)), style = Tokens.type.small, color = Ink.copy(alpha = 0.7f))
                 }
+                if (aiPlaces > 0 && guide != null) Text(stringResource(R.string.cam_ai_tap), style = Tokens.type.small, color = Glow)
             }
             if (guide != null && closeLook) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -397,10 +430,73 @@ private fun Marks(overlay: VisionOverlay?, mirrored: Boolean) {
 }
 
 @Composable
-private fun Pills(marks: Int, still: Boolean, modifier: Modifier) {
+private fun Pills(marks: Int, still: Boolean, modifier: Modifier, aiPlaces: Int = 0) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Pill(pluralStringResource(R.plurals.cam_marked, marks, marks), if (marks > 0) Danger else Ink)
+        if (aiPlaces > 0) Pill(pluralStringResource(R.plurals.cam_ai_spots, aiPlaces, aiPlaces), Glow)
         if (!still) Pill(stringResource(R.string.cam_hold_still), Glow)
+    }
+}
+
+/** Where a camera-image point lands on screen, the same way [Marks] places its rings. */
+private class ImageFit(width: Float, height: Float, imageWidth: Int, imageHeight: Int, private val mirrored: Boolean, private val screenWidth: Float) {
+    val scale = max(width / imageWidth, height / imageHeight)
+    private val dx = (width - imageWidth * scale) / 2
+    private val dy = (height - imageHeight * scale) / 2
+
+    fun x(ix: Float): Float = (ix * scale + dx).let { if (mirrored) screenWidth - it else it }
+    fun y(iy: Float): Float = iy * scale + dy
+
+    fun imageX(sx: Float): Float = ((if (mirrored) screenWidth - sx else sx) - dx) / scale
+    fun imageY(sy: Float): Float = (sy - dy) / scale
+}
+
+/**
+ * The places the hiding-spot model sees, each boxed and named after its spot in the close
+ * look. Tapping a box starts the close look there.
+ */
+@Composable
+private fun SpotBoxes(overlay: SpotOverlay?, boxes: List<SpotBox>, mirrored: Boolean, names: List<String>, onTap: (Int) -> Unit) {
+    val measurer = rememberTextMeasurer()
+    val labelStyle = Tokens.type.caption.copy(color = Shade)
+    val tap by rememberUpdatedState(onTap)
+    val shown by rememberUpdatedState(boxes)
+    Canvas(
+        Modifier.fillMaxSize().pointerInput(overlay, mirrored) {
+            detectTapGestures { pos ->
+                val o = overlay ?: return@detectTapGestures
+                val fit = ImageFit(size.width.toFloat(), size.height.toFloat(), o.imageWidth, o.imageHeight, mirrored, size.width.toFloat())
+                val x = fit.imageX(pos.x)
+                val y = fit.imageY(pos.y)
+                shown.filter { it.contains(x, y) }.minByOrNull { (it.right - it.left) * (it.bottom - it.top) }?.let { tap(it.spot) }
+            }
+        },
+    ) {
+        val o = overlay ?: return@Canvas
+        val fit = ImageFit(size.width, size.height, o.imageWidth, o.imageHeight, mirrored, size.width)
+        val pad = 6.dp.toPx()
+        for (b in boxes) {
+            val left = min(fit.x(b.left), fit.x(b.right))
+            val right = max(fit.x(b.left), fit.x(b.right))
+            val top = fit.y(b.top)
+            val bottom = fit.y(b.bottom)
+            if (right - left < 8f || bottom - top < 8f) continue
+            drawRoundRect(Glow, Offset(left, top), Size(right - left, bottom - top), CornerRadius(12.dp.toPx()), style = Stroke(2.dp.toPx()))
+            val name = names.getOrNull(b.spot) ?: continue
+            val text = measurer.measure(
+                name,
+                labelStyle,
+                overflow = TextOverflow.Ellipsis,
+                maxLines = 1,
+                constraints = Constraints(maxWidth = (size.width * 0.7f).toInt().coerceAtLeast(1)),
+            )
+            val chipW = text.size.width + pad * 2
+            val chipH = text.size.height + pad
+            val chipX = left.coerceIn(0f, (size.width - chipW).coerceAtLeast(0f))
+            val chipY = (top - chipH - pad).let { if (it < 0f) top + pad else it }
+            drawRoundRect(Glow, Offset(chipX, chipY), Size(chipW, chipH), CornerRadius(chipH / 2))
+            drawText(text, topLeft = Offset(chipX + pad, chipY + pad / 2))
+        }
     }
 }
 

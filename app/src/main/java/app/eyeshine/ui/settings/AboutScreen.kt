@@ -33,6 +33,7 @@ private val credits = listOf(
     R.string.about_credit_unstyled,
     R.string.about_credit_lottie,
     R.string.about_credit_opencv,
+    R.string.about_credit_yolox,
     R.string.about_credit_litert,
     R.string.about_credit_oui,
 )

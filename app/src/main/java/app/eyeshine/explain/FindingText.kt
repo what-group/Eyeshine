@@ -35,6 +35,12 @@ object FindingText {
         FindingKind.UNPLUG_NOTHING -> c.getString(R.string.f_title_unplug_nothing, f.subject)
         FindingKind.UNPLUG_MAGNETIC -> c.getString(R.string.f_title_unplug_magnetic, f.subject)
         FindingKind.MAGNETIC_OBJECT -> c.getString(R.string.f_title_magnetic, f.subject)
+        FindingKind.TRACKER -> c.getString(
+            if (Reason.TRACKER_SEPARATED in f.reasons) R.string.f_title_tracker_away else R.string.f_title_tracker,
+            f.subject,
+        )
+        FindingKind.MICROPHONE -> c.getString(R.string.f_title_mic, f.subject)
+        FindingKind.ULTRASOUND -> c.getString(R.string.f_title_ultrasound, f.subject)
     }
 
     fun reasons(c: Context, f: Finding): List<String> {
@@ -65,16 +71,24 @@ object FindingText {
                 Reason.HIDDEN_NAME -> c.getString(R.string.r_hidden_name)
                 Reason.RTSP_STREAM -> c.getString(R.string.r_rtsp)
                 Reason.CAMERA_WEB_PAGE -> c.getString(R.string.r_web_page, p[ParamKeys.TITLE] ?: "")
+                Reason.TRACKER_TAG -> c.getString(R.string.r_tracker, p[ParamKeys.FAMILY] ?: "")
+                Reason.TRACKER_SEPARATED -> c.getString(R.string.r_tracker_away)
+                Reason.TRACKER_NEAR_OWNER -> c.getString(R.string.r_tracker_owner)
+                Reason.MIC_NAME -> c.getString(R.string.r_mic_name, p[ParamKeys.FAMILY] ?: "")
+                Reason.MIC_SERVICE -> c.getString(R.string.r_mic_service, p[ParamKeys.SERVICE] ?: "")
+                Reason.ULTRASONIC_TONE -> c.getString(R.string.r_ultrasound, p[ParamKeys.KHZ] ?: "", p[ParamKeys.SECONDS] ?: "")
             }
         }
         val extra = listOfNotNull(
             direction(c, f),
             p[ParamKeys.IP],
             p[ParamKeys.MODEL],
-            p[ParamKeys.ADDRESS]?.takeIf { f.kind == FindingKind.WIFI_HOTSPOT || f.kind == FindingKind.BLE_DEVICE },
+            p[ParamKeys.ADDRESS]?.takeIf { f.kind in addressKinds },
         )
         return lines + extra
     }
+
+    private val addressKinds = setOf(FindingKind.WIFI_HOTSPOT, FindingKind.BLE_DEVICE, FindingKind.TRACKER, FindingKind.MICROPHONE)
 
     fun direction(c: Context, f: Finding): String? {
         val az = f.azimuth ?: return null
@@ -99,6 +113,9 @@ object FindingText {
             FindingKind.UNPLUG_NOTHING -> R.string.ex_unplug_nothing
             FindingKind.UNPLUG_MAGNETIC -> R.string.ex_unplug_magnetic
             FindingKind.MAGNETIC_OBJECT -> R.string.ex_magnetic
+            FindingKind.TRACKER -> if (f.level == FindingLevel.LOOK_CLOSER) R.string.ex_tracker_flag else R.string.ex_tracker_note
+            FindingKind.MICROPHONE -> if (f.level == FindingLevel.LOOK_CLOSER) R.string.ex_mic_flag else R.string.ex_mic_note
+            FindingKind.ULTRASOUND -> R.string.ex_ultrasound
         },
     )
 

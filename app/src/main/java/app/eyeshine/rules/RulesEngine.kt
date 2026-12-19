@@ -17,13 +17,19 @@ import app.eyeshine.model.MagneticVerdict
 import app.eyeshine.model.ParamKeys
 import app.eyeshine.model.RadioSnapshot
 import app.eyeshine.model.Reason
+import app.eyeshine.model.TrackerBrand
+import app.eyeshine.model.TrackerState
+import app.eyeshine.model.TrackerTag
+import app.eyeshine.model.UltrasoundTone
 import app.eyeshine.model.UnplugResult
 import app.eyeshine.model.VisionKind
 import app.eyeshine.model.VisionMark
 import app.eyeshine.model.WifiAp
 import app.eyeshine.radio.CameraSignatures
+import app.eyeshine.radio.MicSignatures
 import app.eyeshine.radio.OuiDatabase
 import app.eyeshine.radio.OuiVendor
+import app.eyeshine.radio.TrackerSignatures
 import app.eyeshine.radio.VendorKind
 import app.eyeshine.radio.lan.LanKeys
 import java.util.Locale
@@ -43,8 +49,11 @@ import kotlin.math.sqrt
  *  4. Glint only with the torch on, fixed as you move (vision engine).
  *  5. A device vanishes after the unplug test.
  *  6. The magnetic field next to an idle object changes when it is switched off.
+ *  7. A location tag close by that is away from its owner, or doesn't say where its owner is.
+ *  8. A wireless microphone or voice recorder close by. Smart speakers are only notes.
  *
- * The magnetic scan only adds notes: metal and magnets move the reading too.
+ * The magnetic scan and the listening check only add notes: metal and magnets move the
+ * reading too, and plenty of electronics hum above what people can hear.
  */
 class RulesEngine(private val oui: OuiDatabase, val t: Thresholds = Thresholds()) {
 
@@ -104,6 +113,7 @@ class RulesEngine(private val oui: OuiDatabase, val t: Thresholds = Thresholds()
     }
 
     fun bleFindings(devices: List<BleDevice>): List<Finding> = devices.mapNotNull { d ->
+        d.tracker?.let { return@mapNotNull trackerFinding(d, it) }
         val reasons = mutableListOf<Reason>()
         val params = mutableMapOf(ParamKeys.RSSI to d.maxRssi.toString(), ParamKeys.ADDRESS to d.address)
         CameraSignatures.matchName(d.name)?.let {
@@ -126,6 +136,9 @@ class RulesEngine(private val oui: OuiDatabase, val t: Thresholds = Thresholds()
                 params[ParamKeys.VENDOR] = it.label
             }
         }
+        val cameraNamed = reasons.any { it == Reason.CAMERA_NAME || it == Reason.CAMERA_BT_COMPANY || it == Reason.CAMERA_VENDOR }
+        // A maker of cameras also makes speakers (Amazon, Google): the microphone match is the better description.
+        if (!cameraNamed) MicSignatures.matchName(d.name)?.let { return@mapNotNull bleMicFinding(d, it) }
         if (reasons.isEmpty()) return@mapNotNull null
         val strong = d.maxRssi >= t.bleStrongDbm
         reasons += if (strong) Reason.STRONG_SIGNAL else Reason.WEAK_SIGNAL
@@ -172,7 +185,7 @@ class RulesEngine(private val oui: OuiDatabase, val t: Thresholds = Thresholds()
             params[ParamKeys.TITLE] = it
         }
         val flagged = reasons.any { it != Reason.MAKER_VENDOR && it != Reason.MODULE_CHIP }
-        if (!flagged) return@mapNotNull null
+        if (!flagged) return@mapNotNull lanMicFinding(d, params)
         Finding(
             key = "lan:${d.key}",
             kind = FindingKind.LAN_DEVICE,
@@ -180,6 +193,90 @@ class RulesEngine(private val oui: OuiDatabase, val t: Thresholds = Thresholds()
             subject = d.name,
             reasons = reasons,
             params = params,
+        )
+    }
+
+    /**
+     * A location tag. One that says it's near its owner is a note: the owner's phone is
+     * close, so it's probably yours or a companion's. One that is away from its owner, or
+     * doesn't say, is a flag when it's close. AirPods are only ever a note: paired with an
+     * Android phone they always look away from their owner.
+     */
+    private fun trackerFinding(d: BleDevice, tag: TrackerTag): Finding {
+        val strong = d.maxRssi >= t.bleStrongDbm
+        val label = TrackerSignatures.label(tag.brand)
+        val reasons = buildList {
+            add(Reason.TRACKER_TAG)
+            when (tag.state) {
+                TrackerState.SEPARATED -> add(Reason.TRACKER_SEPARATED)
+                TrackerState.NEAR_OWNER -> add(Reason.TRACKER_NEAR_OWNER)
+                TrackerState.UNKNOWN -> Unit
+            }
+            add(if (strong) Reason.STRONG_SIGNAL else Reason.WEAK_SIGNAL)
+        }
+        val level = when {
+            tag.brand == TrackerBrand.AIRPODS || tag.state == TrackerState.NEAR_OWNER -> FindingLevel.NOTE
+            strong -> FindingLevel.LOOK_CLOSER
+            else -> FindingLevel.NOTE
+        }
+        return Finding(
+            key = "ble:${d.address.uppercase(Locale.ROOT)}",
+            kind = FindingKind.TRACKER,
+            level = level,
+            subject = label,
+            reasons = reasons,
+            params = mapOf(ParamKeys.RSSI to d.maxRssi.toString(), ParamKeys.ADDRESS to d.address, ParamKeys.FAMILY to label),
+        )
+    }
+
+    /** Wireless microphones and recorders close by are a flag; smart speakers are a note. */
+    private fun bleMicFinding(d: BleDevice, m: MicSignatures.Match): Finding {
+        val strong = d.maxRssi >= t.bleStrongDbm
+        return Finding(
+            key = "ble:${d.address.uppercase(Locale.ROOT)}",
+            kind = FindingKind.MICROPHONE,
+            level = if (strong && m.kind != MicSignatures.Kind.VOICE_ASSISTANT) FindingLevel.LOOK_CLOSER else FindingLevel.NOTE,
+            subject = d.name?.takeIf { it.isNotBlank() } ?: d.address,
+            reasons = listOf(Reason.MIC_NAME, if (strong) Reason.STRONG_SIGNAL else Reason.WEAK_SIGNAL),
+            params = mapOf(ParamKeys.RSSI to d.maxRssi.toString(), ParamKeys.ADDRESS to d.address, ParamKeys.FAMILY to m.family),
+        )
+    }
+
+    /** A smart speaker or display on the room's Wi-Fi. Usually in plain sight, so a note. */
+    private fun lanMicFinding(d: LanDevice, base: Map<String, String>): Finding? {
+        val match = MicSignatures.matchName(d.name) ?: MicSignatures.matchName(d.details["model"])
+        val service = d.services.firstNotNullOfOrNull { MicSignatures.voiceServiceTypes[it] }
+        if (match == null && service == null) return null
+        val params = base.toMutableMap()
+        val reasons = buildList {
+            if (match != null) {
+                add(Reason.MIC_NAME)
+                params[ParamKeys.FAMILY] = match.family
+            }
+            if (service != null) {
+                add(Reason.MIC_SERVICE)
+                params[ParamKeys.SERVICE] = service
+            }
+        }
+        return Finding(
+            key = "lan:${d.key}",
+            kind = FindingKind.MICROPHONE,
+            level = FindingLevel.NOTE,
+            subject = d.name,
+            reasons = reasons,
+            params = params,
+        )
+    }
+
+    fun ultrasoundFinding(tone: UltrasoundTone): Finding {
+        val khz = String.format(Locale.ROOT, "%.1f", tone.khz)
+        return Finding(
+            key = "ultrasound:${tone.at}:$khz",
+            kind = FindingKind.ULTRASOUND,
+            level = FindingLevel.NOTE,
+            subject = "$khz kHz",
+            reasons = listOf(Reason.ULTRASONIC_TONE),
+            params = mapOf(ParamKeys.KHZ to khz, ParamKeys.SECONDS to String.format(Locale.ROOT, "%.0f", tone.seconds)),
         )
     }
 

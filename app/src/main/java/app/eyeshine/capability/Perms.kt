@@ -26,6 +26,8 @@ object Perms {
 
     fun camera(ctx: Context) = has(ctx, Manifest.permission.CAMERA)
 
+    fun mic(ctx: Context) = has(ctx, Manifest.permission.RECORD_AUDIO)
+
     val localNetworkApplies: Boolean get() = Build.VERSION.SDK_INT >= API_LOCAL_NETWORK
 
     fun localNetwork(ctx: Context) = !localNetworkApplies || has(ctx, ACCESS_LOCAL_NETWORK)

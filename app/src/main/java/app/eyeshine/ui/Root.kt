@@ -48,6 +48,7 @@ import app.eyeshine.ui.shared.Problem
 import app.eyeshine.ui.shared.ProblemSheet
 import app.eyeshine.ui.shared.ReportPreview
 import app.eyeshine.ui.theme.Tokens
+import app.eyeshine.ui.tools.ListenTool
 import app.eyeshine.ui.tools.MagnetTool
 import app.eyeshine.ui.tools.UnplugTool
 import app.eyeshine.ui.welcome.SplashScreen
@@ -66,6 +67,7 @@ sealed interface Route {
     data object Limits : Route
     data object Unplug : Route
     data object Magnet : Route
+    data object Listen : Route
     data object Terms : Route
     data object About : Route
     data class Preview(val path: String) : Route
@@ -151,6 +153,7 @@ private fun Main(container: AppContainer) {
             Route.Limits -> LimitsScreen(onBack = nav::pop)
             Route.Unplug -> UnplugTool(room, container, onBack = nav::pop)
             Route.Magnet -> MagnetTool(room, container, onBack = nav::pop)
+            Route.Listen -> ListenTool(room, container, onBack = nav::pop)
         }
     }
     UpdateReadyDialog(container)

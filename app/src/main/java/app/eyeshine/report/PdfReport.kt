@@ -96,6 +96,10 @@ class PdfReport(private val context: Context) {
             c.getString(R.string.check_magnetic),
             status(ch.magnetic) + if (ch.magnetic.ran) " · " + c.getString(R.string.check_magnetic_detail, ch.magnetic.count, ch.magnetic.flagged) else "",
         )
+        row(
+            c.getString(R.string.check_listen),
+            status(ch.ultrasound) + if (ch.ultrasound.ran) " · " + c.resources.getQuantityString(R.plurals.listen_tones, ch.ultrasound.count, ch.ultrasound.count) else "",
+        )
 
         if (ch.coverageAvailable && (ch.irCoverage.isNotEmpty() || ch.lensCoverage.isNotEmpty())) {
             heading(c.getString(R.string.pdf_coverage))

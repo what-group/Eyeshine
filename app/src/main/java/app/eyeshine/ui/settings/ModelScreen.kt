@@ -24,6 +24,7 @@ import app.eyeshine.AppContainer
 import app.eyeshine.R
 import app.eyeshine.data.ExplanationSource
 import app.eyeshine.explain.Download
+import app.eyeshine.explain.LlmExplainer
 import app.eyeshine.explain.NanoStatus
 import app.eyeshine.model.Finding
 import app.eyeshine.model.FindingKind
@@ -45,7 +46,6 @@ import app.eyeshine.ui.components.Variant
 import app.eyeshine.ui.theme.Tokens
 import com.composeunstyled.Text
 import com.google.mlkit.genai.common.DownloadStatus
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 @Composable
@@ -102,11 +102,12 @@ private fun NanoCard(container: AppContainer, status: NanoStatus, onStatus: (Nan
 private fun DownloadCard(container: AppContainer) {
     val context = LocalContext.current
     val explainer = container.explainer
+    val downloader = explainer.downloader
     val option = remember { explainer.option }
-    val state by explainer.downloader.state.collectAsState()
+    val state by downloader.state.collectAsState()
     var version by remember { mutableIntStateOf(0) }
-    var job by remember { mutableStateOf<Job?>(null) }
     val file = remember(version, state) { explainer.modelFile() }
+    val crashed = remember(version) { explainer.llm.crashed }
     val metered = remember { context.getSystemService(ConnectivityManager::class.java)?.isActiveNetworkMetered == true }
     val size = Formatter.formatShortFileSize(context, option.bytes)
     Card(Modifier.fillMaxWidth(), accent = if (file != null) Tokens.colors.glow else null) {
@@ -119,13 +120,15 @@ private fun DownloadCard(container: AppContainer) {
             Heading(if (file != null) stringResource(R.string.model_ready_named, option.name) else option.name, style = Tokens.type.heading)
         }
         when (val s = state) {
-            is Download.Running -> {
-                Progress(s.done.toFloat() / s.total)
-                Muted(stringResource(R.string.model_progress, Formatter.formatShortFileSize(context, s.done), size))
-                Button(stringResource(R.string.action_cancel), {
-                    job?.cancel()
-                    explainer.downloader.reset()
-                }, Modifier.fillMaxWidth(), variant = Variant.OUTLINE)
+            Download.Starting, is Download.Running -> {
+                if (s is Download.Running) {
+                    Progress(s.done.toFloat() / s.total)
+                    Muted(stringResource(R.string.model_progress, Formatter.formatShortFileSize(context, s.done), size))
+                } else {
+                    Progress(null)
+                    Muted(stringResource(R.string.model_connecting))
+                }
+                Button(stringResource(R.string.action_cancel), downloader::cancel, Modifier.fillMaxWidth(), variant = Variant.OUTLINE)
             }
             Download.Checking -> {
                 Progress(null)
@@ -135,13 +138,18 @@ private fun DownloadCard(container: AppContainer) {
                 if (s is Download.Failed) Text(stringResource(failText(s.reason)), style = Tokens.type.small, color = Tokens.colors.destructive)
                 if (file == null) {
                     Muted(stringResource(if (metered) R.string.model_size_metered else R.string.model_size, size))
-                    Button(stringResource(R.string.model_download, size), {
-                        job = container.scope.launch {
-                            explainer.downloader.fetch(option)
-                            version++
-                        }
-                    }, Modifier.fillMaxWidth(), icon = Icon.DOWNLOAD)
+                    Button(stringResource(R.string.model_download, size), { downloader.start(option) }, Modifier.fillMaxWidth(), icon = Icon.DOWNLOAD)
                 } else {
+                    if (crashed.isNotEmpty()) {
+                        Muted(
+                            stringResource(if (LlmExplainer.CPU in crashed) R.string.model_crashed_all else R.string.model_crashed_gpu),
+                            style = Tokens.type.body,
+                        )
+                        Button(stringResource(R.string.model_try_again), {
+                            explainer.llm.forgetCrashes()
+                            version++
+                        }, Modifier.fillMaxWidth(), variant = Variant.SECONDARY)
+                    }
                     Button(stringResource(R.string.model_remove), {
                         container.scope.launch {
                             explainer.removeModel()

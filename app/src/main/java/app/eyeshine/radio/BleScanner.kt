@@ -106,13 +106,16 @@ class BleScanner(private val context: Context) {
         val address = r.device?.address ?: return
         val record = r.scanRecord
         val name = record?.deviceName?.trim()?.takeIf { it.isNotEmpty() }
-        val companies = buildList {
-            record?.manufacturerSpecificData?.let { data -> for (i in 0 until data.size()) add(data.keyAt(i)) }
+        val companyData = buildMap {
+            record?.manufacturerSpecificData?.let { data -> for (i in 0 until data.size()) put(data.keyAt(i), data.valueAt(i) ?: ByteArray(0)) }
         }
+        val companies = companyData.keys.toList()
         val uuids = record?.serviceUuids.orEmpty().map(::shortUuid)
+        val serviceData = record?.serviceData.orEmpty().entries.associate { (k, v) -> shortUuid(k) to (v ?: ByteArray(0)) }
+        val tracker = TrackerSignatures.classify(companyData, serviceData, uuids, name, record?.advertiseFlags ?: -1)
         seen.compute(address) { _, old ->
             if (old == null) {
-                BleDevice(address, name, r.rssi, r.rssi, companies, uuids, 1)
+                BleDevice(address, name, r.rssi, r.rssi, companies, uuids, 1, tracker)
             } else {
                 old.copy(
                     name = old.name ?: name,
@@ -121,6 +124,7 @@ class BleScanner(private val context: Context) {
                     companyIds = (old.companyIds + companies).distinct(),
                     serviceUuids = (old.serviceUuids + uuids).distinct(),
                     packets = old.packets + 1,
+                    tracker = TrackerSignatures.merge(old.tracker, tracker),
                 )
             }
         }

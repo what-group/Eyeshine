@@ -6,6 +6,7 @@
     <string name="about_credit_opencv">OpenCV</string>
     <string name="about_credit_oui">Maker list from the IEEE, via Wireshark</string>
     <string name="about_credit_unstyled">Compose Unstyled</string>
+    <string name="about_credit_yolox">YOLOX object detector</string>
     <string name="about_credits">Built with</string>
     <string name="about_license">Apache License 2.0 · © 2026 What Group</string>
     <string name="about_line">A free, open-source app that finds signs of hidden cameras with just your phone.</string>
@@ -22,6 +23,11 @@
     <string name="appearance_dark">Dark</string>
     <string name="appearance_light">Light</string>
     <string name="appearance_system">Match phone</string>
+    <plurals name="cam_ai_spots">
+        <item quantity="one">AI: %1$d place to check</item>
+        <item quantity="other">AI: %1$d places to check</item>
+    </plurals>
+    <string name="cam_ai_tap">Tap a box to look closer at that place.</string>
     <string name="cam_allow">Allow camera</string>
     <string name="cam_auto_lens">Turn slowly. Shines get a ring.</string>
     <string name="cam_auto_night">Dark room. Turn slowly to find night lights.</string>
@@ -80,6 +86,7 @@
     <string name="check_ir">Infrared check</string>
     <string name="check_lan">Cameras on the room’s Wi-Fi</string>
     <string name="check_lens">Lens check</string>
+    <string name="check_listen">Listening check</string>
     <string name="check_magnetic">Magnetic scan</string>
     <string name="check_magnetic_detail">%1$d objects, %2$d strong</string>
     <string name="check_marked">%1$d marked</string>
@@ -89,6 +96,7 @@
         <item quantity="other">%d objects tested</item>
     </plurals>
     <string name="check_row_lens">Lens shine</string>
+    <string name="check_row_listen">Hidden tones</string>
     <string name="check_row_magnet">Magnet check</string>
     <string name="check_row_night">Night-vision lights</string>
     <string name="check_row_unplug">Unplug test</string>
@@ -110,6 +118,11 @@
     <string name="ex_lan">A device on this room’s Wi-Fi presents itself as a camera. It may be a declared security camera or a hidden one. Ask the staff what it is, and look for it.</string>
     <string name="ex_lens">Something here shines back the way a camera lens does. Shiny screws, glass and plastic can do this too, so look at the spot closely with a light.</string>
     <string name="ex_magnetic">Something magnetic is inside or behind this: a battery, a magnet, a motor or metal. If it shouldn’t hold any of these, look at it closely for a small hole or lens, and check its back and base.</string>
+    <string name="ex_mic_flag">A device that picks up sound is close by: a wireless microphone or a voice recorder. They’re small and easy to hide. If it isn’t yours, use Find it and look at chargers, pens, clocks and decorations.</string>
+    <string name="ex_mic_note">This device has microphones, like a smart speaker. It’s often the host’s and in plain sight, but it can listen. If you don’t want it listening, ask the host about it or unplug it while you stay.</string>
+    <string name="ex_tracker_flag">A location tag is close and isn’t near its owner’s phone. If it isn’t yours, someone could use it to follow where you go. Use Find it and check bags, pockets, coats, the car and under furniture. If you find one that isn’t yours and you’re worried, contact the police or a support service before you switch it off, because its owner may notice.</string>
+    <string name="ex_tracker_note">A location tag is nearby. Its owner is close or its signal is weak, so it may belong to you, someone with you or a neighbour. If you don’t own one, use Find it, and scan again later somewhere else to see if it comes with you.</string>
+    <string name="ex_ultrasound">Something near you keeps playing a sound too high for most people to hear. Some tracking beacons and apps signal phones this way, and some electronics whine this high on their own. Listen again while you walk around: the tone gets stronger near where it comes from.</string>
     <string name="ex_unplug_flag">A device disappeared when you unplugged this. Look closer at it. Don’t open or damage it: take a photo and ask for help.</string>
     <string name="ex_unplug_magnetic">Something inside this was using power until you switched it off. That’s expected for a clock, lamp or TV, but a charger or adapter with nothing connected should use almost none. If nothing was connected, look closer at it: don’t open it, take a photo and ask for help.</string>
     <string name="ex_unplug_nothing">No Wi-Fi or Bluetooth device disappeared when you unplugged this. A camera that records to a memory card wouldn’t show up in this test, so still look at it closely.</string>
@@ -125,6 +138,10 @@
     <string name="f_title_lens">A shine like a camera lens</string>
     <string name="f_title_lens_at">A shine like a camera lens: %1$s</string>
     <string name="f_title_magnetic">Strong magnet reading: %1$s</string>
+    <string name="f_title_mic">Device that can pick up sound: %1$s</string>
+    <string name="f_title_tracker">Location tag nearby: %1$s</string>
+    <string name="f_title_tracker_away">Location tag away from its owner: %1$s</string>
+    <string name="f_title_ultrasound">Tone too high to hear: %1$s</string>
     <string name="f_title_unplug">Something went quiet when you switched off: %1$s</string>
     <string name="f_title_unplug_magnetic">It used power until you switched it off: %1$s</string>
     <string name="f_title_unplug_nothing">Nothing went quiet when you switched off: %1$s</string>
@@ -141,7 +158,10 @@
     <string name="find_warmer">Getting closer</string>
     <string name="finding_by_ai">Written on this phone by AI. The checks decide what’s flagged.</string>
     <string name="finding_dismissed">Not a camera</string>
+    <string name="finding_dismissed_known">You know this one</string>
+    <string name="finding_dismissed_section">Marked by you</string>
     <string name="finding_find">Find it</string>
+    <string name="finding_mine">I know what it is</string>
     <string name="finding_next">What to do</string>
     <string name="finding_not_camera">It’s not a camera</string>
     <string name="finding_photo">Photo</string>
@@ -172,11 +192,33 @@
     <string name="limits_can_find_3">Cameras with night-vision lights</string>
     <string name="limits_can_find_4">Lenses you can see that shine back at a light</string>
     <string name="limits_can_find_5">Gadgets that hide a battery, magnet or power use</string>
+    <string name="limits_can_find_6">Bluetooth trackers such as AirTags, SmartTags and Tiles</string>
+    <string name="limits_can_find_7">Wireless microphones and smart speakers that send a signal</string>
+    <string name="limits_can_find_8">High-pitched beacons your phone’s microphone can hear</string>
     <string name="limits_cant_find">Can’t find</string>
     <string name="limits_cant_find_1">Wired cameras with no lights, if you can’t see the lens</string>
     <string name="limits_cant_find_2">Cameras on a Wi-Fi you haven’t joined</string>
     <string name="limits_cant_find_3">“No-glow” night vision, which phone cameras barely see</string>
+    <string name="limits_cant_find_4">Bugs that use a SIM card, and recorders that only store sound</string>
+    <string name="limits_cant_find_5">GPS trackers that report over the mobile network</string>
     <string name="limits_intro">No app finds every camera. Always look yourself too.</string>
+    <string name="listen_denied">This check needs the microphone. Nothing is recorded.</string>
+    <string name="listen_failed">The microphone didn’t start. Another app may be using it.</string>
+    <string name="listen_heard">Heard so far</string>
+    <string name="listen_intro">Some tracking beacons and gadgets give off sounds too high for people to hear. Your phone’s microphone can pick up many of them.</string>
+    <string name="listen_none">No steady high tone so far. A phone microphone can’t hear everything, so keep looking yourself too.</string>
+    <string name="listen_now">Loudest high tone now: %1$s kHz</string>
+    <string name="listen_privacy">Sound is checked on this phone as it comes in. Nothing is recorded or saved.</string>
+    <string name="listen_quiet">No steady high tone right now</string>
+    <string name="listen_start">Start listening</string>
+    <string name="listen_stop">Stop and save</string>
+    <string name="listen_title">Listen for hidden tones</string>
+    <string name="listen_tone_row">%1$s kHz for %2$s s</string>
+    <plurals name="listen_tones">
+        <item quantity="one">%1$d steady tone</item>
+        <item quantity="other">%1$d steady tones</item>
+    </plurals>
+    <string name="listen_walk">Walk slowly around the room. Hold the phone near chargers, clocks, speakers and smart devices for a few seconds each.</string>
     <string name="mag_baseline">Hold the phone in the air…</string>
     <string name="mag_calibrate">Wave the phone in a figure 8 to fix the compass.</string>
     <string name="mag_choose">What are you checking?</string>
@@ -194,6 +236,9 @@
     <string name="mag_title">Is there a battery or motor inside?</string>
     <string name="model_blocked">The AI’s answer broke a rule, so the fixed sentence was used.</string>
     <string name="model_checking">Checking the file…</string>
+    <string name="model_connecting">Connecting…</string>
+    <string name="model_crashed_gpu">The AI closed the app when it ran on this phone’s graphics chip, so it now runs on the main processor. It’s slower, but works.</string>
+    <string name="model_crashed_all">The AI closed the app on this phone, so results use plain sentences.</string>
     <string name="model_download">Download (%1$s)</string>
     <string name="model_enabled">Use smart explanations</string>
     <string name="model_fail_corrupt">The file was damaged. Try again.</string>
@@ -211,6 +256,7 @@
     <string name="model_size_metered">You’re on mobile data. It downloads %1$s once.</string>
     <string name="model_test">Try an explanation</string>
     <string name="model_testing">Writing…</string>
+    <string name="model_try_again">Try the AI again</string>
     <string name="model_unsupported">This phone doesn’t have enough memory, so results use plain sentences.</string>
     <string name="pdf_checks">What the app checked</string>
     <string name="pdf_coverage">Directions checked (10° slices, north at top)</string>
@@ -242,6 +288,8 @@
     <string name="perm_location_off">Location is off. Android won’t share Wi-Fi results until it’s on.</string>
     <string name="perm_location_settings">Turn on location</string>
     <string name="perm_location_used">Android shares Wi-Fi results only with this</string>
+    <string name="perm_mic">Microphone</string>
+    <string name="perm_mic_used">Listens for tones too high to hear</string>
     <string name="perm_nearby">Nearby devices</string>
     <string name="perm_nearby_used">Listens for Bluetooth devices</string>
     <string name="perm_not_allowed">Not allowed</string>
@@ -283,6 +331,8 @@
     <string name="r_magnetic_same">The magnet reading next to it didn’t change when you switched it off.</string>
     <string name="r_magnetic_strong">The magnet reading jumped next to it.</string>
     <string name="r_maker_vendor">It’s made by %1$s, which also makes cameras.</string>
+    <string name="r_mic_name">Its name matches %1$s.</string>
+    <string name="r_mic_service">It offers %1$s, a service of devices you can talk to.</string>
     <string name="r_module_chip">It uses a chip from %1$s, found in many cheap cameras and smart plugs.</string>
     <string name="r_nothing_vanished">No Wi-Fi or Bluetooth device disappeared.</string>
     <string name="r_onvif">It answered like a network camera does.</string>
@@ -290,6 +340,10 @@
     <string name="r_setup_mode">It looks like a smart gadget waiting to be set up.</string>
     <string name="r_ssdp">It describes itself as a camera.</string>
     <string name="r_strong">Strong signal (%1$s), so it’s probably in or next to this room.</string>
+    <string name="r_tracker">Its Bluetooth signal is a location tag’s (%1$s). Tags tell their owner where they are.</string>
+    <string name="r_tracker_away">It says it has been away from its owner for a while. That’s when phones warn the people it travels with.</string>
+    <string name="r_tracker_owner">It says its owner’s phone is close by, so it probably belongs to you or someone near you.</string>
+    <string name="r_ultrasound">The microphone heard a steady %1$s kHz tone for %2$s seconds. Most adults can’t hear sounds this high.</string>
     <string name="r_vanished">Gone after the unplug: %1$s.</string>
     <string name="r_video_service">It offers video (%1$s).</string>
     <string name="r_weak">Weak signal (%1$s), so it may be in another room.</string>
@@ -334,6 +388,7 @@
     <string name="scan_running">Listening…</string>
     <string name="scan_same_wifi">Same Wi-Fi %1$d</string>
     <string name="scan_title">Scan this room</string>
+    <string name="scan_tracker_device">%1$s (tracker)</string>
     <string name="scan_unnamed">No name</string>
     <string name="scan_wait">Android allows only a few Wi-Fi scans. Next one in %1$s.</string>
     <string name="scan_wifi">Wi-Fi %1$d</string>

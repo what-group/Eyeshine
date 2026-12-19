@@ -16,6 +16,10 @@ import app.eyeshine.model.ParamKeys
 import app.eyeshine.model.Presence
 import app.eyeshine.model.RadioSnapshot
 import app.eyeshine.model.Reason
+import app.eyeshine.model.TrackerBrand
+import app.eyeshine.model.TrackerState
+import app.eyeshine.model.TrackerTag
+import app.eyeshine.model.UltrasoundTone
 import app.eyeshine.model.UnplugResult
 import app.eyeshine.model.VisionKind
 import app.eyeshine.model.VisionMark
@@ -329,5 +333,78 @@ class RulesEngineTest {
     fun `web page titles are read from the html`() {
         assertEquals("DVR Login", PortProbe.titleOf("<html><head><TITLE>\n DVR   Login </TITLE></head>"))
         assertNull(PortProbe.titleOf("HTTP/1.0 404 Not Found"))
+    }
+
+    private fun tag(brand: TrackerBrand, state: TrackerState, rssi: Int, address: String = "AA:BB:CC:DD:EE:01") =
+        BleDevice(address, rssi = rssi, maxRssi = rssi, tracker = TrackerTag(brand, state))
+
+    @Test
+    fun `a close tracker away from its owner is flagged`() {
+        val f = rules.bleFindings(listOf(tag(TrackerBrand.AIRTAG, TrackerState.SEPARATED, -55))).single()
+        assertEquals(FindingKind.TRACKER, f.kind)
+        assertEquals(FindingLevel.LOOK_CLOSER, f.level)
+        assertEquals(listOf(Reason.TRACKER_TAG, Reason.TRACKER_SEPARATED, Reason.STRONG_SIGNAL), f.reasons)
+        assertEquals("AirTag", f.params[ParamKeys.FAMILY])
+        assertEquals("AA:BB:CC:DD:EE:01", f.params[ParamKeys.ADDRESS])
+    }
+
+    @Test
+    fun `a tracker near its owner, a far one and airpods are notes`() {
+        val found = rules.bleFindings(
+            listOf(
+                tag(TrackerBrand.SMARTTAG, TrackerState.NEAR_OWNER, -45, "AA:BB:CC:DD:EE:02"),
+                tag(TrackerBrand.AIRTAG, TrackerState.SEPARATED, -85, "AA:BB:CC:DD:EE:03"),
+                tag(TrackerBrand.AIRPODS, TrackerState.SEPARATED, -40, "AA:BB:CC:DD:EE:04"),
+            ),
+        )
+        assertEquals(3, found.size)
+        assertTrue(found.all { it.kind == FindingKind.TRACKER && it.level == FindingLevel.NOTE })
+    }
+
+    @Test
+    fun `a close tag that doesn't report its owner is flagged`() {
+        assertEquals(FindingLevel.LOOK_CLOSER, rules.bleFindings(listOf(tag(TrackerBrand.TILE, TrackerState.UNKNOWN, -50))).single().level)
+        assertEquals(FindingLevel.NOTE, rules.bleFindings(listOf(tag(TrackerBrand.TILE, TrackerState.UNKNOWN, -80))).single().level)
+    }
+
+    @Test
+    fun `wireless microphones close by are flagged, smart speakers are notes`() {
+        val mic = BleDevice("AA:BB:CC:00:00:01", "DJI MIC-2A41", -50)
+        val echo = BleDevice("AA:BB:CC:00:00:02", "Echo Dot-4FX", -40)
+        val far = BleDevice("AA:BB:CC:00:00:03", "Voice Recorder", -88)
+        val found = rules.bleFindings(listOf(mic, echo, far)).associateBy { it.subject }
+        assertEquals(FindingKind.MICROPHONE, found.getValue("DJI MIC-2A41").kind)
+        assertEquals(FindingLevel.LOOK_CLOSER, found.getValue("DJI MIC-2A41").level)
+        assertEquals(FindingLevel.NOTE, found.getValue("Echo Dot-4FX").level)
+        assertEquals(FindingLevel.NOTE, found.getValue("Voice Recorder").level)
+        assertEquals("DJI wireless microphones", found.getValue("DJI MIC-2A41").params[ParamKeys.FAMILY])
+    }
+
+    @Test
+    fun `a camera name wins over a microphone name`() {
+        val f = rules.bleFindings(listOf(BleDevice("AA:BB:CC:00:00:09", "SpyCam mic", -50))).single()
+        assertEquals(FindingKind.BLE_DEVICE, f.kind)
+    }
+
+    @Test
+    fun `smart speakers on the wifi are microphone notes`() {
+        val nest = LanDevice("10.0.0.20", "Kitchen speaker", "10.0.0.20", setOf(LanSource.MDNS), listOf("_googlecast._tcp"), mapOf("model" to "Google Nest Mini"))
+        val echo = LanDevice("10.0.0.21", "Amazon-1A2B", "10.0.0.21", setOf(LanSource.MDNS), listOf("_amzn-wplay._tcp"))
+        val tv = LanDevice("10.0.0.22", "Living room TV", "10.0.0.22", setOf(LanSource.MDNS), listOf("_googlecast._tcp"), mapOf("model" to "Chromecast"))
+        val found = rules.lanFindings(listOf(nest, echo, tv))
+        assertEquals(listOf("lan:10.0.0.20", "lan:10.0.0.21"), found.map { it.key })
+        assertTrue(found.all { it.kind == FindingKind.MICROPHONE && it.level == FindingLevel.NOTE })
+        assertTrue(Reason.MIC_NAME in found[0].reasons)
+        assertTrue(Reason.MIC_SERVICE in found[1].reasons)
+    }
+
+    @Test
+    fun `a steady high tone is a note`() {
+        val f = rules.ultrasoundFinding(UltrasoundTone(18.62f, 6.4f, 25f, 1_000L))
+        assertEquals(FindingKind.ULTRASOUND, f.kind)
+        assertEquals(FindingLevel.NOTE, f.level)
+        assertEquals("18.6", f.params[ParamKeys.KHZ])
+        assertEquals("6", f.params[ParamKeys.SECONDS])
+        assertEquals("18.6 kHz", f.subject)
     }
 }

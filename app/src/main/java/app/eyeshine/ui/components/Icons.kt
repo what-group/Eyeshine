@@ -24,6 +24,7 @@ enum class Icon(val directional: Boolean = false) {
     SCAN, CAMERA, SETTINGS, WIFI, BLUETOOTH, NETWORK, LENS, MOON, PLUG, MAGNET,
     FIND, LIST, TUBE, ALERT, CHECK, CHEVRON(true), BACK(true), CLOSE, INFO, SPEAKER, SHARE,
     DOWNLOAD, TRASH, DOOR(true), SPARK, PHONE, TORCH, ZOOM, FLIP, BELL, EYE, GITHUB,
+    TRACKER, MIC, WAVE,
 }
 
 @Composable
@@ -99,6 +100,33 @@ private class Pen(val scope: DrawScope, val u: Float, val color: Color, val stro
         Icon.BELL -> bell()
         Icon.EYE -> eye()
         Icon.GITHUB -> github()
+        Icon.TRACKER -> tracker()
+        Icon.MIC -> mic()
+        Icon.WAVE -> wave()
+    }
+
+    /** A round tag on a key ring. */
+    private fun tracker() {
+        circle(12f, 14f, 7.5f)
+        circle(12f, 14f, 2f, fill = true)
+        circle(12f, 4f, 2f)
+        line(12f, 6f, 12f, 6.5f)
+    }
+
+    private fun mic() {
+        rect(9f, 2.5f, 6f, 11.5f, 3f)
+        arc(12f, 10.5f, 6.5f, 0f, 180f)
+        line(12f, 17f, 12f, 21.5f)
+        line(8.5f, 21.5f, 15.5f, 21.5f)
+    }
+
+    /** Sound going out both ways from a point. */
+    private fun wave() {
+        circle(12f, 12f, 1.3f, fill = true)
+        arc(12f, 12f, 4.5f, -45f, 90f)
+        arc(12f, 12f, 4.5f, 135f, 90f)
+        arc(12f, 12f, 8.5f, -45f, 90f)
+        arc(12f, 12f, 8.5f, 135f, 90f)
     }
 
     private fun scan() {

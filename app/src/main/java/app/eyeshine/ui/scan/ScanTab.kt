@@ -58,6 +58,7 @@ import app.eyeshine.ui.room.StepOutPhase
 import app.eyeshine.ui.room.radioKinds
 import app.eyeshine.ui.shared.FindingRow
 import app.eyeshine.ui.shared.FindingSheet
+import app.eyeshine.ui.shared.bluetoothAddress
 import app.eyeshine.ui.shared.formatCountdown
 import app.eyeshine.ui.shared.rememberNow
 import app.eyeshine.ui.shared.secondsLeft
@@ -81,6 +82,7 @@ fun ScanTab(room: RoomViewModel, ui: RoomUi, container: AppContainer, nav: Nav) 
         camera = { nav.tab = Tab.CAMERA },
         unplug = { nav.push(Route.Unplug) },
         magnet = { nav.push(Route.Magnet) },
+        listen = { nav.push(Route.Listen) },
         places = { sheet = ScanSheet.PLACES },
         tube = { sheet = ScanSheet.TUBE },
         found = { nav.push(Route.Found) },
@@ -213,14 +215,14 @@ private fun Results(ui: RoomUi, presence: Map<String, Presence>, onOpen: (Stored
         worth.forEach { FindingRow(it, presence[it.finding.key]) { onOpen(it) } }
     }
     if (dismissed.isNotEmpty()) {
-        SectionLabel(stringResource(R.string.finding_dismissed))
+        SectionLabel(stringResource(R.string.finding_dismissed_section))
         dismissed.forEach { FindingRow(it, presence[it.finding.key]) { onOpen(it) } }
     }
 }
 
 @Composable
 private fun StepOutRow(room: RoomViewModel, ui: RoomUi) {
-    val candidates = ui.findings.count { (it.finding.kind == FindingKind.BLE_DEVICE || it.finding.kind == FindingKind.WIFI_HOTSPOT) && !it.dismissed }
+    val candidates = ui.findings.count { (it.finding.kind == FindingKind.WIFI_HOTSPOT || bluetoothAddress(it.finding) != null) && !it.dismissed }
     if (candidates == 0 || ui.radio.running || ui.radio.snapshot == null) return
     Group {
         ListRow(

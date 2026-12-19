@@ -16,6 +16,10 @@
     <!-- Camera: infrared and lens checks (camera + torch). -->
     <uses-permission android:name="android.permission.CAMERA" />
 
+    <!-- Microphone: the listening check for tones too high to hear. Asked only when the
+         check starts. Sound is analysed in memory as it arrives; nothing is recorded. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+
     <!-- Local network (Android 17): find cameras on the room's Wi-Fi with mDNS,
          WS-Discovery and SSDP. Eyeshine never port-scans and never connects to devices. -->
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
@@ -33,6 +37,7 @@
     <!-- Every feature is optional: the app turns checks on or off per phone. -->
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.camera.flash" android:required="false" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <uses-feature android:name="android.hardware.bluetooth" android:required="false" />
     <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
     <uses-feature android:name="android.hardware.wifi" android:required="false" />

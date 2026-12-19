@@ -94,6 +94,19 @@ class VisionSession(
     private val _overlay = MutableStateFlow<VisionOverlay?>(null)
     val overlay: StateFlow<VisionOverlay?> = _overlay.asStateFlow()
 
+    private val _spots = MutableStateFlow<SpotOverlay?>(null)
+
+    /** Places the hiding-spot model points at during the lens check, if it's enabled. */
+    val spots: StateFlow<SpotOverlay?> = _spots.asStateFlow()
+
+    @Volatile private var spotWatcher: SpotWatcher? = null
+
+    /** Starts pointing out hiding spots in the lens check. */
+    fun enableSpots(detector: SpotDetector) {
+        if (closed || spotWatcher != null) return
+        spotWatcher = SpotWatcher(detector, _spots)
+    }
+
     private var buffer = ByteArray(0)
     private var focal = 0f
     private var focalFor = 0
@@ -150,6 +163,8 @@ class VisionSession(
         val engine = engine(k)
         engine.process(frame)
         _overlay.value = engine.overlay.value
+        // Objects can't be recognised in the dark of the night-vision check.
+        if (k == VisionKind.LENS) spotWatcher?.offer(image)
     }
 
     private fun saveEvidence(mark: VisionMark, f: FrameInput, at: ImagePoint): String? {
@@ -167,6 +182,7 @@ class VisionSession(
 
     fun close() {
         closed = true
+        spotWatcher?.close()
         blinker?.stop()
         executor.execute {
             ir.release()

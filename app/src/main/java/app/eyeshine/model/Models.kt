@@ -15,6 +15,21 @@ data class WifiAp(
     val open: Boolean,
 )
 
+/** Bluetooth location tags. FIND_MY: other makers' tags on Apple's Find My network; DULT: the shared Apple/Google format. */
+@Serializable
+enum class TrackerBrand { AIRTAG, FIND_MY, AIRPODS, SMARTTAG, GOOGLE_FIND_MY, DULT, TILE, CHIPOLO, PEBBLEBEE, ITAG }
+
+/**
+ * What a tag says about its owner. NEAR_OWNER: the owner's phone is close by. SEPARATED: it
+ * has been away from its owner for a while, which is when phones warn people near it.
+ * UNKNOWN: the tag doesn't say.
+ */
+@Serializable
+enum class TrackerState { NEAR_OWNER, SEPARATED, UNKNOWN }
+
+@Serializable
+data class TrackerTag(val brand: TrackerBrand, val state: TrackerState)
+
 @Serializable
 data class BleDevice(
     val address: String,
@@ -24,6 +39,8 @@ data class BleDevice(
     val companyIds: List<Int> = emptyList(),
     val serviceUuids: List<String> = emptyList(),
     val packets: Int = 1,
+    /** Set when the advertisement is a location tag's. */
+    val tracker: TrackerTag? = null,
 ) {
     /**
      * Identity that survives address rotation. Phones and earbuds change their Bluetooth
@@ -108,6 +125,12 @@ enum class FindingKind {
     UNPLUG_MAGNETIC,
     /** The magnetic scan read a strong field next to an object. */
     MAGNETIC_OBJECT,
+    /** A Bluetooth location tag (AirTag, SmartTag, Tile…). */
+    TRACKER,
+    /** A Bluetooth or Wi-Fi device that can pick up sound: wireless microphones, recorders, smart speakers. */
+    MICROPHONE,
+    /** The listening check heard a steady tone too high for most people to hear. */
+    ULTRASOUND,
 }
 
 /** There is deliberately no "safe" level: the app only ever says "look closer" or "note". */
@@ -140,6 +163,12 @@ enum class Reason {
     HIDDEN_NAME,
     RTSP_STREAM,
     CAMERA_WEB_PAGE,
+    TRACKER_TAG,
+    TRACKER_SEPARATED,
+    TRACKER_NEAR_OWNER,
+    MIC_NAME,
+    MIC_SERVICE,
+    ULTRASONIC_TONE,
 }
 
 /**
@@ -174,7 +203,12 @@ object ParamKeys {
     const val MODEL = "model"
     const val MICROTESLA = "microtesla"
     const val TITLE = "title"
+    const val KHZ = "khz"
 }
+
+/** One steady tone the listening check heard, in kHz, and how long it lasted. */
+@Serializable
+data class UltrasoundTone(val khz: Float, val seconds: Float, val aboveNoiseDb: Float, val at: Long)
 
 @Serializable
 enum class DeviceChannel { WIFI, BLE, LAN }
@@ -278,6 +312,8 @@ data class SweepChecks(
     val closeLookOptical: Boolean = false,
     val magnetic: CheckStatus = CheckStatus(),
     val magneticScans: List<MagneticScan> = emptyList(),
+    /** The listening check for high-pitched tones. */
+    val ultrasound: CheckStatus = CheckStatus(),
 )
 
 @Serializable

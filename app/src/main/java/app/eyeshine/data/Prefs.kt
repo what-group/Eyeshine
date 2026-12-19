@@ -2,6 +2,7 @@ package app.eyeshine.data
 
 import android.content.Context
 import androidx.core.content.edit
+import app.eyeshine.BuildConfig
 import app.eyeshine.ui.theme.Appearance
 
 class Prefs(context: Context) {
@@ -38,4 +39,25 @@ class Prefs(context: Context) {
     var languageModelOn: Boolean
         get() = sp.getBoolean("llm_on", true)
         set(v) = sp.edit { putBoolean("llm_on", v) }
+
+    /**
+     * The backend ("GPU" or "CPU") the language model is loading on right now. Written to
+     * disk before loading starts, so if the native engine takes the whole app down, the
+     * next start knows which backend did it. A crash in native code skips Java's handlers.
+     */
+    var llmLoading: String?
+        get() = sp.getString("llm_loading", null)
+        set(v) = sp.edit(commit = true) { if (v == null) remove("llm_loading") else putString("llm_loading", v) }
+
+    /** Backends that crashed the app while loading the model, in this version of the app. */
+    var llmCrashed: Set<String>
+        get() = if (sp.getInt("llm_crashed_version", 0) == BuildConfig.VERSION_CODE) {
+            sp.getStringSet("llm_crashed", null).orEmpty()
+        } else {
+            emptySet()
+        }
+        set(v) = sp.edit(commit = true) {
+            putStringSet("llm_crashed", v)
+            putInt("llm_crashed_version", BuildConfig.VERSION_CODE)
+        }
 }

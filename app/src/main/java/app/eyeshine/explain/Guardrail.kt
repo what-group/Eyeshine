@@ -2,18 +2,20 @@ package app.eyeshine.explain
 
 /**
  * The language model explains results but is never allowed to say "safe", "clear" or
- * "no cameras". Anything that reads as reassurance is rejected and the app falls back
- * to its fixed sentence for that result.
+ * "no cameras" (or microphones, or trackers). Anything that reads as reassurance is
+ * rejected and the app falls back to its fixed sentence for that result.
  */
 object Guardrail {
 
     private val ic = setOf(RegexOption.IGNORE_CASE)
 
+    private const val DEVICE = "(cameras?|microphones?|mics?|trackers?|bugs?)"
+
     private val banned: List<Regex> = listOf(
         Regex("\\bsafe(ly)?\\b", ic),
         Regex("\\b(all[- ])?clear\\b", ic),
-        Regex("\\bno\\s+(hidden\\s+|spy\\s+)?cameras?\\b", ic),
-        Regex("\\b(is\\s+not|isn'?t|not)\\s+an?\\s+(hidden\\s+|spy\\s+)?camera\\b", ic),
+        Regex("\\bno\\s+(hidden\\s+|spy\\s+)?$DEVICE\\b", ic),
+        Regex("\\b(is\\s+not|isn['’]?t|not)\\s+an?\\s+(hidden\\s+|spy\\s+)?$DEVICE\\b", ic),
         Regex("\\bnothing\\s+(was\\s+)?(found|suspicious|to\\s+worry)\\b", ic),
         Regex("\\bno\\s+(need\\s+to\\s+worry|threat|risk|danger)\\b", ic),
         Regex("\\bnot\\s+to\\s+worry\\b", ic),
