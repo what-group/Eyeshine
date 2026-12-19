@@ -11,9 +11,9 @@ There are no steps and no room types. One live room record is kept for up to 12 
 | Splash and welcome | The logo animation (`res/raw/lottie_splash.json`), three points, and the terms of use, which must be accepted once | `ui/welcome/` |
 | Check tab | **Scan** runs Wi-Fi, Bluetooth LE and the room's Wi-Fi (mDNS, WS-Discovery/ONVIF, SSDP, then the camera-port check) for about 25 s. Results are grouped as **Look here** and **Worth a look**. **Is it in this room?** compares signals inside and just outside the door. **More checks** lists the other checks with their status, and **Share report** and **Start over** close the room | `ui/scan/`, `ui/room/RoomViewModel.kt` |
 | Camera tab | Picks **Lens** (torch blinks, lens glints get a ring) or **Night** (infrared points in the dark) from the light sensor. One chip switches by hand. Close look walks through the common hiding places, zoomed in | `ui/camera/`, `vision/` |
-| Unplug test | Listen, switch an object off at the wall, listen again. A magnetic reading as it switches off catches wired cameras | `ui/tools/UnplugTool.kt`, `ui/tools/MagnetTool.kt` |
-| Magnet check | Move the phone over an object; it beeps faster near batteries, magnets and motors | `ui/tools/MagnetTool.kt` |
-| Places, tube trick, found a camera | A hand-check list of 14 places, the paper-tube trick with the torch, and what to do and who to call (112, 181, 1930) | `ui/tools/Sheets.kt`, `ui/help/FoundScreen.kt` |
+| Power cut | Listen, switch an object off at the wall, listen again. A magnetic reading as it switches off catches wired cameras | `ui/tools/UnplugTool.kt`, `ui/tools/MagnetTool.kt` |
+| What’s inside? | Move the phone over an object; it beeps faster near batteries, magnets and motors | `ui/tools/MagnetTool.kt` |
+| Look around, paper tube, found a camera | A drawn room with 14 places to check by hand, the paper-tube trick with the torch, and what to do and who to call (112, 181, 1930) | `ui/tools/PlacesTool.kt`, `ui/tools/TubeSheet.kt`, `ui/help/FoundScreen.kt` |
 | Report | A PDF with the time and place, previewed in the app before sharing | `report/PdfReport.kt`, `ui/shared/ReportPreview.kt` |
 | Settings | Sound and feel, appearance, smart explanations, what this phone can do, permissions, limits, report a problem, terms, about | `ui/settings/` |
 

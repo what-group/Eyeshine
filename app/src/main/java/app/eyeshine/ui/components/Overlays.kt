@@ -14,12 +14,10 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -48,6 +46,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import app.eyeshine.ui.theme.BaseSurface
+import app.eyeshine.ui.theme.CardSurface
 import app.eyeshine.ui.theme.Tokens
 import com.composeunstyled.AnchorSide
 import com.composeunstyled.DialogPanel
@@ -77,7 +77,7 @@ fun rememberSheetState(): UnstyledDrawerState<SheetValue> = remember {
             SheetValue.CLOSED at DrawerSnapPoint.Zero
             SheetValue.OPEN at DrawerSnapPoint.ContentSize
         },
-        animationSpec = tween(260),
+        animationSpec = tween(350),
     )
 }
 
@@ -90,34 +90,35 @@ fun Sheet(
 ) {
     val state = rememberSheetState()
     LaunchedEffect(visible) { state.targetValue = if (visible) SheetValue.OPEN else SheetValue.CLOSED }
-    val c = Tokens.colors
-    UnstyledDrawer(
-        state = state,
-        onDismissed = { onDismiss() },
-        overlay = { Overlay(Modifier.fillMaxSize().background(c.scrim), enter = fadeIn(), exit = fadeOut()) },
-    ) {
-        Viewport<SheetValue>(windowInsets = WindowInsets.systemBars) {
-            Panel(
-                Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
-                    .background(c.popover)
-                    .border(1.dp, c.border, RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)),
-            ) {
-                Column(Modifier.fillMaxWidth().navigationBarsPadding()) {
-                    DragHandle(Modifier.align(Alignment.CenterHorizontally).padding(top = 10.dp, bottom = 6.dp)) {
-                        Box(Modifier.size(width = 36.dp, height = 4.dp).clip(RoundedCornerShape(50)).background(c.input))
-                    }
-                    Column(
-                        Modifier
-                            .fillMaxWidth()
-                            .heightIn(max = 640.dp)
-                            .verticalScroll(rememberScrollState())
-                            .padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 20.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        if (title != null) Heading(title, style = Tokens.type.title)
-                        content()
+    BaseSurface {
+        val c = Tokens.colors
+        UnstyledDrawer(
+            state = state,
+            onDismissed = { onDismiss() },
+            overlay = { Overlay(Modifier.fillMaxSize().background(c.scrim), enter = fadeIn(), exit = fadeOut()) },
+        ) {
+            Viewport<SheetValue>(windowInsets = WindowInsets.systemBars) {
+                Panel(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(topStart = Tokens.radius.sheet, topEnd = Tokens.radius.sheet))
+                        .background(c.background),
+                ) {
+                    Column(Modifier.fillMaxWidth().navigationBarsPadding()) {
+                        DragHandle(Modifier.align(Alignment.CenterHorizontally).padding(top = 10.dp, bottom = 6.dp)) {
+                            Box(Modifier.size(width = 40.dp, height = 5.dp).clip(RoundedCornerShape(50)).background(c.input))
+                        }
+                        Column(
+                            Modifier
+                                .fillMaxWidth()
+                                .heightIn(max = 640.dp)
+                                .verticalScroll(rememberScrollState())
+                                .padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 20.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            if (title != null) Heading(title, style = Tokens.type.title)
+                            content()
+                        }
                     }
                 }
             }
@@ -144,19 +145,21 @@ fun Dialog(
                 .widthIn(max = 420.dp)
                 .clip(RoundedCornerShape(Tokens.radius.xl))
                 .background(c.popover)
-                .border(1.dp, c.border, RoundedCornerShape(Tokens.radius.xl))
-                .padding(20.dp),
+                .padding(24.dp),
             paneTitle = title,
             enter = scaleIn(initialScale = 0.96f) + fadeIn(),
             exit = fadeOut(),
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Heading(title, style = Tokens.type.heading)
+                Heading(title)
                 Muted(body, style = Tokens.type.body)
-                Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End)) {
-                    Button(dismiss, onDismiss, variant = Variant.OUTLINE)
-                    Button(confirm, onConfirm, variant = if (destructive) Variant.DESTRUCTIVE else Variant.PRIMARY)
+                val buttons: @Composable () -> Unit = {
+                    Column(Modifier.fillMaxWidth().padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(dismiss, onDismiss, Modifier.fillMaxWidth(), variant = Variant.SECONDARY)
+                        Button(confirm, onConfirm, Modifier.fillMaxWidth(), variant = if (destructive) Variant.DESTRUCTIVE else Variant.PRIMARY, icon = Icon.TRASH.takeIf { destructive })
+                    }
                 }
+                if (c.dark) CardSurface(buttons) else BaseSurface(buttons)
             }
         }
     }
@@ -186,10 +189,10 @@ fun Hint(text: String, label: String) {
         val toaster = LocalToaster.current
         UnstyledButton(
             onClick = { toaster.show(text) },
-            modifier = Modifier.size(44.dp).clip(CircleShape).semantics { contentDescription = label },
+            modifier = Modifier.size(48.dp).clip(CircleShape).semantics { contentDescription = label },
             indication = LocalIndication.current,
         ) {
-            Glyph(Icon.INFO, size = 16.dp, color = c.mutedForeground)
+            Glyph(Icon.INFO, size = 20.dp, color = c.mutedForeground)
         }
     }
 }

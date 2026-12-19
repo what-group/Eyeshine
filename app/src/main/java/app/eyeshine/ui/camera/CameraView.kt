@@ -14,14 +14,12 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -42,7 +40,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -70,9 +67,13 @@ import app.eyeshine.model.VisionMark
 import app.eyeshine.sensors.CoverageMap
 import app.eyeshine.sensors.MotionMonitor
 import app.eyeshine.sensors.OrientationMonitor
+import app.eyeshine.ui.components.Button
 import app.eyeshine.ui.components.Glyph
+import app.eyeshine.ui.components.Heading
+import app.eyeshine.ui.components.Headline
 import app.eyeshine.ui.components.Icon
 import app.eyeshine.ui.components.Progress
+import app.eyeshine.ui.components.Variant
 import app.eyeshine.ui.theme.DarkPalette
 import app.eyeshine.ui.theme.Tokens
 import app.eyeshine.vision.CameraRig
@@ -97,7 +98,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 private val Glow = DarkPalette.glow
-private val Danger = DarkPalette.destructive
+private val Danger = DarkPalette.alarm
 private val Ink = DarkPalette.onMedia
 private val Shade = DarkPalette.media
 
@@ -113,6 +114,7 @@ fun CameraView(
     closeLookGuide: CloseLookGuide,
     closeLook: Boolean,
     onCloseLook: (Boolean) -> Unit,
+    onSwitch: () -> Unit,
 ) {
     val context = LocalContext.current
     val caps = remember { container.capabilities() }
@@ -283,91 +285,111 @@ fun CameraView(
     val spotBoxes = spotOverlay?.boxes.orEmpty().filter { guide != null && (!closeLook || it.spot == guideView?.current) }
     val aiPlaces = spotBoxes.map { it.spot }.distinct().size
 
-    Box(Modifier.fillMaxSize()) {
-        AndroidView({ previewView }, Modifier.fillMaxSize().nightBoost(kind == VisionKind.IR))
-        if (guide != null) {
-            SpotBoxes(spotOverlay, spotBoxes, useFront, guide.spots) { spot ->
-                guide.select(spot)
-                onCloseLook(true)
-                closeSpot.set(guide.currentSpot)
-                guideView = guide.view()
-                container.beeper.beep()
-            }
-        }
-        Marks(overlay, useFront)
-        Column(Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(top = 64.dp, end = 12.dp), horizontalAlignment = Alignment.End) {
-            if (caps.directionMap) CoverageRing(covered, heading, Modifier.size(64.dp))
-        }
-        Column(Modifier.align(Alignment.TopStart).statusBarsPadding().padding(top = 64.dp, start = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Pills(marks, still, Modifier, aiPlaces.takeIf { !closeLook } ?: 0)
-            if (kind == VisionKind.IR && caps.frontCamera && caps.rearCamera && !frontOnly) {
-                FlipButton(stringResource(if (useFront) R.string.cam_back else R.string.cam_front)) { useFront = !useFront }
-            }
-        }
-        val banner = when {
-            cameraFailed -> stringResource(R.string.cam_failed)
-            frontOnly && kind == VisionKind.LENS -> stringResource(R.string.cam_front_only_lens)
-            frontOnly -> stringResource(R.string.cam_front_only)
-            kind == VisionKind.LENS && !rig.hasTorch && bound -> stringResource(R.string.cam_no_torch)
-            overlay?.tooBright == true -> stringResource(R.string.cam_too_bright)
-            pointing -> stringResource(R.string.cam_pointing)
-            else -> null
-        }
-        BottomPanel(Modifier.align(Alignment.BottomCenter)) {
-            if (banner != null) Banner(banner, pointing)
-            val view = guideView
-            if (closeLook && guide != null && view != null) {
-                CloseLookPanel(guide, view)
-            } else if (!(frontOnly && kind == VisionKind.LENS)) {
-                Text(
-                    stringResource(hintOf(kind, auto)),
-                    style = Tokens.type.body,
-                    color = Ink,
-                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+    val problem = when {
+        cameraFailed -> stringResource(R.string.cam_failed)
+        frontOnly && kind == VisionKind.LENS -> stringResource(R.string.cam_front_only_lens)
+        frontOnly -> stringResource(R.string.cam_front_only)
+        kind == VisionKind.LENS && !rig.hasTorch && bound -> stringResource(R.string.cam_no_torch)
+        overlay?.tooBright == true -> stringResource(R.string.cam_too_bright)
+        else -> null
+    }
+    val startCloseLook = { spot: Int? ->
+        if (spot != null) guide?.select(spot)
+        onCloseLook(true)
+        closeSpot.set(guide?.currentSpot)
+        guideView = guide?.view()
+        container.beeper.beep()
+    }
+    val place = guideView.takeIf { closeLook }
+
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Column(Modifier.fillMaxWidth().padding(top = 12.dp).heightIn(min = 96.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (guide != null && place != null) {
+                CloseLookPanel(guide, place)
+                if (problem != null) Message(problem, urgent = true)
+            } else {
+                Title(kind, found = marks > 0, problem = problem != null)
+                Message(
+                    when {
+                        problem != null -> problem
+                        pointing -> stringResource(R.string.cam_pointing)
+                        marks > 0 -> pluralStringResource(if (kind == VisionKind.LENS) R.plurals.cam_found_lens else R.plurals.cam_found_night, marks, marks)
+                        aiPlaces > 0 -> stringResource(R.string.cam_ai_tap)
+                        else -> stringResource(hintOf(kind, auto))
+                    },
+                    urgent = problem != null || pointing,
                 )
-                if (caps.directionMap) {
-                    Text(stringResource(R.string.cam_covered, covered.count { it } * 100 / max(1, covered.size)), style = Tokens.type.small, color = Ink.copy(alpha = 0.7f))
-                }
-                if (aiPlaces > 0 && guide != null) Text(stringResource(R.string.cam_ai_tap), style = Tokens.type.small, color = Glow)
             }
+        }
+        Box(Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(Tokens.radius.sheet)).background(Shade)) {
+            AndroidView({ previewView }, Modifier.fillMaxSize().nightBoost(kind == VisionKind.IR))
+            if (guide != null) SpotBoxes(spotOverlay, spotBoxes, useFront, guide.spots) { startCloseLook(it) }
+            Marks(overlay, useFront)
+            if (closeLook || kind == VisionKind.IR) {
+                Pills(marks, still, Modifier.align(Alignment.TopStart).padding(12.dp))
+                if (caps.directionMap) Coverage(covered, heading, Modifier.align(Alignment.TopEnd).padding(12.dp))
+            }
+            if (kind == VisionKind.IR && caps.frontCamera && caps.rearCamera && !frontOnly) {
+                FlipButton(stringResource(if (useFront) R.string.cam_back else R.string.cam_front), Modifier.align(Alignment.BottomEnd).padding(12.dp)) { useFront = !useFront }
+            }
+        }
+        Column(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             if (guide != null && closeLook) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    MediaButton(stringResource(R.string.close_next), Icon.CHEVRON, true, Modifier.weight(1.4f)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(stringResource(R.string.close_next), {
                         guide.skip()
                         guideView = guide.view()
                         closeSpot.set(guide.currentSpot)
-                    }
-                    MediaButton(stringResource(R.string.close_stop), Icon.CLOSE, false, Modifier.weight(1f)) {
+                    }, Modifier.weight(1.5f))
+                    Button(stringResource(R.string.close_stop), {
                         onCloseLook(false)
                         closeSpot.set(null)
-                    }
+                    }, Modifier.weight(1f), variant = Variant.SECONDARY)
                 }
-            } else if (guide != null) {
-                MediaButton(stringResource(R.string.cam_close_look), Icon.LENS, false) {
-                    onCloseLook(true)
-                    closeSpot.set(guide.currentSpot)
-                    guideView = guide.view()
-                    container.beeper.beep()
-                }
+            } else {
+                if (guide != null) Button(stringResource(R.string.cam_close_look), { startCloseLook(null) }, Modifier.fillMaxWidth())
+                SwitchCheck(kind, onSwitch)
             }
         }
     }
 }
 
+/** The eyes stay out of the dark: they would be the brightest thing on screen. */
 @Composable
-private fun MediaButton(text: String, icon: Icon, active: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(50)
-    UnstyledButton(
-        onClick = onClick,
-        modifier = modifier.fillMaxWidth().heightIn(min = 56.dp).clip(shape).background(if (active) Glow else Ink.copy(alpha = 0.16f)),
-        contentPadding = PaddingValues(horizontal = 20.dp),
-        indication = LocalIndication.current,
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Glyph(icon, size = 18.dp, color = if (active) Shade else Ink)
-            Text(text, style = Tokens.type.label, color = if (active) Shade else Ink)
-        }
+private fun Title(kind: VisionKind, found: Boolean, problem: Boolean) {
+    val text = stringResource(
+        when {
+            problem -> R.string.tab_camera
+            found -> R.string.cam_look_there
+            else -> R.string.cam_looking
+        },
+    )
+    if (kind == VisionKind.LENS && !problem) {
+        Headline(text, Tokens.colors.irisOn(Tokens.colors.light))
+    } else {
+        Heading(text, style = Tokens.type.display)
     }
+}
+
+@Composable
+private fun Message(text: String, urgent: Boolean) {
+    Text(
+        text,
+        style = Tokens.type.body,
+        modifier = Modifier.semantics { liveRegion = if (urgent) LiveRegionMode.Assertive else LiveRegionMode.Polite },
+    )
+}
+
+@Composable
+private fun SwitchCheck(kind: VisionKind, onSwitch: () -> Unit) {
+    val lens = kind == VisionKind.LENS
+    Button(
+        stringResource(if (lens) R.string.cam_try_night else R.string.cam_try_lens),
+        onSwitch,
+        Modifier.fillMaxWidth(),
+        variant = Variant.GHOST,
+        icon = if (lens) Icon.MOON else Icon.SPARK,
+    )
 }
 
 private fun hintOf(kind: VisionKind, auto: Boolean): Int = when {
@@ -422,18 +444,15 @@ private fun Marks(overlay: VisionOverlay?, mirrored: Boolean) {
         o.candidates.forEach { drawCircle(Glow.copy(alpha = 0.6f), 10.dp.toPx(), map(it.x, it.y), style = Stroke(1.5.dp.toPx())) }
         o.marks.forEach {
             val c = map(it.x, it.y)
-            drawCircle(Danger.copy(alpha = 0.25f), 26.dp.toPx(), c)
-            drawCircle(Danger, 20.dp.toPx(), c, style = Stroke(3.dp.toPx()))
-            drawCircle(Danger, 3.dp.toPx(), c)
+            drawCircle(Danger, 30.dp.toPx(), c, style = Stroke(6.dp.toPx()))
         }
     }
 }
 
 @Composable
-private fun Pills(marks: Int, still: Boolean, modifier: Modifier, aiPlaces: Int = 0) {
+private fun Pills(marks: Int, still: Boolean, modifier: Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Pill(pluralStringResource(R.plurals.cam_marked, marks, marks), if (marks > 0) Danger else Ink)
-        if (aiPlaces > 0) Pill(pluralStringResource(R.plurals.cam_ai_spots, aiPlaces, aiPlaces), Glow)
         if (!still) Pill(stringResource(R.string.cam_hold_still), Glow)
     }
 }
@@ -511,28 +530,9 @@ private fun Pill(text: String, color: Color) {
 }
 
 @Composable
-private fun Banner(text: String, strong: Boolean) {
-    Text(
-        text,
-        style = Tokens.type.label,
-        color = if (strong) Shade else Ink,
-        modifier = Modifier
-            .clip(RoundedCornerShape(Tokens.radius.lg))
-            .background(if (strong) Glow else Ink.copy(alpha = 0.16f))
-            .padding(horizontal = 12.dp, vertical = 8.dp)
-            .semantics { liveRegion = LiveRegionMode.Assertive },
-    )
-}
-
-@Composable
-private fun BottomPanel(modifier: Modifier, content: @Composable () -> Unit) {
-    Column(
-        modifier
-            .fillMaxWidth()
-            .background(Brush.verticalGradient(listOf(Color.Transparent, Shade.copy(alpha = 0.85f))))
-            .padding(start = 20.dp, end = 20.dp, top = 48.dp, bottom = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) { content() }
+private fun Coverage(covered: List<Boolean>, heading: Float?, modifier: Modifier) {
+    val label = stringResource(R.string.cam_covered, covered.count { it } * 100 / max(1, covered.size))
+    CoverageRing(covered, heading, modifier.size(64.dp).semantics { contentDescription = label })
 }
 
 @Composable
@@ -574,19 +574,19 @@ private fun CloseLookPanel(guide: CloseLookGuide, view: CloseLookGuide.View) {
         else -> R.string.close_angle_3
     }
     val place = guide.spots.getOrElse(view.current) { "" }
-    Column(Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(stringResource(R.string.close_progress, view.current + 1, guide.spots.size), style = Tokens.type.caption, color = Glow)
-        Text(place, style = Tokens.type.title, color = Ink)
-        Text(stringResource(prompt), style = Tokens.type.body, color = Ink)
+    Column(Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(stringResource(R.string.close_progress, view.current + 1, guide.spots.size), style = Tokens.type.caption)
+        Heading(place)
+        Text(stringResource(prompt), style = Tokens.type.body)
     }
-    Progress(if (spotDone) 1f else (view.angle + view.progress) / guide.anglesPerSpot, color = Glow)
+    Progress(if (spotDone) 1f else (view.angle + view.progress) / guide.anglesPerSpot)
 }
 
 @Composable
-private fun FlipButton(label: String, onClick: () -> Unit) {
+private fun FlipButton(label: String, modifier: Modifier, onClick: () -> Unit) {
     UnstyledButton(
         onClick = onClick,
-        modifier = Modifier.size(48.dp).clip(CircleShape).background(Shade.copy(alpha = 0.55f)).semantics { contentDescription = label },
+        modifier = modifier.size(48.dp).clip(CircleShape).background(Shade.copy(alpha = 0.55f)).semantics { contentDescription = label },
         indication = LocalIndication.current,
     ) {
         Glyph(Icon.FLIP, size = 22.dp, color = Ink)

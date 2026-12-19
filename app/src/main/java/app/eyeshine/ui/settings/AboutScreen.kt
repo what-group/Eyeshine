@@ -21,8 +21,7 @@ import app.eyeshine.ui.components.Group
 import app.eyeshine.ui.components.Heading
 import app.eyeshine.ui.components.Icon
 import app.eyeshine.ui.components.ListRow
-import app.eyeshine.ui.components.Lottie
-import app.eyeshine.ui.components.Motion
+import app.eyeshine.ui.components.Logo
 import app.eyeshine.ui.components.Muted
 import app.eyeshine.ui.components.SectionLabel
 import app.eyeshine.ui.components.Separator
@@ -31,11 +30,11 @@ import app.eyeshine.ui.theme.Tokens
 private val credits = listOf(
     R.string.about_credit_compose,
     R.string.about_credit_unstyled,
-    R.string.about_credit_lottie,
     R.string.about_credit_opencv,
     R.string.about_credit_yolox,
     R.string.about_credit_litert,
     R.string.about_credit_oui,
+    R.string.about_credit_fonts,
 )
 
 @Composable
@@ -44,7 +43,7 @@ fun AboutScreen(onBack: () -> Unit) {
     fun open(url: String) = runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
     Page(stringResource(R.string.settings_about), onBack = onBack) {
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Lottie(Motion.SPLASH, Modifier.size(72.dp))
+            Logo(Modifier.size(72.dp))
             Column {
                 Heading(stringResource(R.string.app_name))
                 Muted(stringResource(R.string.settings_version, BuildConfig.VERSION_NAME))
@@ -73,7 +72,7 @@ fun TermsList() {
     Group {
         terms.forEachIndexed { i, res ->
             if (i > 0) Separator()
-            ListRow(title = stringResource(res), icon = Icon.CHECK, iconTint = Tokens.colors.glow)
+            ListRow(title = stringResource(res), icon = Icon.CHECK, iconTint = Tokens.colors.leaf)
         }
     }
 }

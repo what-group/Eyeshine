@@ -2,16 +2,18 @@ package app.eyeshine.ui.scan
 
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -22,14 +24,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.eyeshine.R
 import app.eyeshine.model.BleDevice
@@ -38,7 +44,9 @@ import app.eyeshine.model.FindingLevel
 import app.eyeshine.model.Places
 import app.eyeshine.radio.CameraSignatures
 import app.eyeshine.radio.TrackerSignatures
+import app.eyeshine.ui.CountDot
 import app.eyeshine.ui.components.Button
+import app.eyeshine.ui.components.Eye
 import app.eyeshine.ui.components.Glyph
 import app.eyeshine.ui.components.Group
 import app.eyeshine.ui.components.Hint
@@ -50,102 +58,117 @@ import app.eyeshine.ui.components.Segmented
 import app.eyeshine.ui.components.Separator
 import app.eyeshine.ui.components.Sheet
 import app.eyeshine.ui.components.Variant
+import app.eyeshine.ui.components.pressScale
 import app.eyeshine.ui.room.RoomUi
 import app.eyeshine.ui.theme.Tokens
 import com.composeunstyled.Text
 import com.composeunstyled.UnstyledButton
 
-private data class Check(val icon: Icon, val label: Int, val ran: Boolean?, val flags: Int, val open: () -> Unit)
+private data class Check(val icon: Icon, val label: Int, val fill: Color, val ran: Boolean?, val flags: Int, val open: (Offset) -> Unit)
 
 class CheckActions(
     val camera: () -> Unit,
-    val unplug: () -> Unit,
-    val magnet: () -> Unit,
-    val listen: () -> Unit,
-    val places: () -> Unit,
+    val unplug: (Offset) -> Unit,
+    val magnet: (Offset) -> Unit,
+    val listen: (Offset) -> Unit,
+    val places: (Offset) -> Unit,
     val tube: () -> Unit,
     val found: () -> Unit,
 )
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun MoreChecks(ui: RoomUi, actions: CheckActions) {
-    val context = LocalContext.current
-    val spots = remember { Places.spots(context).size }
-    val ch = ui.checks
-    val checks = listOf(
-        Check(Icon.LENS, R.string.check_row_lens, ch.lens.ran, flagsOf(ui, setOf(FindingKind.LENS_GLINT)), actions.camera),
-        Check(Icon.MOON, R.string.check_row_night, ch.ir.ran, flagsOf(ui, setOf(FindingKind.IR_POINT)), actions.camera),
-        Check(Icon.PLUG, R.string.check_row_unplug, ch.unplug.ran, flagsOf(ui, unplugKinds), actions.unplug),
-        Check(Icon.MAGNET, R.string.check_row_magnet, ch.magnetic.ran, flagsOf(ui, setOf(FindingKind.MAGNETIC_OBJECT)), actions.magnet),
-        Check(Icon.WAVE, R.string.check_row_listen, ch.ultrasound.ran, flagsOf(ui, setOf(FindingKind.ULTRASOUND)), actions.listen),
-        Check(Icon.LIST, R.string.tool_places, if (ui.manualChecked.isEmpty()) null else ui.manualChecked.size >= spots, 0, actions.places),
-        Check(Icon.TUBE, R.string.tool_tube, null, 0, actions.tube),
-    )
     SectionLabel(stringResource(R.string.progress_title), trailing = {
         Hint(stringResource(R.string.progress_hint), stringResource(R.string.progress_hint_label))
     })
-    FlowRow(
-        Modifier.fillMaxWidth(),
-        maxItemsInEachRow = 3,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        checks.forEach { CheckCircle(it, Modifier.weight(1f)) }
+    val columns = if (LocalDensity.current.fontScale >= 1.5f) 2 else 3
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        checksOf(ui, actions).chunked(columns).forEach { row ->
+            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                row.forEach { CheckTile(it, wide = row.size == 1, Modifier.weight(1f).fillMaxHeight()) }
+            }
+        }
     }
     Group {
         ListRow(
             title = stringResource(R.string.tool_found),
             icon = Icon.ALERT,
-            iconTint = Tokens.colors.destructive,
+            iconTint = Tokens.colors.alarm,
             onClick = actions.found,
         )
     }
 }
 
 @Composable
-private fun CheckCircle(check: Check, modifier: Modifier) {
+private fun checksOf(ui: RoomUi, actions: CheckActions): List<Check> {
+    val context = LocalContext.current
+    val spots = remember { Places.spots(context).size }
     val c = Tokens.colors
-    val tint = if (check.flags > 0) c.destructive else c.foreground
+    val ch = ui.checks
+    return listOf(
+        Check(Icon.SPARK, R.string.check_row_lens, c.light, ch.lens.ran, flagsOf(ui, setOf(FindingKind.LENS_GLINT))) { actions.camera() },
+        Check(Icon.MOON, R.string.check_row_night, if (c.dark) c.card else c.ink, ch.ir.ran, flagsOf(ui, setOf(FindingKind.IR_POINT))) { actions.camera() },
+        Check(Icon.PLUG, R.string.check_row_unplug, c.calm, ch.unplug.ran, flagsOf(ui, unplugKinds), actions.unplug),
+        Check(Icon.MAGNET, R.string.check_row_magnet, c.leaf, ch.magnetic.ran, flagsOf(ui, setOf(FindingKind.MAGNETIC_OBJECT)), actions.magnet),
+        Check(Icon.LIST, R.string.tool_places, c.alarm, if (ui.manualChecked.isEmpty()) null else ui.manualChecked.size >= spots, 0, actions.places),
+        Check(Icon.TUBE, R.string.tool_tube, c.signal, null, 0) { actions.tube() },
+        Check(Icon.WAVE, R.string.check_row_listen, c.signal, ch.ultrasound.ran, flagsOf(ui, setOf(FindingKind.ULTRASOUND)), actions.listen),
+    )
+}
+
+@Composable
+private fun CheckTile(check: Check, wide: Boolean, modifier: Modifier) {
+    val c = Tokens.colors
+    val color = if (c.isTone(check.fill)) c.ink else c.eyeWhite
     val label = stringResource(check.label)
     val state = when {
         check.flags > 0 -> pluralStringResource(R.plurals.check_done_flags, check.flags, check.flags)
         check.ran == true -> stringResource(R.string.check_done_none)
         else -> null
     }
+    var center by remember { mutableStateOf(Offset.Zero) }
+    val source = remember { MutableInteractionSource() }
     UnstyledButton(
-        onClick = check.open,
-        modifier = modifier.clip(RoundedCornerShape(Tokens.radius.xl)).semantics(mergeDescendants = true) {
-            contentDescription = label
-            if (state != null) stateDescription = state
-        },
+        onClick = { check.open(center) },
+        modifier = modifier
+            .onGloballyPositioned { center = it.boundsInRoot().center }
+            .pressScale(source)
+            .heightIn(min = if (wide) 64.dp else 104.dp)
+            .clip(RoundedCornerShape(Tokens.radius.xl))
+            .background(check.fill)
+            .semantics(mergeDescendants = true) {
+                contentDescription = label
+                if (state != null) stateDescription = state
+            },
         indication = LocalIndication.current,
+        interactionSource = source,
+        contentAlignment = Alignment.TopStart,
     ) {
-        Column(Modifier.padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Box(Modifier.size(76.dp)) {
-                Box(
-                    Modifier.size(72.dp).align(Alignment.Center).clip(CircleShape).background(tint.copy(alpha = 0.08f)).border(1.dp, if (check.flags > 0) tint.copy(alpha = 0.5f) else c.border, CircleShape),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Glyph(check.icon, size = 28.dp, color = tint)
-                }
-                StatusDot(check, Modifier.align(Alignment.TopEnd))
+        if (wide) {
+            Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                TileMark(check, color)
+                TileLabel(label, color, Modifier.weight(1f))
             }
-            Text(label, style = Tokens.type.caption, textAlign = TextAlign.Center, maxLines = 2, modifier = Modifier.clearAndSetSemantics { })
+        } else {
+            Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.SpaceBetween) {
+                TileMark(check, color)
+                TileLabel(label, color)
+            }
         }
     }
 }
 
 @Composable
-private fun StatusDot(check: Check, modifier: Modifier) {
-    val c = Tokens.colors
-    val (bg, content) = when {
-        check.flags > 0 -> c.destructive to @Composable { Text(check.flags.coerceAtMost(9).toString(), style = Tokens.type.caption, color = c.destructiveForeground) }
-        check.ran == true -> c.primary to @Composable { Glyph(Icon.CHECK, size = 14.dp, color = c.primaryForeground) }
-        else -> return
+private fun TileMark(check: Check, color: Color) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (check.ran == true) Eye(check.fill, Modifier.size(30.dp), open = 0f, ring = color) else Glyph(check.icon, size = 30.dp, color = color)
+        if (check.flags > 0) CountDot(check.flags, color, if (color == Tokens.colors.ink) Tokens.colors.eyeWhite else Tokens.colors.ink)
     }
-    Box(modifier.size(24.dp).clip(CircleShape).background(bg).border(2.dp, c.background, CircleShape), contentAlignment = Alignment.Center) { content() }
 }
+
+@Composable
+private fun TileLabel(label: String, color: Color, modifier: Modifier = Modifier) =
+    Text(label, style = Tokens.type.caption, color = color, maxLines = 2, modifier = modifier.clearAndSetSemantics { })
 
 private val unplugKinds = setOf(FindingKind.UNPLUG_VANISHED, FindingKind.UNPLUG_MAGNETIC, FindingKind.UNPLUG_NOTHING)
 
@@ -175,7 +198,7 @@ fun NearbySheet(visible: Boolean, ui: RoomUi, onDismiss: () -> Unit, onFind: (St
                 NearbyTab.BLE -> snap.ble.sortedByDescending { it.maxRssi }.forEachIndexed { i, d ->
                     if (i > 0) Separator()
                     ListRow(title = bleName(d), subtitle = strengthLabel(d.maxRssi), icon = Icon.BLUETOOTH, trailing = {
-                        Button(stringResource(R.string.finding_find), { onFind(d.address) }, variant = Variant.GHOST)
+                        Button(stringResource(R.string.finding_find), { onFind(d.address) }, variant = Variant.GHOST, compact = true)
                     })
                 }
                 NearbyTab.WIFI -> snap.wifi.sortedByDescending { it.rssi }.forEachIndexed { i, ap ->

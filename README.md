@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/logo.svg" width="128" height="128" alt="Eyeshine logo: a glowing amber camera aperture with a white glint">
+  <img src="docs/design/logo.svg" width="128" height="128" alt="Eyeshine logo: a half-lidded eye with a glint in its pupil, on orange">
 </p>
 
 <h1 align="center">Eyeshine</h1>
@@ -30,7 +30,7 @@
 - **Is it in this room?** Step outside for a moment and Eyeshine compares the signals
 - **Trackers and microphones:** AirTags, SmartTags, Tiles and other Bluetooth tags (flagged when they're away from their owner), wireless microphones and voice recorders, and smart speakers on the Wi-Fi
 - **Camera:** lens shine with the torch, and night-vision lights in the dark, picked for you from the light sensor. A small on-phone AI boxes the places cameras are often hidden, and tapping one starts the close look there
-- **Unplug test and magnet check:** what goes quiet when you switch something off, and batteries or motors hidden inside objects
+- **Power cut and What’s inside?** See what goes quiet when you switch something off, and find batteries or motors hidden inside objects
 - **Hidden tones:** the microphone listens for steady sounds too high to hear, which some tracking beacons and gadgets give off. Nothing is recorded
 - **Report:** a PDF to share with the police or a helpline, previewed first
 

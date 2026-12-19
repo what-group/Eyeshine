@@ -1,20 +1,18 @@
 package app.eyeshine.ui.camera
 
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -25,48 +23,46 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.onClick
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
 import app.eyeshine.AppContainer
 import app.eyeshine.R
 import app.eyeshine.capability.Perms
 import app.eyeshine.model.VisionKind
 import app.eyeshine.sensors.LightMonitor
+import app.eyeshine.ui.ScreenEdge
 import app.eyeshine.ui.components.Button
 import app.eyeshine.ui.components.Glyph
 import app.eyeshine.ui.components.Heading
 import app.eyeshine.ui.components.Icon
-import app.eyeshine.ui.components.Muted
 import app.eyeshine.ui.room.RoomUi
 import app.eyeshine.ui.room.RoomViewModel
+import app.eyeshine.ui.theme.NightSurface
+import app.eyeshine.ui.theme.ToneSurface
 import app.eyeshine.ui.theme.Tokens
 import com.composeunstyled.Text
-import com.composeunstyled.UnstyledButton
 import kotlinx.coroutines.delay
 
 @Composable
-fun CameraTab(room: RoomViewModel, ui: RoomUi, container: AppContainer) {
+fun CameraTab(room: RoomViewModel, ui: RoomUi, container: AppContainer, bar: @Composable () -> Unit) {
     val context = LocalContext.current
     var allowed by remember { mutableStateOf(Perms.camera(context)) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { allowed = it }
     when {
-        !allowed -> Gate(Icon.CAMERA, stringResource(R.string.cam_permission), stringResource(R.string.cam_allow)) {
+        !allowed -> Gate(Icon.CAMERA, stringResource(R.string.cam_permission), stringResource(R.string.cam_allow), bar) {
             launcher.launch(android.Manifest.permission.CAMERA)
         }
-        !container.openCvReady -> Gate(Icon.ALERT, stringResource(R.string.cam_failed), null) {}
-        else -> Ready(room, ui, container)
+        !container.openCvReady -> Gate(Icon.ALERT, stringResource(R.string.cam_failed), null, bar) {}
+        else -> Ready(room, ui, container, bar)
     }
 }
 
 @Composable
-private fun Ready(room: RoomViewModel, ui: RoomUi, container: AppContainer) {
+private fun Ready(room: RoomViewModel, ui: RoomUi, container: AppContainer, bar: @Composable () -> Unit) {
     val context = LocalContext.current
     var roomId by remember { mutableLongStateOf(ui.sweepId) }
     LaunchedEffect(Unit) { roomId = room.roomId() }
@@ -77,26 +73,49 @@ private fun Ready(room: RoomViewModel, ui: RoomUi, container: AppContainer) {
     }
     val dark = rememberDark(light)
     val kind = room.cameraMode ?: if (dark) VisionKind.IR else VisionKind.LENS
-    Box(Modifier.fillMaxSize().background(Tokens.colors.media)) {
-        if (roomId != 0L) {
-            key(kind, roomId) {
-                CameraView(
-                    kind = kind,
-                    container = container,
-                    sweepId = roomId,
-                    auto = room.cameraMode == null,
-                    onMark = room::onVisionMark,
-                    onPhoto = room::attachPhoto,
-                    onSave = { room.saveCamera(kind, it) },
-                    closeLookGuide = room.guide,
-                    closeLook = room.closeLookOn,
-                    onCloseLook = { room.closeLookOn = it },
-                )
+    CheckSurface(kind) {
+        Column(Modifier.fillMaxSize().background(Tokens.colors.background).statusBarsPadding().padding(horizontal = ScreenEdge)) {
+            Box(Modifier.weight(1f)) {
+                if (roomId != 0L) {
+                    key(kind, roomId) {
+                        CameraView(
+                            kind = kind,
+                            container = container,
+                            sweepId = roomId,
+                            auto = room.cameraMode == null,
+                            onMark = room::onVisionMark,
+                            onPhoto = room::attachPhoto,
+                            onSave = { room.saveCamera(kind, it) },
+                            closeLookGuide = room.guide,
+                            closeLook = room.closeLookOn,
+                            onCloseLook = { room.closeLookOn = it },
+                            onSwitch = { room.cameraMode = if (kind == VisionKind.LENS) VisionKind.IR else VisionKind.LENS },
+                        )
+                    }
+                }
             }
+            bar()
         }
-        ModeChip(kind, room.cameraMode == null, Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 10.dp)) {
-            room.cameraMode = if (kind == VisionKind.LENS) VisionKind.IR else VisionKind.LENS
-        }
+    }
+}
+
+/** Finding a lens is on yellow. With the lights off the screen stays dark in every theme. */
+@Composable
+private fun CheckSurface(kind: VisionKind, content: @Composable () -> Unit) {
+    if (kind == VisionKind.LENS) return ToneSurface(Tokens.colors.light, content)
+    LightStatusIcons()
+    NightSurface(content)
+}
+
+@Composable
+private fun LightStatusIcons() {
+    val view = LocalView.current
+    val window = LocalActivity.current?.window ?: return
+    DisposableEffect(Unit) {
+        val bars = WindowCompat.getInsetsController(window, view)
+        val before = bars.isAppearanceLightStatusBars
+        bars.isAppearanceLightStatusBars = false
+        onDispose { bars.isAppearanceLightStatusBars = before }
     }
 }
 
@@ -117,39 +136,19 @@ private fun rememberDark(light: LightMonitor): Boolean {
 }
 
 @Composable
-private fun ModeChip(kind: VisionKind, auto: Boolean, modifier: Modifier, onToggle: () -> Unit) {
-    val c = Tokens.colors
-    val name = stringResource(if (kind == VisionKind.LENS) R.string.cam_mode_lens else R.string.cam_mode_night)
-    val other = stringResource(if (kind == VisionKind.LENS) R.string.cam_mode_night else R.string.cam_mode_lens)
-    val switchLabel = stringResource(R.string.cam_switch_to, other)
-    UnstyledButton(
-        onClick = onToggle,
-        modifier = modifier
-            .heightIn(min = 44.dp)
-            .clip(RoundedCornerShape(50))
-            .background(c.media.copy(alpha = 0.55f))
-            .semantics { onClick(label = switchLabel) { onToggle(); true } },
-        contentPadding = PaddingValues(horizontal = 18.dp),
-        indication = LocalIndication.current,
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Glyph(if (kind == VisionKind.LENS) Icon.LENS else Icon.MOON, size = 18.dp, color = c.onMedia)
-            Text(if (auto) stringResource(R.string.cam_mode_auto_named, name) else name, style = Tokens.type.label, color = c.onMedia)
-            Glyph(Icon.FLIP, size = 16.dp, color = c.onMedia.copy(alpha = 0.7f))
+private fun Gate(icon: Icon, text: String, action: String?, bar: @Composable () -> Unit, onAction: () -> Unit) {
+    ToneSurface(Tokens.colors.light) {
+        Column(Modifier.fillMaxSize().background(Tokens.colors.background).statusBarsPadding().padding(horizontal = ScreenEdge)) {
+            Column(
+                Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 40.dp, bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                Glyph(icon, size = 56.dp)
+                Heading(stringResource(R.string.tab_camera), style = Tokens.type.display)
+                Text(text, style = Tokens.type.body)
+                if (action != null) Button(action, onAction, Modifier.fillMaxWidth())
+            }
+            bar()
         }
-    }
-}
-
-@Composable
-private fun Gate(icon: Icon, text: String, action: String?, onAction: () -> Unit) {
-    Column(
-        Modifier.fillMaxSize().padding(32.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Glyph(icon, size = 48.dp, color = Tokens.colors.mutedForeground)
-        Heading(stringResource(R.string.tab_camera))
-        Muted(text, style = Tokens.type.body, align = TextAlign.Center)
-        if (action != null) Button(action, onAction, Modifier.fillMaxWidth(), big = true)
     }
 }

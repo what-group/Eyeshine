@@ -12,6 +12,7 @@ import android.graphics.pdf.PdfDocument
 import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
+import androidx.core.content.res.ResourcesCompat
 import app.eyeshine.R
 import app.eyeshine.data.ExplanationSource
 import app.eyeshine.data.StoredFinding
@@ -39,7 +40,8 @@ class PdfReport(private val context: Context) {
 
     private val ink = Color.rgb(20, 20, 20)
     private val dim = Color.rgb(100, 100, 100)
-    private val accent = Color.rgb(196, 140, 0)
+    private val line = Color.rgb(200, 200, 200)
+    private val figtree = ResourcesCompat.getFont(context, R.font.figtree) ?: Typeface.DEFAULT
 
     private lateinit var doc: PdfDocument
     private var page: PdfDocument.Page? = null
@@ -59,7 +61,7 @@ class PdfReport(private val context: Context) {
         val df = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
         val c = context
 
-        text(c.getString(R.string.pdf_title).uppercase(), 18f, bold = true)
+        text(c.getString(R.string.pdf_title), 18f, bold = true)
         text(c.getString(R.string.pdf_generated, df.format(Date())), 9f, color = dim)
         gap(8f)
         box(c.getString(R.string.pdf_disclaimer))
@@ -183,7 +185,7 @@ class PdfReport(private val context: Context) {
     private fun finding(sf: StoredFinding) {
         val f = sf.finding
         ensure(60f)
-        text(FindingText.title(context, f), 11f, bold = true, color = if (f.level == FindingLevel.LOOK_CLOSER) accent else ink)
+        text(FindingText.title(context, f), 11f, bold = true)
         FindingText.reasons(context, f).forEach { text("• $it", 9f, color = dim) }
         val explanation = sf.explanation ?: FindingText.fixedExplanation(context, f)
         text(explanation, 10f)
@@ -248,11 +250,8 @@ class PdfReport(private val context: Context) {
         val p = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             textSize = size
             this.color = color
-            typeface = when {
-                mono -> Typeface.MONOSPACE
-                bold -> Typeface.DEFAULT_BOLD
-                else -> Typeface.DEFAULT
-            }
+            typeface = if (mono) Typeface.MONOSPACE else figtree
+            if (!mono) fontVariationSettings = if (bold) "'wght' 700" else "'wght' 500"
         }
         return StaticLayout.Builder.obtain(s, 0, s.length, p, width.toInt())
             .setAlignment(Layout.Alignment.ALIGN_NORMAL)
@@ -274,9 +273,9 @@ class PdfReport(private val context: Context) {
     private fun heading(s: String) {
         gap(10f)
         ensure(30f)
-        text(s.uppercase(), 10f, bold = true, color = accent)
+        text(s, 12f, bold = true)
         val cv = canvas!!
-        cv.drawLine(margin, y, pageW - margin, y, Paint().apply { color = Color.rgb(220, 220, 220) })
+        cv.drawLine(margin, y, pageW - margin, y, Paint().apply { color = line })
         y += 6f
     }
 
@@ -300,11 +299,10 @@ class PdfReport(private val context: Context) {
         ensure(l.height + 20f)
         val cv = canvas!!
         val r = RectF(margin, y, pageW - margin, y + l.height + 20f)
-        cv.drawRoundRect(r, 6f, 6f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(253, 245, 222) })
         cv.drawRoundRect(r, 6f, 6f, Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
             strokeWidth = 1f
-            color = accent
+            color = ink
         })
         cv.save()
         cv.translate(margin + 10f, y + 10f)
@@ -325,7 +323,7 @@ class PdfReport(private val context: Context) {
         val inner = 26f
         val n = covered.size.takeIf { it > 0 } ?: 36
         val sweep = 360f / n
-        val on = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = accent }
+        val on = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ink }
         val off = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(230, 230, 230) }
         val rect = RectF(cx - outer, cy - outer, cx + outer, cy + outer)
         for (i in 0 until n) {

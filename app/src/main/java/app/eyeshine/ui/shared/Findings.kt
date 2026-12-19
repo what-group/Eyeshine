@@ -23,6 +23,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -84,6 +85,9 @@ fun toneOf(sf: StoredFinding): Tone = when {
 }
 
 @Composable
+private fun iconColor(tone: Tone): Color = if (tone == Tone.NEUTRAL) Tokens.colors.mutedForeground else toneColor(tone)
+
+@Composable
 fun levelLabel(sf: StoredFinding): String = stringResource(
     when {
         sf.dismissed -> if (sf.finding.kind in notCameraKinds) R.string.finding_dismissed_known else R.string.finding_dismissed
@@ -116,11 +120,10 @@ fun FindingRow(sf: StoredFinding, presence: Presence?, onClick: () -> Unit) {
     val context = LocalContext.current
     val f = sf.finding
     val tone = toneOf(sf)
-    val color = toneColor(tone)
     val where = whereOf(f, presence)
-    Card(Modifier.fillMaxWidth(), onClick = onClick, accent = if (tone == Tone.DANGER) color else null, padding = 14.dp) {
+    Card(Modifier.fillMaxWidth(), onClick = onClick, padding = 14.dp) {
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.Top) {
-            IconTile(iconOf(f.kind), color, size = 40.dp)
+            IconTile(iconOf(f.kind), iconColor(tone))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(FindingText.title(context, f), style = Tokens.type.bodyStrong, maxLines = 2)
                 BadgeRow(levelLabel(sf), tone, where)
@@ -170,8 +173,8 @@ private fun FindingDetail(
     val where = whereOf(f, presence)
     val explanation = sf.explanation ?: FindingText.fixedExplanation(context, f)
     Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconTile(iconOf(f.kind), toneColor(tone), size = 44.dp)
-        Heading(FindingText.title(context, f), Modifier.weight(1f), style = Tokens.type.heading)
+        IconTile(iconOf(f.kind), iconColor(tone), size = 48.dp)
+        Heading(FindingText.title(context, f), Modifier.weight(1f), style = Tokens.type.label)
     }
     BadgeRow(levelLabel(sf), tone, where)
     if (where != null) Muted(stringResource(where.hint))
@@ -180,7 +183,7 @@ private fun FindingDetail(
     Text(explanation, style = Tokens.type.body)
     if (sf.source == ExplanationSource.LANGUAGE_MODEL) {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Glyph(Icon.SPARK, size = 14.dp, color = Tokens.colors.glow)
+            Glyph(Icon.SPARK, size = 14.dp, color = Tokens.colors.mutedForeground)
             Muted(stringResource(R.string.finding_by_ai), style = Tokens.type.caption)
         }
     }
@@ -203,9 +206,9 @@ private fun FindingActions(
     val address = bluetoothAddress(f)
     val photo = remember(f.photoPath) { f.photoPath?.let(::File)?.takeIf { it.exists() } }
     FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (address != null && onFind != null) Button(stringResource(R.string.finding_find), { onFind(address) }, icon = Icon.FIND)
-        Button(stringResource(R.string.finding_read), { onSpeak(FindingText.title(context, f) + ". " + explanation) }, variant = Variant.SECONDARY, icon = Icon.SPEAKER)
-        if (photo != null) Button(stringResource(R.string.finding_photo), { openPhoto(context, photo) }, variant = Variant.SECONDARY, icon = Icon.CAMERA)
+        if (address != null && onFind != null) Button(stringResource(R.string.finding_find), { onFind(address) }, icon = Icon.FIND, compact = true)
+        Button(stringResource(R.string.finding_read), { onSpeak(FindingText.title(context, f) + ". " + explanation) }, variant = Variant.SECONDARY, icon = Icon.SPEAKER, compact = true)
+        if (photo != null) Button(stringResource(R.string.finding_photo), { openPhoto(context, photo) }, variant = Variant.SECONDARY, icon = Icon.CAMERA, compact = true)
         if (onNotCamera != null && f.level == FindingLevel.LOOK_CLOSER) {
             Button(
                 stringResource(
@@ -216,7 +219,8 @@ private fun FindingActions(
                     },
                 ),
                 { onNotCamera(!sf.dismissed) },
-                variant = Variant.OUTLINE,
+                variant = Variant.SECONDARY,
+                compact = true,
             )
         }
     }

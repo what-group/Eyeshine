@@ -57,7 +57,7 @@ fun SettingsScreen(container: AppContainer, nav: Nav, onProblem: () -> Unit) {
         }
         SectionLabel(stringResource(R.string.settings_more))
         Group {
-            ListRow(title = stringResource(R.string.settings_ai), icon = Icon.SPARK, iconTint = Tokens.colors.glow, onClick = { nav.push(Route.Model) })
+            ListRow(title = stringResource(R.string.settings_ai), icon = Icon.SPARK, iconTint = Tokens.colors.light, onClick = { nav.push(Route.Model) })
             Separator()
             ListRow(title = stringResource(R.string.settings_phone), icon = Icon.PHONE, onClick = { nav.push(Route.Capabilities) })
             Separator()

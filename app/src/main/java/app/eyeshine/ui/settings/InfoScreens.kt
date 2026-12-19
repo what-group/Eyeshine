@@ -102,7 +102,7 @@ fun PermissionsScreen(onBack: () -> Unit) {
             Button(stringResource(R.string.perm_allow), {
                 launcher.launch((scanPermissions() + android.Manifest.permission.CAMERA + android.Manifest.permission.RECORD_AUDIO).distinct().toTypedArray())
             }, Modifier.fillMaxWidth())
-            Button(stringResource(R.string.perm_app_settings), { openAppSettings(context) }, Modifier.fillMaxWidth(), variant = Variant.OUTLINE)
+            Button(stringResource(R.string.perm_app_settings), { openAppSettings(context) }, Modifier.fillMaxWidth(), variant = Variant.SECONDARY)
         }
         Muted(stringResource(R.string.perm_footer))
     }
@@ -119,7 +119,7 @@ fun LimitsScreen(onBack: () -> Unit) {
                 R.string.limits_can_find_5, R.string.limits_can_find_6, R.string.limits_can_find_7, R.string.limits_can_find_8,
             ).forEachIndexed { i, res ->
                 if (i > 0) Separator()
-                ListRow(title = stringResource(res), icon = Icon.CHECK, iconTint = Tokens.colors.glow)
+                ListRow(title = stringResource(res), icon = Icon.CHECK, iconTint = Tokens.colors.leaf)
             }
         }
         SectionLabel(stringResource(R.string.limits_cant_find))

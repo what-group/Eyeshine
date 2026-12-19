@@ -37,6 +37,7 @@ import app.eyeshine.ui.Page
 import app.eyeshine.ui.components.Button
 import app.eyeshine.ui.components.Card
 import app.eyeshine.ui.components.Group
+import app.eyeshine.ui.components.Heading
 import app.eyeshine.ui.components.Icon
 import app.eyeshine.ui.components.ListRow
 import app.eyeshine.ui.components.Muted
@@ -116,10 +117,11 @@ fun ListenTool(room: RoomViewModel, container: AppContainer, onBack: () -> Unit)
         }
     }
 
-    Page(stringResource(R.string.listen_title), onBack = onBack) {
-        Muted(stringResource(R.string.listen_intro), style = Tokens.type.body)
-        Muted(stringResource(R.string.listen_privacy))
-        problem?.let { Text(stringResource(it), style = Tokens.type.small, color = Tokens.colors.destructive) }
+    Page(null, onBack = onBack, tone = Tokens.colors.signal) {
+        Heading(stringResource(R.string.listen_title), style = Tokens.type.display)
+        Text(stringResource(R.string.listen_intro), style = Tokens.type.body)
+        Text(stringResource(R.string.listen_privacy), style = Tokens.type.small)
+        problem?.let { Text(stringResource(it), style = Tokens.type.bodyStrong, color = Tokens.colors.destructive) }
         when (state) {
             ListenState.LISTENING -> {
                 Card(Modifier.fillMaxWidth()) {
@@ -131,7 +133,7 @@ fun ListenTool(room: RoomViewModel, container: AppContainer, onBack: () -> Unit)
                     Bars(levels)
                     Muted(stringResource(R.string.listen_walk), style = Tokens.type.body)
                 }
-                Button(stringResource(R.string.listen_stop), ::finish, Modifier.fillMaxWidth(), big = true, icon = Icon.CHECK)
+                Button(stringResource(R.string.listen_stop), ::finish, Modifier.fillMaxWidth(), icon = Icon.CHECK)
             }
             ListenState.IDLE, ListenState.DONE -> {
                 if (state == ListenState.DONE && tones.isEmpty()) Muted(stringResource(R.string.listen_none), style = Tokens.type.body)
@@ -146,7 +148,6 @@ fun ListenTool(room: RoomViewModel, container: AppContainer, onBack: () -> Unit)
                         }
                     },
                     Modifier.fillMaxWidth(),
-                    big = true,
                     icon = Icon.WAVE,
                     variant = if (state == ListenState.DONE) Variant.SECONDARY else Variant.PRIMARY,
                 )
@@ -160,7 +161,7 @@ fun ListenTool(room: RoomViewModel, container: AppContainer, onBack: () -> Unit)
                     ListRow(
                         title = stringResource(R.string.listen_tone_row, String.format(Locale.ROOT, "%.1f", t.khz), String.format(Locale.ROOT, "%.0f", t.seconds)),
                         icon = Icon.WAVE,
-                        iconTint = Tokens.colors.glow,
+                        iconTint = Tokens.colors.signal,
                     )
                 }
             }
@@ -171,7 +172,7 @@ fun ListenTool(room: RoomViewModel, container: AppContainer, onBack: () -> Unit)
 /** One bar per slice of 17–21.5 kHz; taller is louder above the background. */
 @Composable
 private fun Bars(levels: FloatArray) {
-    val glow = Tokens.colors.glow
+    val bar = Tokens.colors.foreground
     val track = Tokens.colors.border
     Canvas(Modifier.fillMaxWidth().height(96.dp)) {
         val n = levels.size.takeIf { it > 0 } ?: return@Canvas
@@ -181,7 +182,7 @@ private fun Bars(levels: FloatArray) {
             val x = i * (w + gap)
             val h = (v / 48f).coerceIn(0.03f, 1f) * size.height
             drawRoundRect(track, Offset(x, 0f), Size(w, size.height), CornerRadius(w / 2))
-            drawRoundRect(glow, Offset(x, size.height - h), Size(w, h), CornerRadius(w / 2))
+            drawRoundRect(bar, Offset(x, size.height - h), Size(w, h), CornerRadius(w / 2))
         }
     }
 }

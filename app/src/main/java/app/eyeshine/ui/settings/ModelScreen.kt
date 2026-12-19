@@ -37,8 +37,7 @@ import app.eyeshine.ui.components.Card
 import app.eyeshine.ui.components.Group
 import app.eyeshine.ui.components.Heading
 import app.eyeshine.ui.components.Icon
-import app.eyeshine.ui.components.Lottie
-import app.eyeshine.ui.components.Motion
+import app.eyeshine.ui.components.IconTile
 import app.eyeshine.ui.components.Muted
 import app.eyeshine.ui.components.Progress
 import app.eyeshine.ui.components.ToggleRow
@@ -76,7 +75,7 @@ private fun NanoCard(container: AppContainer, status: NanoStatus, onStatus: (Nan
     var progress by remember { mutableStateOf<Float?>(null) }
     var total by remember { mutableStateOf(0L) }
     val scope = rememberCoroutineScope()
-    Card(Modifier.fillMaxWidth(), accent = if (status == NanoStatus.READY) Tokens.colors.glow else null) {
+    Card(Modifier.fillMaxWidth()) {
         Heading(stringResource(R.string.model_nano), style = Tokens.type.heading)
         Muted(stringResource(if (status == NanoStatus.READY) R.string.model_nano_ready else R.string.model_nano_get), style = Tokens.type.body)
         if (status == NanoStatus.DOWNLOADABLE && progress == null) {
@@ -110,13 +109,13 @@ private fun DownloadCard(container: AppContainer) {
     val crashed = remember(version) { explainer.llm.crashed }
     val metered = remember { context.getSystemService(ConnectivityManager::class.java)?.isActiveNetworkMetered == true }
     val size = Formatter.formatShortFileSize(context, option.bytes)
-    Card(Modifier.fillMaxWidth(), accent = if (file != null) Tokens.colors.glow else null) {
+    Card(Modifier.fillMaxWidth()) {
         if (!explainer.canRunModel) {
             Muted(stringResource(R.string.model_unsupported), style = Tokens.type.body)
             return@Card
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Lottie(if (file != null) Motion.DONE else Motion.IDLE, Modifier.size(48.dp), loop = file == null)
+            IconTile(Icon.SPARK, if (file != null) Tokens.colors.leaf else Tokens.colors.light, size = 48.dp)
             Heading(if (file != null) stringResource(R.string.model_ready_named, option.name) else option.name, style = Tokens.type.heading)
         }
         when (val s = state) {
@@ -128,7 +127,7 @@ private fun DownloadCard(container: AppContainer) {
                     Progress(null)
                     Muted(stringResource(R.string.model_connecting))
                 }
-                Button(stringResource(R.string.action_cancel), downloader::cancel, Modifier.fillMaxWidth(), variant = Variant.OUTLINE)
+                Button(stringResource(R.string.action_cancel), downloader::cancel, Modifier.fillMaxWidth(), variant = Variant.SECONDARY)
             }
             Download.Checking -> {
                 Progress(null)
@@ -155,7 +154,7 @@ private fun DownloadCard(container: AppContainer) {
                             explainer.removeModel()
                             version++
                         }
-                    }, Modifier.fillMaxWidth(), variant = Variant.OUTLINE, icon = Icon.TRASH)
+                    }, Modifier.fillMaxWidth(), variant = Variant.GHOST, icon = Icon.TRASH)
                 }
             }
         }

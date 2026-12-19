@@ -13,7 +13,10 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
@@ -24,7 +27,7 @@ enum class Icon(val directional: Boolean = false) {
     SCAN, CAMERA, SETTINGS, WIFI, BLUETOOTH, NETWORK, LENS, MOON, PLUG, MAGNET,
     FIND, LIST, TUBE, ALERT, CHECK, CHEVRON(true), BACK(true), CLOSE, INFO, SPEAKER, SHARE,
     DOWNLOAD, TRASH, DOOR(true), SPARK, PHONE, TORCH, ZOOM, FLIP, BELL, EYE, GITHUB,
-    TRACKER, MIC, WAVE,
+    TRACKER, MIC, WAVE, HAND, CALL,
 }
 
 @Composable
@@ -32,10 +35,15 @@ fun Glyph(icon: Icon, modifier: Modifier = Modifier, size: Dp = 20.dp, color: Co
     val flip = icon.directional && LocalLayoutDirection.current == LayoutDirection.Rtl
     Canvas(modifier.size(size).scale(if (flip) -1f else 1f, 1f)) {
         val u = this.size.width / 24f
-        val pen = Pen(this, u, color, Stroke(width = 2f * u, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        val pen = Pen(this, u, color, Stroke(width = 2.75f * u, cap = StrokeCap.Round, join = StrokeJoin.Round))
         pen.draw(icon)
     }
 }
+
+fun svgPath(data: String): Path = PathParser().parsePathString(data).toPath()
+
+private val hand = svgPath("M18 11V6a2 2 0 0 0-4 0M14 10V4a2 2 0 0 0-4 0v2M10 10.500V6a2 2 0 0 0-4 0v8M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.800 0-4.500-.860-5.990-2.340l-3.600-3.600a2 2 0 0 1 2.830-2.820L7 15")
+private val handset = svgPath("M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.600l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384")
 
 private class Pen(val scope: DrawScope, val u: Float, val color: Color, val stroke: Stroke) {
     fun o(x: Float, y: Float) = Offset(x * u, y * u)
@@ -60,6 +68,10 @@ private class Pen(val scope: DrawScope, val u: Float, val color: Color, val stro
 
     fun rect(x: Float, y: Float, w: Float, h: Float, r: Float) =
         scope.drawRoundRect(color, o(x, y), Size(w * u, h * u), CornerRadius(r * u), style = stroke)
+
+    fun svg(path: Path, fill: Boolean = false) = scope.scale(u, Offset.Zero) {
+        drawPath(path, color, style = if (fill) Fill else Stroke(2.5f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+    }
 
     fun draw(icon: Icon) = when (icon) {
         Icon.SCAN -> scan()
@@ -103,6 +115,8 @@ private class Pen(val scope: DrawScope, val u: Float, val color: Color, val stro
         Icon.TRACKER -> tracker()
         Icon.MIC -> mic()
         Icon.WAVE -> wave()
+        Icon.HAND -> svg(hand)
+        Icon.CALL -> svg(handset, fill = true)
     }
 
     /** A round tag on a key ring. */

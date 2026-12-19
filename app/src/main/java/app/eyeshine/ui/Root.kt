@@ -2,6 +2,8 @@ package app.eyeshine.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterExitState
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -10,9 +12,9 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.MutableState
@@ -26,7 +28,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.eyeshine.AppContainer
 import app.eyeshine.report.AppInfo
@@ -50,6 +54,7 @@ import app.eyeshine.ui.shared.ReportPreview
 import app.eyeshine.ui.theme.Tokens
 import app.eyeshine.ui.tools.ListenTool
 import app.eyeshine.ui.tools.MagnetTool
+import app.eyeshine.ui.tools.PlacesScreen
 import app.eyeshine.ui.tools.UnplugTool
 import app.eyeshine.ui.welcome.SplashScreen
 import app.eyeshine.ui.welcome.WelcomeScreen
@@ -68,6 +73,7 @@ sealed interface Route {
     data object Unplug : Route
     data object Magnet : Route
     data object Listen : Route
+    data object Places : Route
     data object Terms : Route
     data object About : Route
     data class Preview(val path: String) : Route
@@ -82,7 +88,17 @@ class Nav(private val stack: SnapshotStateList<Route>, private val tabState: Mut
             tabState.value = v
         }
 
+    /** Where the tapped tile was, so the next screen's color can grow from it. Null for a plain slide. */
+    var origin: Offset? = null
+        private set
+
     fun push(r: Route) {
+        origin = null
+        stack.add(r)
+    }
+
+    fun open(r: Route, from: Offset) {
+        origin = from
         stack.add(r)
     }
 
@@ -114,7 +130,7 @@ fun EyeshineRoot(container: AppContainer) {
                         welcomed = true
                     })
                 }
-                toaster.Host(Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
+                toaster.Host(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 72.dp))
             }
         }
     }
@@ -135,25 +151,30 @@ private fun Main(container: AppContainer) {
         targetState = nav.top,
         transitionSpec = {
             val forward = targetState != Route.Main
+            if (nav.origin != null) return@AnimatedContent grow(forward)
             (slideInHorizontally(tween(240)) { if (forward) it / 6 else -it / 6 } + fadeIn(tween(200))) togetherWith
                 (slideOutHorizontally(tween(240)) { if (forward) -it / 6 else it / 6 } + fadeOut(tween(160)))
         },
         label = "route",
     ) { route ->
-        when (route) {
-            Route.Main -> Tabs(container, nav, room)
-            Route.Found -> FoundScreen(onBack = nav::pop)
-            Route.Settings -> SettingsScreen(container, nav, onProblem = { problem = Problem(AppInfo.text(context), crash = false) })
-            Route.Terms -> TermsScreen(onBack = nav::pop)
-            Route.About -> AboutScreen(onBack = nav::pop)
-            is Route.Preview -> ReportPreview(route.path, onBack = nav::pop)
-            Route.Model -> ModelScreen(container, onBack = nav::pop)
-            Route.Capabilities -> CapabilitiesScreen(container, onBack = nav::pop)
-            Route.Permissions -> PermissionsScreen(onBack = nav::pop)
-            Route.Limits -> LimitsScreen(onBack = nav::pop)
-            Route.Unplug -> UnplugTool(room, container, onBack = nav::pop)
-            Route.Magnet -> MagnetTool(room, container, onBack = nav::pop)
-            Route.Listen -> ListenTool(room, container, onBack = nav::pop)
+        val shown by transition.animateFloat({ tween(GROW_MS) }, label = "grow") { if (it == EnterExitState.Visible) 1f else 0f }
+        Box(if (route == Route.Main) Modifier else Modifier.growFrom(nav.origin) { shown }) {
+            when (route) {
+                Route.Main -> Tabs(container, nav, room)
+                Route.Found -> FoundScreen(onBack = nav::pop)
+                Route.Settings -> SettingsScreen(container, nav, onProblem = { problem = Problem(AppInfo.text(context), crash = false) })
+                Route.Terms -> TermsScreen(onBack = nav::pop)
+                Route.About -> AboutScreen(onBack = nav::pop)
+                is Route.Preview -> ReportPreview(route.path, onBack = nav::pop)
+                Route.Model -> ModelScreen(container, onBack = nav::pop)
+                Route.Capabilities -> CapabilitiesScreen(container, onBack = nav::pop)
+                Route.Permissions -> PermissionsScreen(onBack = nav::pop)
+                Route.Limits -> LimitsScreen(onBack = nav::pop)
+                Route.Unplug -> UnplugTool(room, container, onBack = nav::pop)
+                Route.Magnet -> MagnetTool(room, container, onBack = nav::pop)
+                Route.Listen -> ListenTool(room, container, onBack = nav::pop)
+                Route.Places -> PlacesScreen(room, container, onBack = nav::pop)
+            }
         }
     }
     UpdateReadyDialog(container)
@@ -166,13 +187,9 @@ private fun Main(container: AppContainer) {
 @Composable
 private fun Tabs(container: AppContainer, nav: Nav, room: RoomViewModel) {
     val ui by room.ui.collectAsState()
-    Column(Modifier.fillMaxSize()) {
-        Box(Modifier.weight(1f)) {
-            when (nav.tab) {
-                Tab.SCAN -> ScanTab(room, ui, container, nav)
-                Tab.CAMERA -> CameraTab(room, ui, container)
-            }
-        }
-        BottomBar(nav.tab, flags = ui.flags.size, onSelect = { nav.tab = it })
+    val bar: @Composable () -> Unit = { BottomBar(nav.tab, flags = ui.flags.size, onSelect = { nav.tab = it }) }
+    when (nav.tab) {
+        Tab.SCAN -> ScanTab(room, ui, container, nav, bar)
+        Tab.CAMERA -> CameraTab(room, ui, container, bar)
     }
 }

@@ -4,3 +4,10 @@ Copyright 2026 What Group
 This product includes camera and chip vendor MAC prefixes (app/src/main/assets/camera_oui.tsv)
 taken from the IEEE Registration Authority's public OUI listings, by way of
 Wireshark's manuf file.
+
+This product includes these fonts, each under the SIL Open Font License 1.1
+(https://openfontlicense.org), in app/src/main/res/font:
+Bagel Fat One, Copyright 2022 The Bagel Fat Project Authors
+Figtree, Copyright 2022 The Figtree Project Authors
+Baloo 2, Copyright 2019 The Baloo 2 Project Authors
+Mukta, Copyright 2014 Girish Dalvi, Ek Type

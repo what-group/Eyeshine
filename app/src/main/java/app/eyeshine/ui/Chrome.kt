@@ -5,6 +5,7 @@ import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -13,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -28,7 +28,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -43,10 +45,14 @@ import app.eyeshine.ui.components.Glyph
 import app.eyeshine.ui.components.Heading
 import app.eyeshine.ui.components.Icon
 import app.eyeshine.ui.components.IconButton
-import app.eyeshine.ui.components.Separator
+import app.eyeshine.ui.theme.Palette
+import app.eyeshine.ui.theme.ToneSurface
 import app.eyeshine.ui.theme.Tokens
 import com.composeunstyled.Text
 import com.composeunstyled.UnstyledButton
+
+val ScreenEdge = 20.dp
+private val BottomBarSpace = 96.dp
 
 private data class TabItem(val tab: Tab, val icon: Icon, val label: Int)
 
@@ -55,36 +61,60 @@ private val tabItems = listOf(
     TabItem(Tab.CAMERA, Icon.CAMERA, R.string.tab_camera),
 )
 
+private class BarColors(val bar: Color, val pill: Color, val on: Color, val off: Color)
+
+private fun barColors(c: Palette) = if (c.dark) {
+    BarColors(c.foreground.copy(alpha = 0.22f).compositeOver(c.background), c.primary, c.primaryForeground, c.foreground)
+} else {
+    BarColors(c.primary, c.primaryForeground, c.primary, c.primaryForeground)
+}
+
+/** Fades the page out behind the floating bar, so cards scrolling under it don't run into it. */
 @Composable
-fun BottomBar(current: Tab, flags: Int, onSelect: (Tab) -> Unit) {
-    val c = Tokens.colors
-    Column(Modifier.fillMaxWidth().background(c.background)) {
-        Separator()
-        Row(
-            Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 8.dp, vertical = 6.dp).selectableGroup(),
-            horizontalArrangement = Arrangement.SpaceAround,
-        ) {
-            tabItems.forEach { item ->
-                TabButton(item, item.tab == current, if (item.tab == Tab.SCAN) flags else 0) { onSelect(item.tab) }
-            }
+fun BoxScope.FloatingBar(tone: Color, bar: @Composable () -> Unit) {
+    val page = Tokens.colors.background
+    Box(
+        Modifier
+            .align(Alignment.BottomCenter)
+            .background(Brush.verticalGradient(0f to page.copy(alpha = 0f), 0.4f to page))
+            .padding(horizontal = ScreenEdge)
+            .padding(top = 28.dp),
+    ) { ToneSurface(tone, bar) }
+}
+
+@Composable
+fun BottomBar(current: Tab, flags: Int, onSelect: (Tab) -> Unit, modifier: Modifier = Modifier) {
+    val colors = barColors(Tokens.colors)
+    Row(
+        modifier
+            .navigationBarsPadding()
+            .padding(bottom = 12.dp)
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(50))
+            .background(colors.bar)
+            .padding(6.dp)
+            .selectableGroup(),
+    ) {
+        tabItems.forEach { item ->
+            TabButton(item, item.tab == current, if (item.tab == Tab.SCAN) flags else 0, colors) { onSelect(item.tab) }
         }
     }
 }
 
 @Composable
-private fun RowScope.TabButton(item: TabItem, selected: Boolean, badge: Int, onClick: () -> Unit) {
-    val c = Tokens.colors
+private fun RowScope.TabButton(item: TabItem, selected: Boolean, badge: Int, colors: BarColors, onClick: () -> Unit) {
     val label = stringResource(item.label)
     val badgeText = if (badge > 0) pluralStringResource(R.plurals.check_done_flags, badge, badge) else null
-    val pill by animateColorAsState(if (selected) c.secondary else Color.Transparent, label = "pill")
-    val tint by animateColorAsState(if (selected) c.foreground else c.mutedForeground, label = "tint")
+    val pill by animateColorAsState(if (selected) colors.pill else colors.pill.copy(alpha = 0f), label = "pill")
+    val tint = if (selected) colors.on else colors.off
     UnstyledButton(
         onClick = onClick,
         role = Role.Tab,
         modifier = Modifier
             .weight(1f)
             .heightIn(min = 56.dp)
-            .clip(RoundedCornerShape(Tokens.radius.xl))
+            .clip(RoundedCornerShape(50))
+            .background(pill)
             .semantics(mergeDescendants = true) {
                 this.selected = selected
                 role = Role.Tab
@@ -93,88 +123,101 @@ private fun RowScope.TabButton(item: TabItem, selected: Boolean, badge: Int, onC
             },
         indication = LocalIndication.current,
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Box(Modifier.clip(RoundedCornerShape(50)).background(pill).padding(horizontal = 18.dp, vertical = 4.dp)) {
-                Glyph(item.icon, size = 22.dp, color = tint)
-                if (badge > 0) {
-                    Box(
-                        Modifier
-                            .align(Alignment.TopEnd)
-                            .offset(x = 8.dp, y = (-2).dp)
-                            .size(16.dp)
-                            .clip(CircleShape)
-                            .background(c.destructive),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(badge.coerceAtMost(9).toString(), style = Tokens.type.caption, color = c.destructiveForeground)
-                    }
-                }
-            }
-            Text(label, style = Tokens.type.caption, color = tint)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Glyph(item.icon, size = 22.dp, color = tint)
+            Text(label, style = Tokens.type.label, color = tint)
+            if (badge > 0) CountDot(badge, Tokens.colors.alarm, Tokens.colors.ink)
         }
+    }
+}
+
+@Composable
+fun CountDot(count: Int, fill: Color, color: Color) {
+    Box(Modifier.size(24.dp).clip(CircleShape).background(fill), contentAlignment = Alignment.Center) {
+        Text(count.coerceAtMost(9).toString(), style = Tokens.type.caption, color = color)
     }
 }
 
 @Composable
 fun TopBar(
-    title: String,
+    title: String?,
     modifier: Modifier = Modifier,
     onBack: (() -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
+    lead: @Composable RowScope.() -> Unit = {},
 ) {
     Row(
-        modifier.fillMaxWidth().statusBarsPadding().heightIn(min = 56.dp).padding(horizontal = 8.dp),
+        modifier.fillMaxWidth().statusBarsPadding().heightIn(min = 64.dp).padding(horizontal = ScreenEdge, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        if (onBack != null) {
-            IconButton(Icon.BACK, stringResource(R.string.action_back), onBack)
-        } else {
-            Box(Modifier.size(12.dp))
-        }
-        Heading(title, Modifier.weight(1f).padding(horizontal = 4.dp), style = Tokens.type.heading)
+        if (onBack != null) IconButton(Icon.BACK, stringResource(R.string.action_back), onBack)
+        if (title != null) Heading(title, Modifier.weight(1f), style = Tokens.type.heading)
+        lead()
         actions()
     }
 }
 
+/** A screen of its own. With a [tone] it fills with that color and leaves the title to its headline. */
 @Composable
 fun Page(
-    title: String,
+    title: String?,
     onBack: (() -> Unit)? = null,
+    tone: Color? = null,
     actions: @Composable RowScope.() -> Unit = {},
+    lead: @Composable RowScope.() -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Column(Modifier.fillMaxSize().background(Tokens.colors.background)) {
-        TopBar(title, onBack = onBack, actions = actions)
-        Column(
-            Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 24.dp)
-                .navigationBarsPadding()
-                .widthIn(max = 640.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            content = content,
-        )
+    val page: @Composable () -> Unit = {
+        Column(Modifier.fillMaxSize().background(Tokens.colors.background)) {
+            TopBar(title, onBack = onBack, actions = actions, lead = lead)
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = ScreenEdge)
+                    .padding(top = 4.dp, bottom = 24.dp)
+                    .navigationBarsPadding()
+                    .widthIn(max = 640.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                content = content,
+            )
+        }
     }
+    if (tone == null) page() else ToneSurface(tone, page)
 }
 
+/** Home and scanning: the tone on top, with a light sheet below that slides under the bottom bar. */
 @Composable
-fun TabPage(
-    title: String,
+fun SplitPage(
+    tone: Color,
+    title: String? = null,
     actions: @Composable RowScope.() -> Unit = {},
-    content: @Composable ColumnScope.() -> Unit,
+    top: @Composable ColumnScope.() -> Unit,
+    sheet: @Composable ColumnScope.() -> Unit,
 ) {
+    val fill = Tokens.colors.on(tone).background
     Column(Modifier.fillMaxSize().background(Tokens.colors.background)) {
-        TopBar(title, actions = actions)
-        Column(
-            Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            content = content,
-        )
+        ToneSurface(tone) {
+            if (title != null) TopBar(title, Modifier.background(fill), actions = actions) else Box(Modifier.fillMaxWidth().background(fill).statusBarsPadding())
+        }
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+            ToneSurface(tone) {
+                Column(Modifier.fillMaxWidth().background(fill).padding(horizontal = ScreenEdge).padding(bottom = 24.dp), content = top)
+            }
+            Box(Modifier.background(fill)) {
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(topStart = Tokens.radius.sheet, topEnd = Tokens.radius.sheet))
+                        .background(Tokens.colors.background)
+                        .padding(horizontal = ScreenEdge)
+                        .padding(top = 12.dp, bottom = BottomBarSpace)
+                        .navigationBarsPadding(),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    content = sheet,
+                )
+            }
+        }
     }
 }

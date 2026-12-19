@@ -1,7 +1,7 @@
 package app.eyeshine.ui.welcome
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,17 +22,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.eyeshine.R
+import app.eyeshine.ui.ScreenEdge
 import app.eyeshine.ui.components.Button
-import app.eyeshine.ui.components.CheckRow
 import app.eyeshine.ui.components.Heading
+import app.eyeshine.ui.components.Headline
 import app.eyeshine.ui.components.Icon
 import app.eyeshine.ui.components.IconTile
-import app.eyeshine.ui.components.Lottie
-import app.eyeshine.ui.components.Motion
-import app.eyeshine.ui.components.Muted
+import app.eyeshine.ui.components.Logo
+import app.eyeshine.ui.components.OpeningLogo
 import app.eyeshine.ui.components.Sheet
+import app.eyeshine.ui.components.TickRow
 import app.eyeshine.ui.components.Variant
 import app.eyeshine.ui.settings.TermsList
+import app.eyeshine.ui.theme.ToneSurface
 import app.eyeshine.ui.theme.Tokens
 import com.composeunstyled.Text
 
@@ -46,26 +48,26 @@ private val points = listOf(
 fun WelcomeScreen(onStart: () -> Unit) {
     var agreed by rememberSaveable { mutableStateOf(false) }
     var terms by rememberSaveable { mutableStateOf(false) }
-    Column(
-        Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().verticalScroll(rememberScrollState()).padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(20.dp),
-    ) {
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            Lottie(Motion.SPLASH, Modifier.size(140.dp))
-        }
-        Heading(stringResource(R.string.welcome_title), style = Tokens.type.display)
-        points.forEach { (icon, res) ->
-            Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconTile(icon, Tokens.colors.glow, size = 40.dp)
-                Text(stringResource(res), style = Tokens.type.bodyStrong, modifier = Modifier.weight(1f))
+    ToneSurface(Tokens.colors.signal) {
+        Column(
+            Modifier.fillMaxSize().background(Tokens.colors.background).statusBarsPadding().navigationBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = ScreenEdge, vertical = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Logo(Modifier.size(72.dp))
+            Headline(stringResource(R.string.welcome_title), Tokens.colors.irisOn(Tokens.colors.signal), Modifier.padding(top = 16.dp, bottom = 8.dp))
+            points.forEach { (icon, res) ->
+                Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    IconTile(icon, Tokens.colors.secondaryForeground, size = 44.dp)
+                    Text(stringResource(res), style = Tokens.type.bodyStrong, modifier = Modifier.weight(1f))
+                }
             }
+            Text(stringResource(R.string.welcome_never), style = Tokens.type.body)
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                TickRow(stringResource(R.string.welcome_agree), agreed, { agreed = !agreed })
+                Button(stringResource(R.string.welcome_read_terms), { terms = true }, variant = Variant.GHOST)
+            }
+            Button(stringResource(R.string.welcome_start), onStart, Modifier.fillMaxWidth(), enabled = agreed)
         }
-        Muted(stringResource(R.string.welcome_never), style = Tokens.type.body)
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            CheckRow(stringResource(R.string.welcome_agree), agreed, { agreed = !agreed })
-            Button(stringResource(R.string.welcome_read_terms), { terms = true }, variant = Variant.GHOST)
-        }
-        Button(stringResource(R.string.welcome_start), onStart, Modifier.fillMaxWidth(), big = true, enabled = agreed)
     }
     Sheet(visible = terms, onDismiss = { terms = false }, title = stringResource(R.string.settings_terms)) {
         TermsList()
@@ -83,7 +85,7 @@ fun SplashScreen(onDone: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Lottie(Motion.SPLASH, Modifier.size(200.dp), onEnd = onDone)
+        OpeningLogo(Modifier.size(144.dp), onOpened = onDone)
         Heading(stringResource(R.string.app_name), style = Tokens.type.title)
     }
 }

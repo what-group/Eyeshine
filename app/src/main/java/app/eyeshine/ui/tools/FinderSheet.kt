@@ -74,7 +74,7 @@ private fun Dial(container: AppContainer, address: String) {
                 val inset = stroke / 2
                 val arc = Size(size.width - stroke, size.height - stroke)
                 drawArc(c.muted, 135f, 270f, false, Offset(inset, inset), arc, style = Stroke(stroke, cap = StrokeCap.Round))
-                drawArc(if (strength > 0.75f) c.destructive else c.glow, 135f, 270f * strength, false, Offset(inset, inset), arc, style = Stroke(stroke, cap = StrokeCap.Round))
+                drawArc(if (strength > 0.75f) c.alarm else c.signal, 135f, 270f * strength, false, Offset(inset, inset), arc, style = Stroke(stroke, cap = StrokeCap.Round))
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text((strength * 10).roundToInt().toString(), style = Tokens.type.display)

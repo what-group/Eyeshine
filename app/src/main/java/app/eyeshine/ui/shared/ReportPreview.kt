@@ -53,7 +53,7 @@ fun ReportPreview(path: String, onBack: () -> Unit) {
                     .background(Tokens.colors.onMedia),
             )
         }
-        Button(stringResource(R.string.report_share), share, Modifier.fillMaxWidth(), big = true, icon = Icon.SHARE)
+        Button(stringResource(R.string.report_share), share, Modifier.fillMaxWidth(), icon = Icon.SHARE)
     }
 }
 
