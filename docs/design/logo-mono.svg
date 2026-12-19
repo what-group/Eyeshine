@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs><clipPath id="ball"><circle cx="64" cy="66" r="44"/></clipPath></defs>
+  <path fill="currentColor" fill-rule="evenodd" d="M14 66a50 50 0 1 0 100 0a50 50 0 1 0-100 0zM21 66a43 43 0 1 0 86 0a43 43 0 1 0-86 0z"/>
+  <path clip-path="url(#ball)" fill="currentColor" d="M14 18h100v31q-50 16-100 0z"/>
+  <path fill="currentColor" fill-rule="evenodd" d="M50 74a18 18 0 1 0 36 0a18 18 0 1 0-36 0zM75 60q1.800 8.200 10 10q-8.200 1.800-10 10q-1.800-8.200-10-10q8.200-1.800 10-10z"/>
+</svg>
