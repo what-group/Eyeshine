@@ -3,13 +3,14 @@ package app.eyeshine.vision
 import kotlin.math.max
 import kotlin.math.min
 
-/** One place the hiding-spot model sees, as the screen shows it. */
+/** One kind of place, or of camera in plain sight, that the model sees, as the screen shows it. */
 data class SpotGroup(
     val spot: Int,
     /** The boxes drawn for this place: its most confident few. */
     val boxes: List<SpotBox>,
     /** How many of this place the model sees, drawn or not. */
     val count: Int,
+    val camera: Boolean = false,
 ) {
     /** Where the label goes: the biggest box. */
     val anchor: SpotBox get() = boxes.maxBy { it.area }
@@ -25,16 +26,18 @@ object SpotGroups {
     /**
      * Boxes of one place that mostly cover each other are one object seen twice, and merge.
      * Places come in order of their most confident box; [maxPlaces] of them are kept, each with
-     * at most [maxBoxes] boxes drawn.
+     * at most [maxBoxes] boxes drawn. Cameras in plain sight come first and are never left out.
      */
     fun of(boxes: List<SpotBox>, maxPlaces: Int = 4, maxBoxes: Int = 3): List<SpotGroup> =
+        grouped(boxes.filter { it.camera }, maxBoxes) + grouped(boxes.filterNot { it.camera }, maxBoxes).take(maxPlaces)
+
+    private fun grouped(boxes: List<SpotBox>, maxBoxes: Int): List<SpotGroup> =
         boxes.groupBy { it.spot }
             .map { (spot, list) ->
                 val merged = merge(list).sortedByDescending { it.score }
-                SpotGroup(spot, merged.take(maxBoxes), merged.size)
+                SpotGroup(spot, merged.take(maxBoxes), merged.size, list.first().camera)
             }
             .sortedByDescending { g -> g.boxes.maxOf { it.score } }
-            .take(maxPlaces)
 
     private fun merge(boxes: List<SpotBox>): List<SpotBox> {
         val out = ArrayList<SpotBox>()
@@ -44,7 +47,7 @@ object SpotGroups {
                 out += b
             } else {
                 val a = out[i]
-                out[i] = SpotBox(a.spot, max(a.score, b.score), min(a.left, b.left), min(a.top, b.top), max(a.right, b.right), max(a.bottom, b.bottom))
+                out[i] = SpotBox(a.spot, max(a.score, b.score), min(a.left, b.left), min(a.top, b.top), max(a.right, b.right), max(a.bottom, b.bottom), a.camera)
             }
         }
         return out

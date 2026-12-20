@@ -23,6 +23,7 @@
     <string name="appearance_light">Light</string>
     <string name="appearance_system">Match phone</string>
     <string name="cam_ai_tap">Tap a box to look closer at that place.</string>
+    <string name="cam_in_view">In view: %1$s. Not yours? Check which way it points.</string>
     <string name="cam_allow">Allow camera</string>
     <string name="cam_auto_lens">Turn slowly. If a lens looks back, it gets a ring.</string>
     <string name="cam_auto_night">Dark room. Turn slowly to find night lights.</string>
@@ -525,7 +526,7 @@
         <item>Clock</item>
         <item>Charger</item>
         <item>Socket</item>
-        <item>TV</item>
+        <item>TV or monitor</item>
         <item>Lamp</item>
         <item>AC or fan</item>
         <item>Mirror</item>
@@ -535,6 +536,13 @@
         <item>Shelf</item>
         <item>Wi-Fi router</item>
         <item>Hole in wall</item>
+    </string-array>
+    <string-array name="cameras_short">
+        <item>Camera</item>
+        <item>Security camera</item>
+        <item>Laptop camera</item>
+        <item>Phone camera</item>
+        <item>Tablet camera</item>
     </string-array>
     <string name="status_done">Done</string>
     <string name="status_not_run">Not run</string>

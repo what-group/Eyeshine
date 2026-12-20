@@ -100,6 +100,7 @@ import app.eyeshine.vision.CloseLookGuide
 import app.eyeshine.vision.Exposure
 import app.eyeshine.vision.ManualSettings
 import app.eyeshine.vision.Directions
+import app.eyeshine.vision.GroupColors
 import app.eyeshine.vision.SpotBox
 import app.eyeshine.vision.SpotGroup
 import app.eyeshine.vision.SpotGroups
@@ -126,6 +127,7 @@ private val Glow = DarkPalette.glow
 private val Danger = DarkPalette.alarm
 private val Ink = DarkPalette.onMedia
 private val Shade = DarkPalette.media
+private val PlaceTones = listOf(DarkPalette.light, DarkPalette.signal, DarkPalette.calm, DarkPalette.leaf)
 private val ControlsWidth = 320.dp
 
 @Composable
@@ -157,6 +159,8 @@ fun CameraView(
     val evidenceDir = remember(sweepId) { File(context.filesDir, "evidence/sweep_$sweepId") }
     val guide = closeLookGuide.takeIf { kind == VisionKind.LENS }
     val shortNames = remember { Places.shortSpots(context) }
+    val cameraNames = remember { Places.cameras(context) }
+    val groupColors = remember { GroupColors(PlaceTones.size) }
     val closeSpot = remember { AtomicReference<String?>(null) }
     val photos = remember { EvidencePhotos(rig, scope, evidenceDir) }
     val mark by rememberUpdatedState(onMark)
@@ -244,7 +248,7 @@ fun CameraView(
         }
     }
     // Remember every place the model boxes in this room, to tick it in the list of places.
-    LaunchedEffect(spotOverlay) { spotOverlay?.boxes?.forEach { guide?.noteSeen(it.spot) } }
+    LaunchedEffect(spotOverlay) { spotOverlay?.boxes?.filterNot { it.camera }?.forEach { guide?.noteSeen(it.spot) } }
 
     LaunchedEffect(useFront, rotation) {
         bound = false
@@ -369,10 +373,12 @@ fun CameraView(
     }
 
     // During the close look, only the place being checked keeps its box.
-    val spotBoxes = spotOverlay?.boxes.orEmpty().filter { guide != null && (!closeLook || it.spot == guideView?.current) }
-    val aiPlaces = spotBoxes.map { it.spot }.distinct().size
+    val spotBoxes = spotOverlay?.boxes.orEmpty().filter { guide != null && (!closeLook || (!it.camera && it.spot == guideView?.current)) }
     // Grouped by place: six lamps read "Lamp ×6" once, not six labels on top of each other.
     val spotGroups = remember(spotBoxes) { SpotGroups.of(spotBoxes) }
+    val (cameraGroups, placeGroups) = spotGroups.partition { it.camera }
+    val placeColors = remember(spotGroups) { groupColors.of(placeGroups.map { it.spot }) }
+    val camerasInView = cameraGroups.mapNotNull { cameraNames.getOrNull(it.spot) }.joinToString(", ")
 
     val problem = when {
         cameraFailed -> stringResource(R.string.cam_failed)
@@ -407,13 +413,14 @@ fun CameraView(
                 CloseLookPanel(guide, place)
                 if (problem != null) Message(problem, urgent = true)
             } else {
-                Title(kind, found = marks > 0, problem = problem != null)
+                Title(kind, found = marks > 0 || cameraGroups.isNotEmpty(), problem = problem != null)
                 Message(
                     when {
                         problem != null -> problem
                         pointing -> stringResource(R.string.cam_pointing)
                         marks > 0 -> pluralStringResource(if (kind == VisionKind.LENS) R.plurals.cam_found_lens else R.plurals.cam_found_night, marks, marks)
-                        aiPlaces > 0 -> stringResource(R.string.cam_ai_tap)
+                        cameraGroups.isNotEmpty() -> stringResource(R.string.cam_in_view, camerasInView)
+                        placeGroups.isNotEmpty() -> stringResource(R.string.cam_ai_tap)
                         else -> stringResource(hintOf(kind, auto))
                     },
                     urgent = problem != null || pointing,
@@ -426,7 +433,9 @@ fun CameraView(
             AndroidView({ previewView.apply { (parent as? ViewGroup)?.removeView(this) } }, Modifier.fillMaxSize().nightBoost(kind == VisionKind.IR))
             if (guide != null) {
                 SpotBoxes(
-                    spotOverlay, spotGroups, useFront, shortNames.takeIf { it.size == guide.spots.size } ?: guide.spots,
+                    spotOverlay, spotGroups, useFront,
+                    nameOf = { g -> (if (g.camera) cameraNames else shortNames.takeIf { it.size == guide.spots.size } ?: guide.spots).getOrNull(g.spot) },
+                    colorOf = { g -> if (g.camera) Danger else PlaceTones[placeColors[g.spot] ?: 0] },
                     // Elsewhere, a tap focuses there, unless focus is set by hand.
                     onMiss = { x, y -> if (abilities?.tapFocus == true && manual.focusDiopters == null) rig.focusAt(previewView, x, y) },
                 ) { startCloseLook(it) }
@@ -692,15 +701,16 @@ private class ImageFit(width: Float, height: Float, imageWidth: Int, imageHeight
 }
 
 /**
- * The places the hiding-spot model sees, each boxed and named after its spot in the close
- * look. Tapping a box starts the close look there.
+ * What the hiding-spot model sees, boxed and named, with one color for each kind of thing.
+ * Tapping a place starts the close look there; a camera in plain sight only gets the focus.
  */
 @Composable
 private fun SpotBoxes(
     overlay: SpotOverlay?,
     groups: List<SpotGroup>,
     mirrored: Boolean,
-    names: List<String>,
+    nameOf: (SpotGroup) -> String?,
+    colorOf: (SpotGroup) -> Color,
     onMiss: (Float, Float) -> Unit,
     onTap: (Int) -> Unit,
 ) {
@@ -721,7 +731,7 @@ private fun SpotBoxes(
                     val y = fit.imageY(pos.y)
                     shown.filter { it.contains(x, y) }.minByOrNull { (it.right - it.left) * (it.bottom - it.top) }
                 }
-                if (hit != null) tap(hit.spot) else miss(pos.x, pos.y)
+                if (hit != null && !hit.camera) tap(hit.spot) else miss(pos.x, pos.y)
             }
         },
     ) {
@@ -731,13 +741,14 @@ private fun SpotBoxes(
         fun screen(b: SpotBox): Rect = Rect(min(fit.x(b.left), fit.x(b.right)), fit.y(b.top), max(fit.x(b.left), fit.x(b.right)), fit.y(b.bottom))
         val labels = ArrayList<Rect>()
         for (g in groups) {
+            val color = colorOf(g)
             for (b in g.boxes) {
                 val r = screen(b)
                 if (r.width < 8f || r.height < 8f) continue
-                drawRoundRect(Glow, r.topLeft, r.size, CornerRadius(12.dp.toPx()), style = Stroke(2.dp.toPx()))
+                drawRoundRect(color, r.topLeft, r.size, CornerRadius(12.dp.toPx()), style = Stroke(3.dp.toPx()))
             }
             // One label per place, with how many the model sees.
-            val name = names.getOrNull(g.spot) ?: continue
+            val name = nameOf(g) ?: continue
             val text = measurer.measure(
                 if (g.count > 1) "$name ×${g.count}" else name,
                 labelStyle,
@@ -760,7 +771,7 @@ private fun SpotBoxes(
             }
             if (labels.any { it.overlaps(chip) } || chip.bottom > size.height) continue
             labels += chip
-            drawRoundRect(Glow, chip.topLeft, chip.size, CornerRadius(chipH / 2))
+            drawRoundRect(color, chip.topLeft, chip.size, CornerRadius(chipH / 2))
             drawText(text, topLeft = Offset(chipX + pad, chipY + pad / 2))
         }
     }

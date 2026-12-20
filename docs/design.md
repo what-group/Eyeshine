@@ -230,7 +230,7 @@ Every target is at least 48 dp.
 | Home | `signal` | "Scan this room" and the big **Scan** button. The six checks sit on a light sheet below | `ui/scan/ScanTab.kt` |
 | Scanning | `signal` | The eye with rings, then the seconds left as the largest thing on screen | `ui/scan/ScanTab.kt` |
 | Results | `signal` | The eye's state, then **Look here** and **Worth a look**. Results of one sort share a closed card with their count, and how many are in the room | `ui/scan/ScanTab.kt` |
-| Camera, lens | `light` | What was found goes on top: "Look there", then what sparkled. The camera picture sits below in a 32 dp frame, with an `alarm` ring on the shine. One button: **Look closer** | `ui/camera/` |
+| Camera, lens | `light` | What was found goes on top: "Look there", then what sparkled. The camera picture sits below in a 32 dp frame, with an `alarm` ring on the shine and an `alarm` box on a camera in plain sight. Boxes of one kind of place share a tone (`light`, `signal`, `calm` or `leaf`) and a name. One button: **Look closer** | `ui/camera/` |
 | Camera, lights off | Always dark | The same layout in `background`, with nothing brighter than text | `ui/camera/` |
 | Power cut | `calm` | The object drawn as a character. Its eye closes when it's switched off | `ui/tools/UnplugTool.kt` |
 | What’s inside? | `leaf` | One large number, with the eye widening as it rises | `ui/tools/MagnetTool.kt` |

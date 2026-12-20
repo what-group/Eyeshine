@@ -10,8 +10,19 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
-/** A hiding spot the model sees, in upright camera-image coordinates. [spot] indexes R.array.spots. */
-data class SpotBox(val spot: Int, val score: Float, val left: Float, val top: Float, val right: Float, val bottom: Float) {
+/**
+ * Something the model sees, in upright camera-image coordinates. [spot] indexes R.array.spots, or
+ * R.array.cameras_short when it's a [camera] in plain sight.
+ */
+data class SpotBox(
+    val spot: Int,
+    val score: Float,
+    val left: Float,
+    val top: Float,
+    val right: Float,
+    val bottom: Float,
+    val camera: Boolean = false,
+) {
     fun contains(x: Float, y: Float): Boolean = x in left..right && y in top..bottom
 }
 
@@ -26,7 +37,7 @@ class SpotWatcher(
     private val sink: MutableStateFlow<SpotOverlay?>,
     private val intervalMs: Long = 350,
 ) {
-    private class Track(val spot: Int, var box: FloatArray, var score: Float, var seenAt: Long, var hits: Int)
+    private class Track(val spot: Int, val camera: Boolean, var box: FloatArray, var score: Float, var seenAt: Long, var hits: Int)
 
     private val executor: ExecutorService = Executors.newSingleThreadExecutor()
     private val busy = AtomicBoolean(false)
@@ -69,22 +80,24 @@ class SpotWatcher(
     private fun publish(found: List<SpotDetector.Detection>, w: Int, h: Int) {
         val now = SystemClock.elapsedRealtime()
         for (d in found) {
-            val spot = detector.config.spots[d.classId] ?: continue
+            val cameraName = detector.config.cameras[d.classId]
+            val camera = cameraName != null
+            val spot = cameraName ?: detector.config.spots[d.classId] ?: continue
             val box = floatArrayOf(d.x, d.y, d.x + d.w, d.y + d.h)
-            val match = tracks.filter { it.spot == spot }.maxByOrNull { iou(it.box, box) }?.takeIf { iou(it.box, box) > MATCH_IOU }
+            val match = tracks.filter { it.spot == spot && it.camera == camera }.maxByOrNull { iou(it.box, box) }?.takeIf { iou(it.box, box) > MATCH_IOU }
             if (match != null) {
                 for (k in 0..3) match.box[k] += (box[k] - match.box[k]) * SMOOTHING
                 match.score = max(match.score * 0.9f, d.score)
                 match.seenAt = now
                 match.hits++
             } else {
-                tracks += Track(spot, box, d.score, now, 1)
+                tracks += Track(spot, camera, box, d.score, now, 1)
             }
         }
         tracks.removeAll { now - it.seenAt > HOLD_MS }
         // A box seen once with a middling score is often a false start: wait for a second sighting.
         val shown = tracks.filter { it.hits >= 2 || it.score >= SURE_SCORE }.map {
-            SpotBox(it.spot, it.score, it.box[0].coerceAtLeast(0f), it.box[1].coerceAtLeast(0f), min(it.box[2], w.toFloat()), min(it.box[3], h.toFloat()))
+            SpotBox(it.spot, it.score, it.box[0].coerceAtLeast(0f), it.box[1].coerceAtLeast(0f), min(it.box[2], w.toFloat()), min(it.box[3], h.toFloat()), it.camera)
         }
         if (!closed) sink.value = SpotOverlay(w, h, shown)
     }

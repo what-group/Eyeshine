@@ -13,18 +13,22 @@ import kotlin.math.ln
 import kotlin.math.max
 import kotlin.math.min
 
-/** Describes the model in assets/models. [spots] maps its class ids to places in R.array.spots. */
+/**
+ * Describes the model in assets/models. [spots] maps its class ids to places in R.array.spots, and
+ * [cameras] the ones that are a camera, or have one, to names in R.array.cameras_short.
+ */
 @Serializable
 data class SpotModelConfig(
     val inputSize: Int,
     val classes: Int,
     val minScore: Float,
     val spots: Map<Int, Int>,
+    val cameras: Map<Int, Int> = emptyMap(),
 )
 
 /**
- * Finds objects where cameras are often hidden with a small D-FINE model. It only points at
- * places worth a close look and never makes a finding: the lens and night checks do that.
+ * Finds objects where cameras are often hidden, and cameras in plain sight, with a small D-FINE
+ * model. It only points at them and never makes a finding: the lens and night checks do that.
  */
 class SpotDetector(private val env: OrtEnvironment, private val session: OrtSession, val config: SpotModelConfig) {
 
@@ -86,7 +90,7 @@ class SpotDetector(private val env: OrtEnvironment, private val session: OrtSess
                 val logit = logits[row * config.classes + best]
                 if (logit < floor) null else boxAt(boxes, row, best, 1 / (1 + exp(-logit)), config.inputSize / scale)
             }
-            return suppress(found)
+            return suppress(found, config.cameras.keys)
         }
 
         private fun boxAt(boxes: FloatArray, row: Int, classId: Int, score: Float, side: Float): Detection {
@@ -94,11 +98,12 @@ class SpotDetector(private val env: OrtEnvironment, private val session: OrtSess
             return Detection(classId, score, cx - w / 2, cy - h / 2, w, h)
         }
 
-        /** Keeps the best box of each class where boxes of that class overlap. */
-        fun suppress(found: List<Detection>): List<Detection> {
+        /** Keeps the best box of each class where boxes of that class overlap. One object can look like two kinds of [cameras], so those count as one class. */
+        private fun suppress(found: List<Detection>, cameras: Set<Int>): List<Detection> {
+            fun same(a: Detection, b: Detection) = a.classId == b.classId || (a.classId in cameras && b.classId in cameras)
             val kept = ArrayList<Detection>()
             for (d in found.sortedByDescending { it.score }) {
-                if (kept.none { it.classId == d.classId && iou(it, d) > OVERLAP }) kept += d
+                if (kept.none { same(it, d) && iou(it, d) > OVERLAP }) kept += d
             }
             return kept
         }

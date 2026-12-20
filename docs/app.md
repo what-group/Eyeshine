@@ -141,10 +141,17 @@ own thread, never more than about three times a second, and steadies the boxes. 
 after a place in the close look, and tapping it starts the close look there. The boxes never make a
 finding.
 
+The same model also knows cameras in plain sight, and things that have one: cameras, security
+cameras, laptops, phones and tablets (`cameras` in `hiding_spots.json`, named in
+`R.array.cameras_short`). They get an `alarm` box, come before any place, and are named above the
+picture. The box goes around the whole laptop or phone, not its lens. A close-up that shows only the
+lens isn't recognised, because the model needs to see the object.
+
 So a lit room doesn't bury the picture, the overlay is grouped (`vision/SpotGroups.kt`): boxes of
 one place that mostly cover each other merge, each place gets one short label with how many the
 model sees ("Lamp ×5", from `R.array.spots_short`), and at most 4 places with 3 boxes each are drawn,
-the most confident first; a label that would sit on another moves down or is left out. The thin
+the most confident first; a label that would sit on another moves down or is left out. Each kind of place has its own
+color (`vision/GroupColors.kt`), which it keeps while it's on screen. The thin
 rings for bright points show only points still being weighed (seen over a couple of torch blinks
 and not ruled out as a light, or for a few frames at night), at most 5.
 
@@ -253,12 +260,12 @@ complete but unchecked is checked instead of re-requested.
 
 Verified:
 
-- **Unit tests:** 119 JVM tests cover the rules engine, the unplug diff, the magnetic rules
+- **Unit tests:** 127 JVM tests cover the rules engine, the unplug diff, the magnetic rules
   (change, wobble, turned phone, re-calibration, no gyroscope), the close-look guide and its list
   of places, the mDNS codec, the WS-Discovery and SSDP parsers, the guardrail (both languages), the
   scan budget, geometry, coverage, which model a phone's memory allows, light levels from the
   exposure, the camera controls each phone gets, and how the hiding-spot boxes are grouped.
-- **Device tests:** 12 instrumented tests run OpenCV and the IR/lens rules on synthetic frames:
+- **Device tests:** 12 of the 16 instrumented tests run OpenCV and the IR/lens rules on synthetic frames:
   - a steady point is marked,
   - flicker and lamps are not,
   - nothing is marked while the lights are on, by the picture or by auto-exposure's settings,

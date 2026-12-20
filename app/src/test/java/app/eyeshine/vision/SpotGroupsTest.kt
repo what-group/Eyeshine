@@ -35,4 +35,14 @@ class SpotGroupsTest {
         val boxes = (0 until 7).map { box(spot = it, x = it * 70f, score = 0.3f + it * 0.1f) }
         assertEquals(listOf(6, 5, 4, 3), SpotGroups.of(boxes).map { it.spot })
     }
+
+    @Test
+    fun `a camera in plain sight is never crowded out, or mixed with a place`() {
+        val places = (0 until 6).map { box(spot = it, x = it * 70f, score = 0.9f) }
+        val camera = box(spot = 0, x = 600f, score = 0.4f).copy(camera = true)
+        val groups = SpotGroups.of(places + camera)
+        assertEquals(5, groups.size)
+        assertEquals(listOf(camera), groups.first().boxes)
+        assertEquals(listOf(true, false, false, false, false), groups.map { it.camera })
+    }
 }

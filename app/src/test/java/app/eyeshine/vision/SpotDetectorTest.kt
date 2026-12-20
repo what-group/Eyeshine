@@ -25,4 +25,13 @@ class SpotDetectorTest {
         val boxes = floatArrayOf(0.5f, 0.5f, 0.2f, 0.4f, 0.51f, 0.5f, 0.2f, 0.4f)
         assertEquals(1, SpotDetector.decode(floatArrayOf(-5f, 2f, -5f, 1f), boxes, config, scale = 1f).size)
     }
+
+    @Test
+    fun `one object that looks like two kinds of camera gets one box`() {
+        val boxes = floatArrayOf(0.5f, 0.5f, 0.2f, 0.4f, 0.51f, 0.5f, 0.2f, 0.4f)
+        val logits = floatArrayOf(1f, -5f, -5f, 2f)
+        assertEquals(2, SpotDetector.decode(logits, boxes, config, scale = 1f).size)
+        val cameras = config.copy(cameras = mapOf(0 to 0, 1 to 1))
+        assertEquals(1, SpotDetector.decode(logits, boxes, cameras, scale = 1f).single().classId)
+    }
 }

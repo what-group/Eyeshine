@@ -66,6 +66,14 @@ class SpotDetectorDeviceTest {
         assertEquals(spots.size, instrumentation.targetContext.resources.getStringArray(R.array.spots_short).size)
     }
 
+    @Test
+    fun everyCameraClassHasAName() {
+        val config = detector().config
+        val names = instrumentation.targetContext.resources.getStringArray(R.array.cameras_short)
+        assertEquals(names.indices.toSet(), config.cameras.values.toSet())
+        assertTrue(config.cameras.keys.none { it in config.spots })
+    }
+
     private companion object {
         const val RUNS = 5
         const val BICYCLE = 47

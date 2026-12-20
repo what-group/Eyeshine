@@ -15,6 +15,7 @@
     <string name="appearance_dark">डार्क</string>
     <string name="appearance_light">लाइट</string>
     <string name="appearance_system">फ़ोन जैसा</string>
+    <string name="cam_in_view">सामने है: %1$s. आपका नहीं है? देखें कि यह किस ओर है।</string>
     <string name="cam_allow">कैमरा चालू करें</string>
     <string name="cam_auto_lens">धीरे घूमें। कोई लेंस पलटकर देखे तो उस पर घेरा बनेगा।</string>
     <string name="cam_auto_night">अँधेरा है। नाइट लाइट ढूँढने के लिए धीरे घूमें।</string>
@@ -409,7 +410,7 @@
         <item>घड़ी</item>
         <item>चार्जर</item>
         <item>सॉकेट</item>
-        <item>टीवी</item>
+        <item>टीवी या मॉनिटर</item>
         <item>लैंप</item>
         <item>एसी या पंखा</item>
         <item>आईना</item>
@@ -419,6 +420,13 @@
         <item>शेल्फ़</item>
         <item>Wi-Fi राउटर</item>
         <item>दीवार में छेद</item>
+    </string-array>
+    <string-array name="cameras_short">
+        <item>कैमरा</item>
+        <item>सिक्योरिटी कैमरा</item>
+        <item>लैपटॉप का कैमरा</item>
+        <item>फ़ोन का कैमरा</item>
+        <item>टैबलेट का कैमरा</item>
     </string-array>
     <string name="status_done">पूरा</string>
     <string name="status_not_run">नहीं चला</string>
