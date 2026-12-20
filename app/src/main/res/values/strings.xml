@@ -8,11 +8,11 @@
     <string name="about_credit_unstyled">Compose Unstyled</string>
     <string name="about_credit_yolox">YOLOX object detector</string>
     <string name="about_credits">Built with</string>
-    <string name="about_license">Apache License 2.0 · © 2026 What Group</string>
+    <string name="about_license">Apache License 2.0 · © 2026 Boss Bandits</string>
     <string name="about_line">A free, open-source app that looks for signs of hidden cameras, trackers and microphones with just your phone.</string>
     <string name="about_made_by">Made by</string>
     <string name="about_source">Source code</string>
-    <string name="about_team">What Group</string>
+    <string name="about_team">Boss Bandits</string>
     <string name="about_why">Eyeshine is the glow you see when light hits an animal’s eyes in the dark. A hidden camera’s lens shines back the same way, and that’s one of the signs this app looks for.</string>
     <string name="about_why_title">Why “Eyeshine”</string>
     <string name="action_back">Back</string>

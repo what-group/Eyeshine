@@ -2,7 +2,7 @@
 <resources>
     <string name="about_credit_oui">निर्माता सूची IEEE से, Wireshark के ज़रिए</string>
     <string name="about_credits">इनसे बना</string>
-    <string name="about_license">Apache License 2.0 · © 2026 What Group</string>
+    <string name="about_license">Apache License 2.0 · © 2026 Boss Bandits</string>
     <string name="about_line">एक मुफ़्त, ओपन-सोर्स ऐप जो सिर्फ़ आपके फ़ोन से छिपे कैमरों, ट्रैकर और माइक्रोफ़ोन के संकेत ढूँढता है।</string>
     <string name="about_made_by">बनाया</string>
     <string name="about_source">सोर्स कोड</string>
