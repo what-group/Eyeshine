@@ -52,7 +52,8 @@ fun ModelScreen(container: AppContainer, onBack: () -> Unit) {
     val explainer = container.explainer
     var enabled by remember { mutableStateOf(container.prefs.languageModelOn) }
     var nano by remember { mutableStateOf<NanoStatus?>(null) }
-    LaunchedEffect(Unit) { nano = explainer.nano.status() }
+    var nanoOn by remember { mutableStateOf(container.prefs.nanoOn) }
+    LaunchedEffect(nanoOn) { nano = explainer.nano.status() }
     Page(stringResource(R.string.settings_ai), onBack = onBack) {
         Muted(stringResource(R.string.model_intro), style = Tokens.type.body)
         Group {
@@ -61,40 +62,59 @@ fun ModelScreen(container: AppContainer, onBack: () -> Unit) {
                 container.prefs.languageModelOn = it
             }
         }
-        when (nano) {
-            null -> Progress(null)
-            NanoStatus.UNAVAILABLE -> DownloadCard(container)
-            else -> NanoCard(container, nano!!) { nano = it }
+        if (explainer.nano.offered) {
+            NanoCard(container, nanoOn, nano, onTurn = {
+                container.prefs.nanoOn = it
+                nanoOn = it
+            }, onStatus = { nano = it })
         }
+        if (nano != NanoStatus.READY) DownloadCard(container)
         TryCard(container)
     }
 }
 
 @Composable
-private fun NanoCard(container: AppContainer, status: NanoStatus, onStatus: (NanoStatus) -> Unit) {
+private fun NanoCard(container: AppContainer, on: Boolean, status: NanoStatus?, onTurn: (Boolean) -> Unit, onStatus: (NanoStatus) -> Unit) {
+    Card(Modifier.fillMaxWidth()) {
+        Heading(stringResource(R.string.model_nano), style = Tokens.type.heading)
+        Muted(stringResource(R.string.model_nano_about), style = Tokens.type.body)
+        if (on) {
+            NanoProgress(container, status, onStatus)
+            Button(stringResource(R.string.model_nano_turn_off), { onTurn(false) }, Modifier.fillMaxWidth(), variant = Variant.GHOST)
+        } else {
+            Button(stringResource(R.string.model_nano_turn_on), { onTurn(true) }, Modifier.fillMaxWidth(), variant = Variant.SECONDARY)
+        }
+    }
+}
+
+@Composable
+private fun NanoProgress(container: AppContainer, status: NanoStatus?, onStatus: (NanoStatus) -> Unit) {
     var progress by remember { mutableStateOf<Float?>(null) }
     var total by remember { mutableStateOf(0L) }
     val scope = rememberCoroutineScope()
-    Card(Modifier.fillMaxWidth()) {
-        Heading(stringResource(R.string.model_nano), style = Tokens.type.heading)
-        Muted(stringResource(if (status == NanoStatus.READY) R.string.model_nano_ready else R.string.model_nano_get), style = Tokens.type.body)
-        if (status == NanoStatus.DOWNLOADABLE && progress == null) {
-            Button(stringResource(R.string.model_nano_button), {
-                progress = 0f
-                scope.launch {
-                    container.explainer.nano.download().collect { s ->
-                        when (s) {
-                            is DownloadStatus.DownloadStarted -> total = s.bytesToDownload
-                            is DownloadStatus.DownloadProgress -> progress = if (total > 0) s.totalBytesDownloaded.toFloat() / total else null
-                            is DownloadStatus.DownloadCompleted -> onStatus(NanoStatus.READY)
-                            is DownloadStatus.DownloadFailed -> progress = null
-                        }
+    val text = when (status) {
+        NanoStatus.READY -> R.string.model_nano_ready
+        NanoStatus.UNAVAILABLE -> R.string.model_nano_unavailable
+        NanoStatus.DOWNLOADABLE, NanoStatus.DOWNLOADING -> R.string.model_nano_get
+        null -> null
+    }
+    if (text != null) Text(stringResource(text), style = Tokens.type.bodyStrong)
+    if (status == NanoStatus.DOWNLOADABLE && progress == null) {
+        Button(stringResource(R.string.model_nano_button), {
+            progress = 0f
+            scope.launch {
+                container.explainer.nano.download().collect { s ->
+                    when (s) {
+                        is DownloadStatus.DownloadStarted -> total = s.bytesToDownload
+                        is DownloadStatus.DownloadProgress -> progress = if (total > 0) s.totalBytesDownloaded.toFloat() / total else null
+                        is DownloadStatus.DownloadCompleted -> onStatus(NanoStatus.READY)
+                        is DownloadStatus.DownloadFailed -> progress = null
                     }
                 }
-            }, Modifier.fillMaxWidth(), icon = Icon.DOWNLOAD)
-        }
-        if (status == NanoStatus.DOWNLOADING || progress != null) Progress(progress)
+            }
+        }, Modifier.fillMaxWidth(), icon = Icon.DOWNLOAD)
     }
+    if (status == null || status == NanoStatus.DOWNLOADING || progress != null) Progress(progress)
 }
 
 @Composable
@@ -111,7 +131,7 @@ private fun DownloadCard(container: AppContainer) {
     val size = Formatter.formatShortFileSize(context, option.bytes)
     Card(Modifier.fillMaxWidth()) {
         if (!explainer.canRunModel) {
-            Muted(stringResource(R.string.model_unsupported), style = Tokens.type.body)
+            Muted(stringResource(if (explainer.modelSpeaks) R.string.model_unsupported else R.string.model_english_only), style = Tokens.type.body)
             return@Card
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {

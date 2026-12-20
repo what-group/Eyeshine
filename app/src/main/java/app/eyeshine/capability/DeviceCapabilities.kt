@@ -10,8 +10,9 @@ import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
 import android.hardware.camera2.CameraMetadata
 import android.os.Build
-import android.os.VibratorManager
 import android.os.Vibrator
+import android.os.VibratorManager
+import app.eyeshine.vision.HiddenCameras
 import kotlin.math.sqrt
 
 /**
@@ -140,7 +141,7 @@ data class DeviceCapabilities(
             var info = CameraInfo()
             var mainEq: Float? = null
             val lenses = mutableMapOf<String, Float>()
-            for (id in cm.cameraIdList) {
+            for (id in HiddenCameras.allIds(cm)) {
                 val ch = cm.getCameraCharacteristics(id)
                 when (ch.get(CameraCharacteristics.LENS_FACING)) {
                     CameraMetadata.LENS_FACING_FRONT -> info = info.copy(front = true)

@@ -12,7 +12,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.Executors
 import kotlin.coroutines.resume
 
-/** Stamps the sweep record with a place. Works offline (GPS); never leaves the phone. */
+/** Stamps the sweep record with a place. The phone’s own location service finds it, and may go online to do so. */
 object Locator {
     private val executor = Executors.newSingleThreadExecutor()
 

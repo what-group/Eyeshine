@@ -51,7 +51,7 @@ fun OpeningLogo(modifier: Modifier = Modifier, onOpened: () -> Unit) {
     Logo(modifier, shut.value)
 }
 
-private fun DrawScope.drawLogo(shut: Float) {
+fun DrawScope.drawLogo(shut: Float) {
     val c = LightPalette
     drawRoundRect(c.alarm, size = Size(128f, 128f), cornerRadius = CornerRadius(38f))
     drawCircle(c.ink, 50f, Offset(64f, 66f))

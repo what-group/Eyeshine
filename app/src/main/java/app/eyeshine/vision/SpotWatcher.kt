@@ -3,8 +3,6 @@ package app.eyeshine.vision
 import android.os.SystemClock
 import androidx.camera.core.ImageProxy
 import kotlinx.coroutines.flow.MutableStateFlow
-import org.opencv.core.CvType
-import org.opencv.core.Mat
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
@@ -59,14 +57,7 @@ class SpotWatcher(
         executor.execute {
             try {
                 if (closed) return@execute
-                val mat = Mat(size, size, CvType.CV_8UC3)
-                mat.put(0, 0, input)
-                val found = try {
-                    detector.detect(mat, scale)
-                } finally {
-                    mat.release()
-                }
-                publish(found, uprightW, uprightH)
+                publish(detector.detect(input, scale), uprightW, uprightH)
             } catch (_: Throwable) {
                 // A failed run just leaves the last boxes until they expire.
             } finally {

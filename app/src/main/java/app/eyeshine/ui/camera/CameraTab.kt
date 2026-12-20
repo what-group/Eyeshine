@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -23,6 +24,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -34,16 +36,18 @@ import app.eyeshine.R
 import app.eyeshine.capability.Perms
 import app.eyeshine.model.VisionKind
 import app.eyeshine.sensors.LightMonitor
-import app.eyeshine.ui.ScreenEdge
+import app.eyeshine.ui.LocalWide
+import app.eyeshine.ui.ReadingWidth
 import app.eyeshine.ui.components.Button
 import app.eyeshine.ui.components.Glyph
 import app.eyeshine.ui.components.Heading
 import app.eyeshine.ui.components.Icon
 import app.eyeshine.ui.room.RoomUi
 import app.eyeshine.ui.room.RoomViewModel
+import app.eyeshine.ui.screenEdge
 import app.eyeshine.ui.theme.NightSurface
-import app.eyeshine.ui.theme.ToneSurface
 import app.eyeshine.ui.theme.Tokens
+import app.eyeshine.ui.theme.ToneSurface
 import com.composeunstyled.Text
 import kotlinx.coroutines.delay
 
@@ -74,27 +78,25 @@ private fun Ready(room: RoomViewModel, ui: RoomUi, container: AppContainer, bar:
     val dark = rememberDark(light)
     val kind = room.cameraMode ?: if (dark) VisionKind.IR else VisionKind.LENS
     CheckSurface(kind) {
-        Column(Modifier.fillMaxSize().background(Tokens.colors.background).statusBarsPadding().padding(horizontal = ScreenEdge)) {
-            Box(Modifier.weight(1f)) {
-                if (roomId != 0L) {
-                    key(kind, roomId) {
-                        CameraView(
-                            kind = kind,
-                            container = container,
-                            sweepId = roomId,
-                            auto = room.cameraMode == null,
-                            onMark = room::onVisionMark,
-                            onPhoto = room::attachPhoto,
-                            onSave = { room.saveCamera(kind, it) },
-                            closeLookGuide = room.guide,
-                            closeLook = room.closeLookOn,
-                            onCloseLook = { room.closeLookOn = it },
-                            onSwitch = { room.cameraMode = if (kind == VisionKind.LENS) VisionKind.IR else VisionKind.LENS },
-                        )
-                    }
+        Box(Modifier.fillMaxSize().background(Tokens.colors.background)) {
+            if (roomId != 0L) {
+                key(kind, roomId) {
+                    CameraView(
+                        kind = kind,
+                        container = container,
+                        sweepId = roomId,
+                        auto = room.cameraMode == null,
+                        onMark = room::onVisionMark,
+                        onPhoto = room::attachPhoto,
+                        onSave = { room.saveCamera(kind, it) },
+                        closeLookGuide = room.guide,
+                        closeLook = room.closeLookOn,
+                        onCloseLook = { room.closeLookOn = it },
+                        onSwitch = { room.cameraMode = if (kind == VisionKind.LENS) VisionKind.IR else VisionKind.LENS },
+                        bar = bar,
+                    )
                 }
             }
-            bar()
         }
     }
 }
@@ -138,9 +140,11 @@ private fun rememberDark(light: LightMonitor): Boolean {
 @Composable
 private fun Gate(icon: Icon, text: String, action: String?, bar: @Composable () -> Unit, onAction: () -> Unit) {
     ToneSurface(Tokens.colors.light) {
-        Column(Modifier.fillMaxSize().background(Tokens.colors.background).statusBarsPadding().padding(horizontal = ScreenEdge)) {
+        Column(Modifier.fillMaxSize().background(Tokens.colors.background), horizontalAlignment = Alignment.CenterHorizontally) {
+            val wide = LocalWide.current
+            if (wide) bar() else Box(Modifier.statusBarsPadding())
             Column(
-                Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 40.dp, bottom = 24.dp),
+                Modifier.weight(1f).screenEdge().widthIn(max = ReadingWidth).verticalScroll(rememberScrollState()).padding(top = 40.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 Glyph(icon, size = 56.dp)
@@ -148,7 +152,7 @@ private fun Gate(icon: Icon, text: String, action: String?, bar: @Composable () 
                 Text(text, style = Tokens.type.body)
                 if (action != null) Button(action, onAction, Modifier.fillMaxWidth())
             }
-            bar()
+            if (!wide) Box(Modifier.screenEdge()) { bar() }
         }
     }
 }

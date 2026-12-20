@@ -73,6 +73,7 @@ class CameraRig(private val context: Context) {
         owner: LifecycleOwner,
         previewView: PreviewView,
         useFront: Boolean,
+        rotation: Int,
         executor: Executor,
         analyzer: ImageAnalysis.Analyzer,
     ): Camera? {
@@ -81,11 +82,13 @@ class CameraRig(private val context: Context) {
         if (!p.hasCamera(selector)) return null
         val aspect = AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY
         val previewBuilder = Preview.Builder()
+            .setTargetRotation(rotation)
             .setResolutionSelector(ResolutionSelector.Builder().setAspectRatioStrategy(aspect).build())
         watchActiveLens(previewBuilder)
         val preview = previewBuilder.build()
         preview.setSurfaceProvider(previewView.surfaceProvider)
         val analysis = ImageAnalysis.Builder()
+            .setTargetRotation(rotation)
             .setResolutionSelector(
                 ResolutionSelector.Builder()
                     .setAspectRatioStrategy(aspect)
@@ -99,6 +102,7 @@ class CameraRig(private val context: Context) {
             .build()
         analysis.setAnalyzer(executor, analyzer)
         val capture = ImageCapture.Builder()
+            .setTargetRotation(rotation)
             .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
             .setFlashMode(ImageCapture.FLASH_MODE_OFF)
             .setResolutionSelector(

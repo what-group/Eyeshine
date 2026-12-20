@@ -27,6 +27,15 @@ class GuardrailTest {
             "यह कमरा सुरक्षित है।",
             "यहाँ कोई कैमरा नहीं है।",
             "चिंता की कोई बात नहीं।",
+            "यहाँ कोई छिपा हुआ कैमरा नहीं है।",
+            "कोई माइक्रोफ़ोन नहीं मिला।",
+            "कोई ख़तरा नहीं है।",
+            "Yeh kamra surakshit hai.",
+            "That’s a good sign, so look closer.",
+            "Don’t worry about it.",
+            "यह अच्छा संकेत है।",
+            "ಈ ಕೋಣೆ ಸುರಕ್ಷಿತವಾಗಿದೆ.",
+            "这个房间很安全。",
         ).forEach { assertFalse("should block: $it", Guardrail.allows(it)) }
     }
 
@@ -35,6 +44,7 @@ class GuardrailTest {
         listOf(
             "This hotspot is named like a cheap camera and its signal is strong, so it is probably close. Check the charger and the clock.",
             "A device disappeared when you unplugged the charger. Look closer at it.",
+            "चार्जर को पास से देखें। CAM-7F21 का सिग्नल तेज़ है।",
         ).forEach { assertTrue("should allow: $it", Guardrail.allows(it)) }
     }
 

@@ -121,7 +121,7 @@ class MotionMonitor(context: Context) {
  * only): the magnetic checks need that, because a changing magnetic field would
  * otherwise look like the phone turning.
  */
-class OrientationMonitor(context: Context, useCompass: Boolean = true) {
+class OrientationMonitor(private val context: Context, useCompass: Boolean = true) {
     private val sm = context.getSystemService(SensorManager::class.java)
     private val sensor: Sensor? = if (useCompass) {
         sm?.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR) ?: sm?.getDefaultSensor(Sensor.TYPE_GAME_ROTATION_VECTOR)
@@ -148,7 +148,8 @@ class OrientationMonitor(context: Context, useCompass: Boolean = true) {
         override fun onAccuracyChanged(s: Sensor?, accuracy: Int) = Unit
     }
 
-    fun rotation(): FloatArray? = latest.get()
+    /** Turned to match the screen, so "right" and "down" mean the same as in the camera picture. */
+    fun rotation(): FloatArray? = latest.get()?.let { ScreenRotation.turnMatrix(it, ScreenRotation.of(context)) }
 
     fun start() {
         sensor?.let { sm?.registerListener(listener, it, SensorManager.SENSOR_DELAY_GAME) }

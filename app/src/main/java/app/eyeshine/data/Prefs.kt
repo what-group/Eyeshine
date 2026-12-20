@@ -12,6 +12,13 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("onboarding_done", false)
         set(v) = sp.edit { putBoolean("onboarding_done", v) }
 
+    /** The version of the terms this person agreed to. 0 means none. */
+    var termsAgreed: Int
+        get() = sp.getInt("terms_agreed", 0)
+        set(v) = sp.edit { putInt("terms_agreed", v) }
+
+    val agreedToTerms: Boolean get() = termsAgreed >= TERMS_VERSION
+
     var voiceOn: Boolean
         get() = sp.getBoolean("voice_on", true)
         set(v) = sp.edit { putBoolean("voice_on", v) }
@@ -40,6 +47,10 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("llm_on", true)
         set(v) = sp.edit { putBoolean("llm_on", v) }
 
+    var nanoOn: Boolean
+        get() = sp.getBoolean("nano_on", false)
+        set(v) = sp.edit { putBoolean("nano_on", v) }
+
     /**
      * The backend ("GPU" or "CPU") the language model is loading on right now. Written to
      * disk before loading starts, so if the native engine takes the whole app down, the
@@ -60,4 +71,9 @@ class Prefs(context: Context) {
             putStringSet("llm_crashed", v)
             putInt("llm_crashed_version", BuildConfig.VERSION_CODE)
         }
+
+    companion object {
+        /** Raise this when the terms change in a way people need to agree to again. */
+        const val TERMS_VERSION = 2
+    }
 }

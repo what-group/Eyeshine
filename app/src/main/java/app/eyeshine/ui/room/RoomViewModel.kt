@@ -39,6 +39,7 @@ import java.util.Date
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -51,7 +52,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
-enum class UnplugPhase { CHOOSE, SAVING, READY, WAITING, SCANNING, RESULT }
+enum class UnplugPhase { IDLE, SAVING, READY, WAITING, SCANNING, RESULT, WAITING_ON, SCANNING_ON }
 
 enum class StepOutPhase { IDLE, LEAVE, LISTEN, DONE }
 
@@ -72,7 +73,7 @@ data class StepOutUi(
 )
 
 data class UnplugUi(
-    val phase: UnplugPhase = UnplugPhase.CHOOSE,
+    val phase: UnplugPhase = UnplugPhase.IDLE,
     val objectName: String = "",
     val startedAt: Long = 0L,
     val before: RadioSnapshot? = null,
@@ -95,6 +96,7 @@ data class RoomUi(
     val findings: List<StoredFinding> = emptyList(),
     val manualChecked: Set<Int> = emptySet(),
     val explaining: Boolean = false,
+    val aiOffer: Boolean = false,
 ) {
     val started: Boolean get() = sweepId != 0L
     val flags: List<StoredFinding> get() = findings.filter { it.finding.level == FindingLevel.LOOK_CLOSER && !it.dismissed }
@@ -104,7 +106,6 @@ const val RADIO_BLE_MS = 25_000L
 const val RADIO_LAN_MS = 8_000L
 const val UNPLUG_BLE_MS = 12_000L
 const val UNPLUG_LAN_MS = 5_000L
-const val UNPLUG_WAIT_MIN_MS = 30_000L
 const val UNPLUG_WAIT_MS = 45_000L
 const val STEP_OUT_LEAVE_MS = 10_000L
 const val STEP_OUT_LISTEN_MS = 10_000L
@@ -128,9 +129,19 @@ class RoomViewModel(app: Application) : AndroidViewModel(app) {
     private var findingsJob: Job? = null
     private val ctx get() = getApplication<Application>()
 
+    private val explainRequests = Channel<Unit>(Channel.CONFLATED)
+    private val keptFixed = mutableSetOf<Long>()
+
     init {
-        viewModelScope.launch { resume() }
+        viewModelScope.launch {
+            forgetOldRooms()
+            resume()
+        }
+        viewModelScope.launch { for (request in explainRequests) explainResults() }
     }
+
+    private suspend fun forgetOldRooms() =
+        c.repository.startedBefore(System.currentTimeMillis() - RESUME_WINDOW_MS).forEach { forget(it) }
 
     private suspend fun resume() {
         val r = c.repository.latestOpen(System.currentTimeMillis() - RESUME_WINDOW_MS) ?: return
@@ -178,6 +189,11 @@ class RoomViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private suspend fun addFinding(f: Finding) {
+        storeFinding(f)
+        requestExplanations()
+    }
+
+    private suspend fun storeFinding(f: Finding) {
         val id = ensureRoom()
         val (_, isNew) = c.repository.addFinding(id, f, c.explainer.fixed(f))
         if (isNew && f.level == FindingLevel.LOOK_CLOSER) {
@@ -271,7 +287,8 @@ class RoomViewModel(app: Application) : AndroidViewModel(app) {
                 )
             }
             _ui.update { it.copy(radio = it.radio.copy(running = false, snapshot = counted)) }
-            explainWithModel()
+            keptFixed.clear()
+            requestExplanations()
         }
     }
 
@@ -333,7 +350,7 @@ class RoomViewModel(app: Application) : AndroidViewModel(app) {
 
     fun closeStepOut() = _ui.update { it.copy(stepOut = it.stepOut.copy(phase = StepOutPhase.IDLE)) }
 
-    fun onVisionMark(mark: VisionMark) = viewModelScope.launch { addFinding(c.rules.visionFinding(mark)) }
+    fun onVisionMark(mark: VisionMark) = viewModelScope.launch { storeFinding(c.rules.visionFinding(mark)) }
 
     fun attachPhoto(mark: VisionMark, path: String) = viewModelScope.launch {
         val id = ensureRoom()
@@ -347,6 +364,7 @@ class RoomViewModel(app: Application) : AndroidViewModel(app) {
     suspend fun roomId(): Long = ensureRoom()
 
     fun saveCamera(kind: VisionKind, r: CameraCheckResult) = viewModelScope.launch {
+        requestExplanations()
         if (r.seconds < 2 && r.marks == 0) return@launch
         updateChecks {
             when (kind) {
@@ -371,36 +389,33 @@ class RoomViewModel(app: Application) : AndroidViewModel(app) {
     private fun merge(a: List<Boolean>, b: List<Boolean>): List<Boolean> =
         if (a.isEmpty()) b else List(maxOf(a.size, b.size)) { a.getOrElse(it) { false } || b.getOrElse(it) { false } }
 
-    fun unplugChoose(name: String) = _ui.update { it.copy(unplug = UnplugUi(phase = UnplugPhase.CHOOSE, objectName = name.trim())) }
-
-    fun unplugSave() {
-        val name = _ui.value.unplug.objectName
-        if (name.isBlank()) return
+    fun unplugStart() {
+        if (_ui.value.unplug.phase != UnplugPhase.IDLE) return
+        _ui.update { it.copy(unplug = UnplugUi(phase = UnplugPhase.SAVING, startedAt = System.currentTimeMillis())) }
         viewModelScope.launch {
             ensureRoom()
-            _ui.update { it.copy(unplug = it.unplug.copy(phase = UnplugPhase.SAVING, startedAt = System.currentTimeMillis())) }
             waitForWifiBudget(2)
             val before = snapshot(UNPLUG_BLE_MS, UNPLUG_LAN_MS, live = false)
             _ui.update { it.copy(unplug = it.unplug.copy(phase = UnplugPhase.READY, before = before)) }
         }
     }
 
-    fun unplugUnplugged() {
-        val now = SystemClock.elapsedRealtime()
-        _ui.update {
-            it.copy(unplug = it.unplug.copy(phase = UnplugPhase.WAITING, waitStartedAt = now, scanNotBefore = now + c.wifiScanner.budgetWaitMs(1)))
-        }
+    private fun listenAfterWait(phase: UnplugPhase, since: Long, listen: suspend () -> Unit) = viewModelScope.launch {
+        val test = _ui.value.unplug.startedAt
+        delay((since + UNPLUG_WAIT_MS - SystemClock.elapsedRealtime()).coerceAtLeast(0))
+        val u = _ui.value.unplug
+        if (u.phase == phase && u.startedAt == test) listen()
     }
 
-    fun unplugMagneticDone(m: MagneticComparison, switchedOffAt: Long) = _ui.update {
-        it.copy(
-            unplug = it.unplug.copy(
-                phase = UnplugPhase.WAITING,
-                magnetic = m,
-                waitStartedAt = switchedOffAt,
-                scanNotBefore = SystemClock.elapsedRealtime() + c.wifiScanner.budgetWaitMs(1),
-            ),
-        )
+    fun unplugSwitchedOff(magnetic: MagneticComparison? = null, at: Long = SystemClock.elapsedRealtime()) {
+        _ui.update { it.copy(unplug = it.unplug.copy(phase = UnplugPhase.WAITING, magnetic = magnetic, waitStartedAt = at)) }
+        listenAfterWait(UnplugPhase.WAITING, at) { listenWhileOff() }
+    }
+
+    fun unplugSwitchedOn() {
+        val now = SystemClock.elapsedRealtime()
+        _ui.update { it.copy(unplug = it.unplug.copy(phase = UnplugPhase.WAITING_ON, waitStartedAt = now)) }
+        listenAfterWait(UnplugPhase.WAITING_ON, now) { listenWhileOn() }
     }
 
     private suspend fun waitForWifiBudget(scans: Int) {
@@ -412,25 +427,53 @@ class RoomViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun unplugScanAgain() {
+    private suspend fun listenAgain(phase: UnplugPhase): RadioSnapshot {
+        _ui.update { it.copy(unplug = it.unplug.copy(phase = phase)) }
+        waitForWifiBudget(1)
+        return snapshot(UNPLUG_BLE_MS, UNPLUG_LAN_MS, live = false)
+    }
+
+    private suspend fun listenWhileOff() {
         val u = _ui.value.unplug
         val before = u.before ?: return
-        viewModelScope.launch {
-            val id = ensureRoom()
-            _ui.update { it.copy(unplug = it.unplug.copy(phase = UnplugPhase.SCANNING)) }
-            waitForWifiBudget(1)
-            val after = snapshot(UNPLUG_BLE_MS, UNPLUG_LAN_MS, live = false)
-            val result = c.rules.unplug(u.objectName, u.startedAt, before, after).copy(magnetic = u.magnetic)
-            c.repository.addUnplug(id, result, before, after)
-            addFinding(c.rules.unplugFinding(result))
-            _ui.update {
-                it.copy(unplug = it.unplug.copy(phase = UnplugPhase.RESULT, after = after, result = result), unplugResults = it.unplugResults + result)
-            }
-            updateChecks {
-                val done = _ui.value.unplugResults
-                it.copy(unplug = CheckStatus(CheckState.DONE, count = done.size, flagged = done.count { r -> r.vanished.isNotEmpty() }))
-            }
+        val id = ensureRoom()
+        val after = listenAgain(UnplugPhase.SCANNING)
+        val result = c.rules.unplug(u.objectName, u.startedAt, before, after).copy(magnetic = u.magnetic)
+        c.repository.addUnplug(id, result, before, after)
+        addFinding(c.rules.unplugFinding(result))
+        _ui.update { it.copy(unplug = it.unplug.copy(phase = UnplugPhase.RESULT, after = after, result = result), unplugResults = it.unplugResults + result) }
+        countUnplugs()
+    }
+
+    private suspend fun listenWhileOn() {
+        val u = _ui.value.unplug
+        val off = u.after ?: return
+        val result = u.result ?: return
+        val on = listenAgain(UnplugPhase.SCANNING_ON)
+        updateUnplug(c.rules.checkReturn(result, off, on))
+        _ui.update { it.copy(unplug = it.unplug.copy(phase = UnplugPhase.RESULT)) }
+        if (_ui.value.unplug.result?.cameBack == true) c.haptics.flag()
+    }
+
+    fun unplugName(name: String) {
+        val result = _ui.value.unplug.result ?: return
+        viewModelScope.launch { updateUnplug(result.copy(objectName = name)) }
+    }
+
+    private suspend fun updateUnplug(r: UnplugResult) {
+        val f = c.rules.unplugFinding(r)
+        c.repository.updateUnplug(ensureRoom(), r, f, c.explainer.fixed(f))
+        _ui.update { ui ->
+            ui.copy(unplug = ui.unplug.copy(objectName = r.objectName, result = r), unplugResults = ui.unplugResults.map { if (it.startedAt == r.startedAt) r else it })
         }
+        countUnplugs()
+        keptFixed.clear()
+        requestExplanations()
+    }
+
+    private suspend fun countUnplugs() {
+        val done = _ui.value.unplugResults
+        updateChecks { it.copy(unplug = CheckStatus(CheckState.DONE, count = done.size, flagged = done.count { r -> r.cameBack == true })) }
     }
 
     fun unplugReset() = _ui.update { it.copy(unplug = UnplugUi()) }
@@ -454,21 +497,28 @@ class RoomViewModel(app: Application) : AndroidViewModel(app) {
         updateChecks { it.copy(ultrasound = CheckStatus(CheckState.DONE, count = maxOf(tones.size, it.ultrasound.count))) }
     }
 
-    private fun explainWithModel() {
-        if (_ui.value.explaining) return
-        viewModelScope.launch {
-            if (!c.explainer.ready()) return@launch
-            _ui.update { it.copy(explaining = true) }
-            try {
-                for (sf in _ui.value.findings) {
-                    if (sf.source == ExplanationSource.LANGUAGE_MODEL || sf.dismissed) continue
-                    val e = c.explainer.explain(sf.finding)
-                    if (e.source == ExplanationSource.LANGUAGE_MODEL) c.repository.setExplanation(sf.id, e.text, e.source)
-                }
-            } finally {
-                _ui.update { it.copy(explaining = false) }
-            }
+    fun requestExplanations() {
+        explainRequests.trySend(Unit)
+    }
+
+    private suspend fun explainResults() {
+        _ui.update { it.copy(aiOffer = c.explainer.needsSetup()) }
+        val id = _ui.value.sweepId
+        if (id == 0L || !c.explainer.ready()) return
+        _ui.update { it.copy(explaining = true) }
+        try {
+            c.repository.findings(id).filter(::needsExplanation).forEach { explain(it) }
+        } finally {
+            _ui.update { it.copy(explaining = false) }
         }
+    }
+
+    private fun needsExplanation(sf: StoredFinding): Boolean =
+        sf.source != ExplanationSource.LANGUAGE_MODEL && !sf.dismissed && sf.id !in keptFixed
+
+    private suspend fun explain(sf: StoredFinding) {
+        val e = c.explainer.explain(sf.finding)
+        if (e.source == ExplanationSource.LANGUAGE_MODEL) c.repository.setExplanation(sf.id, e.text, e.source) else keptFixed += sf.id
     }
 
     fun toggleManual(index: Int) = viewModelScope.launch {

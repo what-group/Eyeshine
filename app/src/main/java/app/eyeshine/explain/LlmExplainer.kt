@@ -104,7 +104,8 @@ class LlmExplainer(private val context: Context, private val prefs: Prefs) {
                 e.createConversation(
                     ConversationConfig(
                         systemInstruction = Contents.of(system),
-                        samplerConfig = SamplerConfig(40, 0.9, 0.3, 7),
+                        samplerConfig = SamplerConfig(40, 0.9, 0.1, 7),
+                        extraContext = NO_THINKING,
                     ),
                 )
             } catch (_: Throwable) {
@@ -138,6 +139,9 @@ class LlmExplainer(private val context: Context, private val prefs: Prefs) {
     }
 
     companion object {
+        /** Qwen3 thinks out loud first, on a channel of its own, and can end without an answer. */
+        private val NO_THINKING = mapOf("enable_thinking" to false)
+
         const val GPU = "GPU"
         const val CPU = "CPU"
         val BACKENDS = setOf(GPU, CPU)

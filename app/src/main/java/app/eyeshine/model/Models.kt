@@ -169,6 +169,8 @@ enum class Reason {
     MIC_NAME,
     MIC_SERVICE,
     ULTRASONIC_TONE,
+    CAME_BACK,
+    STAYED_QUIET,
 }
 
 /**
@@ -229,6 +231,8 @@ data class UnplugResult(
     val afterCount: Int,
     /** The magnetic part of the test, when the user ran it. */
     val magnetic: MagneticComparison? = null,
+    /** Whether a signal that went quiet came back with the power. Null until the person checks. */
+    val cameBack: Boolean? = null,
 )
 
 /** MOVED: the phone moved between the two readings, so they can't be compared. */

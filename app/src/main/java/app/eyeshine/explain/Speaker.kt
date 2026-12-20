@@ -4,7 +4,7 @@ import android.content.Context
 import android.speech.tts.TextToSpeech
 import java.util.Locale
 
-/** Voice output through Android's on-device text-to-speech. */
+/** Voice output through the phone's own text-to-speech engine, which may go online. */
 class Speaker(private val context: Context) : TextToSpeech.OnInitListener {
     private var tts: TextToSpeech? = null
     private var ready = false
@@ -40,7 +40,7 @@ class Speaker(private val context: Context) : TextToSpeech.OnInitListener {
             pending.clear()
             return
         }
-        val locale = context.resources.configuration.locales[0] ?: Locale.ENGLISH
+        val locale = AppLanguage.locale(context)
         val ok = engine.isLanguageAvailable(locale) >= TextToSpeech.LANG_AVAILABLE
         engine.language = if (ok) locale else Locale.ENGLISH
         while (pending.isNotEmpty()) engine.speak(pending.removeFirst(), TextToSpeech.QUEUE_ADD, null, "es-${counter++}")

@@ -7,14 +7,11 @@ import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -28,7 +25,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -45,7 +41,6 @@ import app.eyeshine.R
 import app.eyeshine.explain.FindingText
 import app.eyeshine.model.MagWindow
 import app.eyeshine.model.MagneticLevel
-import app.eyeshine.model.Places
 import app.eyeshine.sensors.Beeper
 import app.eyeshine.sensors.MagnetometerMonitor
 import app.eyeshine.sensors.MotionMonitor
@@ -63,7 +58,6 @@ import app.eyeshine.ui.components.Muted
 import app.eyeshine.ui.components.Progress
 import app.eyeshine.ui.components.SectionLabel
 import app.eyeshine.ui.components.Separator
-import app.eyeshine.ui.components.TextField
 import app.eyeshine.ui.components.TickRow
 import app.eyeshine.ui.components.Tone
 import app.eyeshine.ui.components.Variant
@@ -81,7 +75,7 @@ private const val MEASURE_MS = 3_000L
 private const val SWITCH_MS = 8_000L
 private const val FULL_SCALE_UT = 40f
 
-private enum class ScanState { CHOOSE, BASELINE, SCANNING }
+private enum class ScanState { IDLE, BASELINE, SCANNING }
 
 @Composable
 private fun KeepScreenOn(on: Boolean) {
@@ -106,15 +100,12 @@ fun MagnetTool(room: RoomViewModel, container: AppContainer, onBack: () -> Unit)
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun MagnetScan(room: RoomViewModel, container: AppContainer) {
     val context = LocalContext.current
     val ui by room.ui.collectAsState()
-    val spots = remember { Places.spots(context) }
-    var objectName by rememberSaveable { mutableStateOf("") }
-    val custom = rememberTextFieldState()
-    var state by remember { mutableStateOf(ScanState.CHOOSE) }
+    val objectName = stringResource(R.string.mag_thing, ui.checks.magneticScans.size + 1)
+    var state by remember { mutableStateOf(ScanState.IDLE) }
     var baseline by remember { mutableStateOf<Float?>(null) }
     var delta by remember { mutableFloatStateOf(0f) }
     var peak by remember { mutableFloatStateOf(0f) }
@@ -126,8 +117,7 @@ private fun MagnetScan(room: RoomViewModel, container: AppContainer) {
         mag.start()
         onDispose { mag.stop() }
     }
-    KeepScreenOn(state != ScanState.CHOOSE)
-    LaunchedEffect(custom) { snapshotFlow { custom.text.toString().trim() }.collect { if (it.isNotEmpty()) objectName = it.take(40) } }
+    KeepScreenOn(state != ScanState.IDLE)
 
     LaunchedEffect(state) {
         when (state) {
@@ -154,7 +144,7 @@ private fun MagnetScan(room: RoomViewModel, container: AppContainer) {
                 }
                 delay(80)
             }
-            ScanState.CHOOSE -> Unit
+            ScanState.IDLE -> Unit
         }
     }
 
@@ -172,15 +162,10 @@ private fun MagnetScan(room: RoomViewModel, container: AppContainer) {
     }
 
     when (state) {
-        ScanState.CHOOSE -> {
+        ScanState.IDLE -> {
             Heading(stringResource(R.string.mag_title), style = Tokens.type.display)
             Text(stringResource(R.string.mag_intro), style = Tokens.type.body)
-            SectionLabel(stringResource(R.string.mag_choose))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                spots.forEach { s -> Button(s, { objectName = s }, variant = if (objectName == s) Variant.PRIMARY else Variant.SECONDARY, compact = true) }
-            }
-            TextField(custom, stringResource(R.string.unplug_other), stringResource(R.string.mag_other_hint), Modifier.padding(vertical = 8.dp))
-            Button(stringResource(R.string.mag_start), { state = ScanState.BASELINE }, Modifier.fillMaxWidth(), enabled = objectName.isNotBlank())
+            Button(stringResource(R.string.mag_start), { state = ScanState.BASELINE }, Modifier.fillMaxWidth().padding(top = 8.dp))
         }
         ScanState.BASELINE -> {
             Heading(stringResource(R.string.mag_baseline), style = Tokens.type.display)
@@ -193,16 +178,14 @@ private fun MagnetScan(room: RoomViewModel, container: AppContainer) {
             Button(stringResource(R.string.mag_done_object), {
                 room.addMagneticScan(objectName, peak)
                 container.beeper.done()
-                state = ScanState.CHOOSE
-                objectName = ""
-                custom.edit { replace(0, length, "") }
+                state = ScanState.IDLE
             }, Modifier.fillMaxWidth())
-            Button(stringResource(R.string.action_cancel), { state = ScanState.CHOOSE }, Modifier.fillMaxWidth(), variant = Variant.SECONDARY)
+            Button(stringResource(R.string.action_cancel), { state = ScanState.IDLE }, Modifier.fillMaxWidth(), variant = Variant.SECONDARY)
         }
     }
 
     val scans = ui.checks.magneticScans
-    if (scans.isNotEmpty() && state == ScanState.CHOOSE) {
+    if (scans.isNotEmpty() && state == ScanState.IDLE) {
         SectionLabel(stringResource(R.string.mag_scanned))
         Group {
             scans.asReversed().forEachIndexed { i, s ->
@@ -225,10 +208,7 @@ private fun Meter(objectName: String, delta: Float, level: MagneticLevel, trace:
     Text(objectName, style = Tokens.type.bodyStrong)
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
         Eye(Tokens.colors.irisOn(Tokens.colors.leaf), Modifier.size(120.dp), open = open)
-        Row(Modifier.semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.Bottom) {
-            Text(change.roundToInt().toString(), style = Tokens.type.display.copy(fontSize = 80.sp, lineHeight = 84.sp))
-            Text(stringResource(R.string.mag_unit), style = Tokens.type.label, modifier = Modifier.padding(start = 6.dp, bottom = 14.dp))
-        }
+        Text(change.roundToInt().toString(), style = Tokens.type.display.copy(fontSize = 80.sp, lineHeight = 84.sp))
     }
     Heading(FindingText.magneticLevel(context, level), Modifier.semantics { liveRegion = LiveRegionMode.Polite })
     Sparkline(trace, Tokens.colors.foreground)
@@ -260,7 +240,7 @@ fun MagneticUnplugPanel(room: RoomViewModel, container: AppContainer) {
     val context = LocalContext.current
     val caps = remember { container.capabilities() }
     if (!caps.magnetometer) {
-        Button(stringResource(R.string.unplug_unplugged), room::unplugUnplugged, Modifier.fillMaxWidth(), icon = Icon.PLUG)
+        Button(stringResource(R.string.unplug_unplugged), { room.unplugSwitchedOff() }, Modifier.fillMaxWidth(), icon = Icon.PLUG)
         return
     }
     var idle by rememberSaveable { mutableStateOf(false) }
@@ -344,16 +324,16 @@ fun MagneticUnplugPanel(room: RoomViewModel, container: AppContainer) {
         val after = measure(MEASURE_MS)
         beeper.done()
         run = MagRun.IDLE
-        room.unplugMagneticDone(container.rules.magneticUnplug(before, after, idle), offAt)
+        room.unplugSwitchedOff(container.rules.magneticUnplug(before, after, idle), offAt)
     }
 
     if (run == MagRun.IDLE) {
-        Button(stringResource(R.string.umag_start), { runId++ }, Modifier.fillMaxWidth(), icon = Icon.MAGNET)
-        Button(stringResource(R.string.unplug_unplugged), room::unplugUnplugged, Modifier.fillMaxWidth(), variant = Variant.SECONDARY, icon = Icon.PLUG)
+        Button(stringResource(R.string.unplug_unplugged), { room.unplugSwitchedOff() }, Modifier.fillMaxWidth(), icon = Icon.PLUG)
         Card(Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.umag_title), style = Tokens.type.bodyStrong)
             Muted(stringResource(R.string.umag_intro))
             TickRow(stringResource(R.string.umag_idle), idle, { idle = !idle })
+            Button(stringResource(R.string.umag_start), { runId++ }, Modifier.fillMaxWidth(), variant = Variant.SECONDARY, icon = Icon.MAGNET)
         }
         return
     }

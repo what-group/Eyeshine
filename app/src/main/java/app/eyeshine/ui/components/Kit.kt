@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -22,6 +24,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -38,6 +41,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -53,6 +57,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.eyeshine.ui.LocalShort
+import app.eyeshine.ui.LocalWide
 import app.eyeshine.ui.theme.BaseSurface
 import app.eyeshine.ui.theme.CardSurface
 import app.eyeshine.ui.theme.LightPalette
@@ -73,6 +79,8 @@ enum class Variant { PRIMARY, SECONDARY, GHOST, DESTRUCTIVE }
 enum class Tone { DANGER, WARN, NEUTRAL, DONE }
 
 private val Pill = RoundedCornerShape(50)
+private val FittedMin = 180.dp
+private val FittedMax = 420.dp
 
 /** [big] is for Scan alone. [compact] is for choices and actions that sit side by side. */
 @Composable
@@ -93,8 +101,8 @@ fun Button(
         Variant.GHOST -> Color.Transparent to c.foreground
     }
     val height = when {
-        big -> 80.dp
-        compact || variant == Variant.GHOST -> 48.dp
+        big && !LocalShort.current -> 80.dp
+        compact || LocalShort.current -> 48.dp
         else -> 60.dp
     }
     val style = when {
@@ -106,11 +114,14 @@ fun Button(
     UnstyledButton(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier
+        modifier = Modifier
+            .fitted(LocalWide.current && !compact)
+            .then(modifier)
             .pressScale(source)
             .heightIn(min = height)
             .clip(Pill)
-            .background(if (enabled) bg else bg.copy(alpha = bg.alpha * 0.4f)),
+            .background(if (enabled) bg else bg.copy(alpha = bg.alpha * 0.4f))
+            .outlined(variant == Variant.SECONDARY || variant == Variant.GHOST, Pill),
         contentPadding = PaddingValues(horizontal = if (compact) 18.dp else 22.dp, vertical = 10.dp),
         indication = LocalIndication.current,
         interactionSource = source,
@@ -125,6 +136,24 @@ fun Button(
     }
 }
 
+/** On wide screens a button is as wide as its words, as on a website. Phones keep it full width, for thumbs. */
+private fun Modifier.fitted(on: Boolean): Modifier =
+    if (on) widthIn(min = FittedMin, max = FittedMax).width(IntrinsicSize.Max) else this
+
+/** Buttons that belong together: next to each other when there is room, otherwise stacked. */
+@Composable
+fun Actions(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    if (LocalWide.current) {
+        FlowRow(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { content() }
+    } else {
+        Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) { content() }
+    }
+}
+
+/** Buttons without a strong fill get an edge, or they read as plain text. */
+@Composable
+fun Modifier.outlined(on: Boolean, shape: Shape): Modifier = if (on) border(1.5.dp, Tokens.colors.input, shape) else this
+
 @Composable
 fun IconButton(icon: Icon, label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val c = Tokens.colors
@@ -136,6 +165,7 @@ fun IconButton(icon: Icon, label: String, onClick: () -> Unit, modifier: Modifie
             .size(48.dp)
             .clip(CircleShape)
             .background(c.secondary)
+            .outlined(true, CircleShape)
             .semantics { contentDescription = label },
         indication = LocalIndication.current,
         interactionSource = source,

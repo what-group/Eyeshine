@@ -144,7 +144,18 @@ class RulesEngineTest {
         assertEquals(listOf("CAM-7F21"), r.vanished.map { it.label })
         val f = rules.unplugFinding(r)
         assertEquals(FindingKind.UNPLUG_VANISHED, f.kind)
-        assertEquals(FindingLevel.LOOK_CLOSER, f.level)
+        assertEquals(FindingLevel.NOTE, f.level)
+    }
+
+    @Test
+    fun `a signal only counts once it comes back with the power`() {
+        val on = RadioSnapshot(0, wifi = listOf(ap("CAM-7F21", "AA:AA:AA:00:00:01", -38)), wifiStatus = done, bleStatus = done)
+        val off = on.copy(wifi = emptyList())
+        val r = rules.unplug("Charger", 1L, on, off)
+        assertEquals(FindingLevel.LOOK_CLOSER, rules.unplugFinding(rules.checkReturn(r, off, on)).level)
+        val chance = rules.unplugFinding(rules.checkReturn(r, off, off))
+        assertEquals(FindingLevel.NOTE, chance.level)
+        assertTrue(Reason.STAYED_QUIET in chance.reasons)
     }
 
     @Test

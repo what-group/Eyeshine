@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -27,6 +28,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -38,10 +40,13 @@ import app.eyeshine.model.FindingKind
 import app.eyeshine.model.FindingLevel
 import app.eyeshine.model.Presence
 import app.eyeshine.ui.FloatingBar
+import app.eyeshine.ui.LocalShort
+import app.eyeshine.ui.LocalWide
 import app.eyeshine.ui.Nav
 import app.eyeshine.ui.Route
 import app.eyeshine.ui.SplitPage
 import app.eyeshine.ui.Tab
+import app.eyeshine.ui.components.Actions
 import app.eyeshine.ui.components.Button
 import app.eyeshine.ui.components.Card
 import app.eyeshine.ui.components.Dialog
@@ -94,17 +99,21 @@ fun ScanTab(room: RoomViewModel, ui: RoomUi, container: AppContainer, nav: Nav, 
         found = { nav.push(Route.Found) },
     )
 
+    LaunchedEffect(Unit) { room.requestExplanations() }
+
     Box(Modifier.fillMaxSize()) {
         if (ui.radio.running) {
-            Scanning(ui)
+            Scanning(ui, bar)
         } else {
             SplitPage(
                 tone = Tokens.colors.signal,
                 title = stringResource(R.string.app_name),
+                bar = bar,
                 actions = { IconButton(Icon.SETTINGS, stringResource(R.string.action_settings), { nav.push(Route.Settings) }) },
                 top = { ScanHero(room, ui, onNearby = { sheet = ScanSheet.NEARBY }) },
             ) {
                 Results(ui, presence, onOpen = { openKey = it.finding.key })
+                if (ui.aiOffer && ui.findings.isNotEmpty()) AiOffer { nav.push(Route.Model) }
                 StepOutRow(room, ui)
                 MoreChecks(ui, actions)
                 if (ui.started) RoomActions(room, onPreview = { nav.push(Route.Preview(it)) }, onStartOver = { confirmDone = true })
@@ -166,25 +175,42 @@ private fun ScanHero(room: RoomViewModel, ui: RoomUi, onNearby: () -> Unit) {
         Button(stringResource(R.string.scan_button), start, Modifier.fillMaxWidth(), big = true, icon = Icon.SCAN)
     } else {
         ScanOutcome(ui, scanFlags(ui))
-        Button(stringResource(R.string.scan_again), start, Modifier.fillMaxWidth().padding(top = 20.dp), icon = Icon.SCAN)
-        Button(
-            pluralStringResource(R.plurals.scan_nearby_count, nearbyCount(ui), nearbyCount(ui)),
-            onNearby,
-            Modifier.fillMaxWidth().padding(top = 4.dp),
-            variant = Variant.GHOST,
-        )
+        Actions(Modifier.padding(top = if (LocalShort.current) 12.dp else 20.dp)) {
+            Button(stringResource(R.string.scan_again), start, Modifier.fillMaxWidth(), icon = Icon.SCAN)
+            Button(
+                pluralStringResource(R.plurals.scan_nearby_count, nearbyCount(ui), nearbyCount(ui)),
+                onNearby,
+                Modifier.fillMaxWidth(),
+                variant = Variant.GHOST,
+            )
+        }
         WifiBudget(ui)
     }
 }
 
 @Composable
 private fun ScanOutcome(ui: RoomUi, flags: Int) {
-    Row(Modifier.fillMaxWidth().padding(top = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-        HeroMotion(ui, flags, Modifier.padding(start = 10.dp).size(88.dp))
-        Column(Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite }, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Heading(if (flags > 0) pluralStringResource(R.plurals.scan_result_flags, flags, flags) else stringResource(R.string.scan_result_none))
-            Text(stringResource(if (flags > 0) R.string.scan_result_flags_body else R.string.scan_result_none_body), style = Tokens.type.body)
-        }
+    val short = LocalShort.current
+    if (LocalWide.current && !short) {
+        HeroMotion(ui, flags, Modifier.padding(start = 16.dp, bottom = 40.dp).size(180.dp))
+        OutcomeText(flags, Tokens.type.display)
+        return
+    }
+    Row(
+        Modifier.fillMaxWidth().padding(top = if (short) 0.dp else 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(if (short) 16.dp else 24.dp),
+    ) {
+        HeroMotion(ui, flags, Modifier.padding(start = if (short) 6.dp else 10.dp).size(if (short) 56.dp else 88.dp))
+        Box(Modifier.weight(1f)) { OutcomeText(flags, if (short) Tokens.type.heading else Tokens.type.title) }
+    }
+}
+
+@Composable
+private fun OutcomeText(flags: Int, style: TextStyle) {
+    Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Heading(if (flags > 0) pluralStringResource(R.plurals.scan_result_flags, flags, flags) else stringResource(R.string.scan_result_none), style = style)
+        Text(stringResource(if (flags > 0) R.string.scan_result_flags_body else R.string.scan_result_none_body), style = if (LocalShort.current) Tokens.type.small else Tokens.type.body)
     }
 }
 
@@ -208,9 +234,10 @@ private fun HeroMotion(ui: RoomUi, flags: Int, modifier: Modifier) {
 }
 
 @Composable
-private fun Scanning(ui: RoomUi) {
+private fun Scanning(ui: RoomUi, bar: @Composable () -> Unit) {
     SplitPage(
         tone = Tokens.colors.signal,
+        bar = bar,
         top = {
             Heading(
                 stringResource(R.string.scan_running),
@@ -218,7 +245,7 @@ private fun Scanning(ui: RoomUi) {
                 style = Tokens.type.display,
             )
             Text(stringResource(R.string.scan_running_body), style = Tokens.type.body, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
-            HeroMotion(ui, 0, Modifier.padding(vertical = 80.dp).size(160.dp).align(Alignment.CenterHorizontally))
+            HeroMotion(ui, 0, Modifier.padding(vertical = if (LocalShort.current) 24.dp else 80.dp).size(if (LocalShort.current) 110.dp else 160.dp).align(Alignment.CenterHorizontally))
         },
     ) {
         SecondsLeft(ui)
@@ -264,6 +291,19 @@ private fun Results(ui: RoomUi, presence: Map<String, Presence>, onOpen: (Stored
     if (dismissed.isNotEmpty()) {
         SectionLabel(stringResource(R.string.finding_dismissed_section))
         dismissed.forEach { FindingRow(it, presence[it.finding.key]) { onOpen(it) } }
+    }
+}
+
+@Composable
+private fun AiOffer(onOpen: () -> Unit) {
+    Group {
+        ListRow(
+            title = stringResource(R.string.ai_offer_title),
+            subtitle = stringResource(R.string.ai_offer_body),
+            icon = Icon.SPARK,
+            iconTint = Tokens.colors.light,
+            onClick = onOpen,
+        )
     }
 }
 
@@ -321,7 +361,7 @@ private fun ColumnScope.StepOutEye(state: EyeState) =
 private fun RoomActions(room: RoomViewModel, onPreview: (String) -> Unit, onStartOver: () -> Unit) {
     val scope = rememberCoroutineScope()
     var making by remember { mutableStateOf(false) }
-    Column(Modifier.fillMaxWidth().padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Actions(Modifier.padding(top = 8.dp)) {
         Button(
             stringResource(if (making) R.string.report_making else R.string.report_share),
             {

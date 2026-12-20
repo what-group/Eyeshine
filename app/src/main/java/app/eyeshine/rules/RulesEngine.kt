@@ -446,7 +446,22 @@ class RulesEngine(private val oui: OuiDatabase, val t: Thresholds = Thresholds()
     }
 
     /**
-     * A vanished device is the strongest evidence. Without one, a magnetic change is a
+     * Signals drop by chance, so one that goes quiet only counts once it also returns with
+     * the power. [off] was heard while the object was off, [on] after it was switched back on.
+     */
+    fun checkReturn(r: UnplugResult, off: RadioSnapshot, on: RadioSnapshot): UnplugResult {
+        val back = unplug(r.objectName, r.startedAt, on, off).vanished.map { it.label }.toSet()
+        return r.copy(cameBack = r.vanished.any { it.label in back })
+    }
+
+    private fun returnReason(cameBack: Boolean?): Reason? = when (cameBack) {
+        true -> Reason.CAME_BACK
+        false -> Reason.STAYED_QUIET
+        null -> null
+    }
+
+    /**
+     * A vanished device that came back is the strongest evidence. Without one, a magnetic change is a
      * flag when the user said the object should be idle (a charger with nothing
      * connected), and a note otherwise (clocks and lamps use power anyway).
      */
@@ -473,9 +488,9 @@ class RulesEngine(private val oui: OuiDatabase, val t: Thresholds = Thresholds()
             r.vanished.isNotEmpty() -> Finding(
                 key = key,
                 kind = FindingKind.UNPLUG_VANISHED,
-                level = FindingLevel.LOOK_CLOSER,
+                level = if (r.cameBack == true) FindingLevel.LOOK_CLOSER else FindingLevel.NOTE,
                 subject = r.objectName,
-                reasons = listOf(Reason.VANISHED_AFTER_UNPLUG) + magReasons,
+                reasons = listOfNotNull(Reason.VANISHED_AFTER_UNPLUG, returnReason(r.cameBack)) + magReasons,
                 params = params + (ParamKeys.DEVICES to r.vanished.joinToString(", ") { it.label }),
             )
             m != null && m.verdict == MagneticVerdict.CHANGED -> Finding(

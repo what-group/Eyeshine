@@ -3,6 +3,7 @@ package app.eyeshine
 import android.app.Application
 import android.content.Context
 import android.os.SystemClock
+import androidx.camera.core.CameraXConfig
 import app.eyeshine.capability.DeviceCapabilities
 import app.eyeshine.data.EyeshineDatabase
 import app.eyeshine.data.Prefs
@@ -17,10 +18,11 @@ import app.eyeshine.radio.lan.LanDiscovery
 import app.eyeshine.report.CrashLog
 import app.eyeshine.report.PdfReport
 import app.eyeshine.rules.RulesEngine
-import app.eyeshine.update.AutoUpdate
-import app.eyeshine.update.Updater
 import app.eyeshine.sensors.Beeper
 import app.eyeshine.sensors.Haptics
+import app.eyeshine.update.AutoUpdate
+import app.eyeshine.update.Updater
+import app.eyeshine.vision.HiddenCameras
 import app.eyeshine.vision.SpotDetector
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -28,7 +30,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.opencv.android.OpenCVLoader
 
-class EyeshineApp : Application() {
+class EyeshineApp : Application(), CameraXConfig.Provider {
     lateinit var container: AppContainer
         private set
 
@@ -38,6 +40,8 @@ class EyeshineApp : Application() {
         container.crashLog.install()
         container.autoUpdate.start()
     }
+
+    override fun getCameraXConfig(): CameraXConfig = HiddenCameras.cameraConfig(this)
 }
 
 val Context.container: AppContainer get() = (applicationContext as EyeshineApp).container
@@ -74,5 +78,5 @@ class AppContainer(val app: Application) {
     val openCvReady: Boolean by lazy { runCatching { OpenCVLoader.initLocal() }.getOrDefault(false) }
 
     /** The model that points out hiding spots in the lens check. Loaded once, off the main thread. */
-    val spotDetector: SpotDetector? by lazy { if (openCvReady) SpotDetector.load(app) else null }
+    val spotDetector: SpotDetector? by lazy { SpotDetector.load(app) }
 }

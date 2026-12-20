@@ -4,6 +4,7 @@ import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
@@ -58,6 +59,7 @@ import app.eyeshine.ui.components.Segmented
 import app.eyeshine.ui.components.Separator
 import app.eyeshine.ui.components.Sheet
 import app.eyeshine.ui.components.Variant
+import app.eyeshine.ui.components.outlined
 import app.eyeshine.ui.components.pressScale
 import app.eyeshine.ui.room.RoomUi
 import app.eyeshine.ui.theme.Tokens
@@ -76,18 +78,21 @@ class CheckActions(
     val found: () -> Unit,
 )
 
+private val RoomyTiles = 560.dp
+
 @Composable
 fun MoreChecks(ui: RoomUi, actions: CheckActions) {
     SectionLabel(stringResource(R.string.progress_title), trailing = {
         Hint(stringResource(R.string.progress_hint), stringResource(R.string.progress_hint_label))
     })
-    val columns = if (LocalDensity.current.fontScale >= 1.5f) 2 else 3
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        checksOf(ui, actions).chunked(columns).forEach { row ->
-            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                row.forEach { CheckTile(it, wide = row.size == 1, Modifier.weight(1f).fillMaxHeight()) }
-            }
+    val bigText = LocalDensity.current.fontScale >= 1.5f
+    BoxWithConstraints {
+        val columns = when {
+            bigText -> 2
+            maxWidth >= RoomyTiles -> 4
+            else -> 3
         }
+        CheckTiles(checksOf(ui, actions).chunked(columns))
     }
     Group {
         ListRow(
@@ -96,6 +101,17 @@ fun MoreChecks(ui: RoomUi, actions: CheckActions) {
             iconTint = Tokens.colors.alarm,
             onClick = actions.found,
         )
+    }
+}
+
+@Composable
+private fun CheckTiles(rows: List<List<Check>>) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        rows.forEach { row ->
+            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                row.forEach { CheckTile(it, wide = row.size == 1, Modifier.weight(1f).fillMaxHeight()) }
+            }
+        }
     }
 }
 
@@ -136,6 +152,7 @@ private fun CheckTile(check: Check, wide: Boolean, modifier: Modifier) {
             .heightIn(min = if (wide) 64.dp else 104.dp)
             .clip(RoundedCornerShape(Tokens.radius.xl))
             .background(check.fill)
+            .outlined(!c.isTone(check.fill), RoundedCornerShape(Tokens.radius.xl))
             .semantics(mergeDescendants = true) {
                 contentDescription = label
                 if (state != null) stateDescription = state

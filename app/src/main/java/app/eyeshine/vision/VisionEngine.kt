@@ -90,7 +90,11 @@ class VisionEngine(
 
         val skip = kind == VisionKind.LENS && (f.torchPhase == TorchPhase.TRANSITION || f.torchPhase == TorchPhase.NONE)
         val mode = if (kind == VisionKind.IR) BlobDetector.Mode.IR else BlobDetector.Mode.LENS
-        val (blobs, stats) = if (skip) emptyList<BlobDetector.Blob>() to null else detector.detect(f.luma, f.width, f.height, mode)
+        val (found, stats) = if (skip) emptyList<BlobDetector.Blob>() to null else detector.detect(f.luma, f.width, f.height, mode)
+        // With the lights on, every shiny edge looks like a small light. Nothing counts until it is dark.
+        val lit = kind == VisionKind.IR && (stats?.mean ?: 0.0) > LIT_MEAN
+        val blobs = if (lit) emptyList() else found
+        if (lit) tracks.clear()
         val points = blobs.map { toUpright(it.x, it.y, f.width, f.height, f.rotationDegrees) }
         val dirs = points.map { Directions.ray(r, it, cx, cy, focal, f.front) }
 
@@ -112,7 +116,7 @@ class VisionEngine(
                 imageHeight = uh,
                 candidates = points,
                 marks = markPoints,
-                tooBright = kind == VisionKind.IR && (stats?.mean ?: 0.0) > 110.0,
+                tooBright = lit,
                 torchOn = f.torchPhase == TorchPhase.ON,
             )
         } else {
@@ -237,6 +241,8 @@ class VisionEngine(
     fun release() = detector.release()
 
     companion object {
+        private const val LIT_MEAN = 110.0
+
         /** Buffer coordinates to upright-image coordinates for a frame rotation. */
         fun toUpright(x: Float, y: Float, w: Int, h: Int, rotation: Int): ImagePoint = when ((rotation % 360 + 360) % 360) {
             90 -> ImagePoint(h - 1 - y, x)

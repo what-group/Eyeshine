@@ -23,7 +23,7 @@ class AutoUpdate(private val context: Context, private val prefs: Prefs, private
     }
 
     private fun checkDaily() {
-        if (!prefs.autoUpdate || !updater.selfUpdating) return
+        if (!prefs.agreedToTerms || !prefs.autoUpdate || !updater.selfUpdating) return
         val now = System.currentTimeMillis()
         if (now - prefs.lastUpdateCheck < DAY_MS) return
         prefs.lastUpdateCheck = now

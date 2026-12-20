@@ -3,7 +3,7 @@
     <string name="about_credit_oui">निर्माता सूची IEEE से, Wireshark के ज़रिए</string>
     <string name="about_credits">इनसे बना</string>
     <string name="about_license">Apache License 2.0 · © 2026 Boss Bandits</string>
-    <string name="about_line">एक मुफ़्त, ओपन-सोर्स ऐप जो सिर्फ़ आपके फ़ोन से छिपे कैमरों, ट्रैकर और माइक्रोफ़ोन के संकेत ढूँढता है।</string>
+    <string name="about_line">एक ओपन-सोर्स ऐप जो सिर्फ़ आपके फ़ोन से छिपे कैमरों, ट्रैकर और माइक्रोफ़ोन के संकेत ढूँढता है।</string>
     <string name="about_made_by">बनाया</string>
     <string name="about_source">सोर्स कोड</string>
     <string name="about_why">Eyeshine वह चमक है जो अँधेरे में रोशनी पड़ने पर जानवर की आँखों में दिखती है। छिपे कैमरे का लेंस भी ऐसे ही चमकता है, और यह ऐप इसी संकेत को ढूँढता है।</string>
@@ -41,7 +41,7 @@
     </plurals>
     <string name="cam_night_hint">लाइट बंद करें। धीरे घूमें।</string>
     <string name="cam_no_torch">इस फ़ोन में लाइट नहीं है, इसलिए लेंस की चमक नहीं जाँची जा सकती। ट्यूब ट्रिक आज़माएँ।</string>
-    <string name="cam_permission">कैमरा लेंस ढूँढता है। कुछ भी रिकॉर्ड नहीं होता।</string>
+    <string name="cam_permission">कैमरा लेंस ढूँढता है। अगर कुछ चिह्नित होता है, तो उसकी फ़ोटो इसी फ़ोन पर सेव होती है।</string>
     <string name="cam_pointing">आप एक निशान की ओर देख रहे हैं</string>
     <string name="cam_too_bright">नाइट मोड के लिए बहुत रोशनी है। लाइट बंद करें।</string>
     <string name="cam_try_lens">इसके बजाय लेंस ढूँढें</string>
@@ -81,10 +81,10 @@
     <string name="ex_lan">इस कमरे के Wi-Fi पर एक डिवाइस खुद को कैमरा बताता है। यह घोषित सिक्योरिटी कैमरा भी हो सकता है और छिपा हुआ भी। स्टाफ़ से पूछें कि यह क्या है, और इसे ढूँढें।</string>
     <string name="ex_lens">यहाँ कोई चीज़ टॉर्च की रोशनी को वैसे ही लौटाती है जैसे कैमरे का लेंस। चमकदार पेंच, काँच और प्लास्टिक भी ऐसा कर सकते हैं, इसलिए टॉर्च से उस जगह को पास से देखें।</string>
     <string name="ex_magnetic">इसके अंदर या पीछे कुछ चुंबकीय है: बैटरी, चुंबक, मोटर या धातु। अगर इसमें इनमें से कुछ नहीं होना चाहिए, तो किसी छोटे छेद या लेंस के लिए इसे ध्यान से देखें, और इसका पिछला हिस्सा और तला जाँचें।</string>
-    <string name="ex_unplug_flag">इसे अनप्लग करने पर एक डिवाइस गायब हो गया। इसे ध्यान से देखें। इसे खोलें या तोड़ें नहीं: फ़ोटो लें और मदद माँगें।</string>
+    <string name="ex_unplug_flag">इसे बंद करने पर एक सिग्नल चुप हुआ और चालू करने पर लौट आया। यानी इसमें कुछ है जो Wi-Fi या Bluetooth से बात करता है। टीवी या स्मार्ट प्लग भी ऐसा करते हैं, पर साधारण चार्जर या घड़ी को नहीं करना चाहिए। इसे ध्यान से देखें। खोलें नहीं: फ़ोटो लें और मदद माँगें।</string>
     <string name="ex_unplug_magnetic">बंद करने तक इसके अंदर कुछ बिजली ले रहा था। घड़ी, लैंप या टीवी में यह आम है, लेकिन जिस चार्जर या एडैप्टर से कुछ जुड़ा न हो, वह लगभग कोई बिजली नहीं लेता। अगर इससे कुछ जुड़ा नहीं था, तो इसे ध्यान से देखें: इसे खोलें नहीं, फ़ोटो लें और मदद माँगें।</string>
-    <string name="ex_unplug_nothing">इसे अनप्लग करने पर कोई Wi-Fi या Bluetooth डिवाइस गायब नहीं हुआ। मेमोरी कार्ड पर रिकॉर्ड करने वाला कैमरा इस टेस्ट में नहीं दिखेगा, इसलिए इसे फिर भी ध्यान से देखें।</string>
-    <string name="ex_wifi_flag">सस्ते Wi-Fi कैमरे अक्सर ऐसे ही नाम से अपना हॉटस्पॉट चलाते हैं, और तेज़ सिग्नल का मतलब है कि यह शायद पास में है। चार्जर, घड़ी, स्मोक डिटेक्टर और सजावट को ध्यान से देखें, और प्लग में लगी किसी भी चीज़ पर अनप्लग टेस्ट करें।</string>
+    <string name="ex_unplug_nothing">इसे बंद करने पर कोई सिग्नल गायब नहीं हुआ। मेमोरी कार्ड पर रिकॉर्ड करने वाला कैमरा सिग्नल नहीं भेजता, इसलिए इसे फिर भी ध्यान से देखें।</string>
+    <string name="ex_wifi_flag">सस्ते छिपे कैमरे अक्सर ऐसे ही नाम से अपना Wi-Fi चलाते हैं, और यह शायद पास में है। चार्जर, घड़ी, स्मोक डिटेक्टर और सजावट को ध्यान से देखें, और प्लग में लगी चीज़ें बंद करके जाँचें।</string>
     <string name="ex_wifi_note">यह हॉटस्पॉट कैमरे से जुड़ा लगता है, लेकिन सिग्नल कमज़ोर है या मेल पक्का नहीं है, इसलिए यह दूसरे कमरे में हो सकता है। अगर घूमते हुए सिग्नल तेज़ हो, तो वहाँ ध्यान से देखें।</string>
     <string name="f_direction">%1$s की ओर, %2$s</string>
     <string name="f_direction_down">%1$d° नीचे</string>
@@ -95,7 +95,7 @@
     <string name="f_title_lan">इस Wi-Fi पर कैमरा: %1$s</string>
     <string name="f_title_lens">कैमरा लेंस जैसी चमक</string>
     <string name="f_title_lens_at">कैमरा लेंस जैसी चमक: %1$s</string>
-    <string name="f_title_magnetic">तेज़ मैग्नेट रीडिंग: %1$s</string>
+    <string name="f_title_magnetic">अंदर कुछ चुंबकीय है: %1$s</string>
     <string name="f_title_unplug">बंद करने पर कुछ चुप हो गया: %1$s</string>
     <string name="f_title_unplug_magnetic">बंद करने तक यह बिजली ले रहा था: %1$s</string>
     <string name="f_title_unplug_nothing">बंद करने पर कुछ चुप नहीं हुआ: %1$s</string>
@@ -149,41 +149,37 @@
     <string name="limits_intro">कोई ऐप हर कैमरा नहीं ढूँढ सकता। खुद भी देखें।</string>
     <string name="mag_baseline">फ़ोन को हवा में रखें…</string>
     <string name="mag_calibrate">कम्पास ठीक करने के लिए फ़ोन को 8 के आकार में घुमाएँ।</string>
-    <string name="mag_choose">आप क्या जाँच रहे हैं?</string>
     <string name="mag_done_object">हो गया</string>
     <string name="mag_intro">फ़ोन को हवा में रखें, फिर चीज़ पर धीरे-धीरे घुमाएँ।</string>
     <string name="mag_level_little">थोड़ा बदलाव</string>
     <string name="mag_level_some">कुछ बदलाव</string>
     <string name="mag_level_strong">तेज़ रीडिंग</string>
     <string name="mag_move">हर तरफ़ धीरे-धीरे घुमाएँ।</string>
-    <string name="mag_other_hint">टेडी बेयर</string>
     <string name="mag_peak">%1$s µT तक</string>
     <string name="mag_scanned">इस कमरे में जाँचा</string>
     <string name="mag_start">शुरू करें</string>
     <string name="mag_title">इसके अंदर क्या है?</string>
-    <string name="mag_unit">µT</string>
     <string name="model_checking">फ़ाइल जाँच रहा है…</string>
     <string name="model_download">डाउनलोड करें (%1$s)</string>
     <string name="model_fail_corrupt">फ़ाइल खराब थी। फिर से कोशिश करें।</string>
     <string name="model_fail_network">डाउनलोड रुक गया। जारी रखने के लिए डाउनलोड दबाएँ।</string>
     <string name="model_fail_space">फ़ोन में जगह नहीं है।</string>
-    <string name="model_intro">एक छोटा AI हर नतीजा आपकी भाषा में समझाता है। यह इसी फ़ोन पर चलता है और यह तय नहीं करता कि क्या चिह्नित होगा।</string>
-    <string name="model_nano">इस फ़ोन में पहले से</string>
+    <string name="model_intro">एक छोटा AI हर नतीजे को आसान शब्दों में समझाता है। यह इसी फ़ोन पर चलता है और यह तय नहीं करता कि क्या चिह्नित होगा।</string>
+    <string name="model_nano">Gemini Nano</string>
     <string name="model_nano_button">Gemini Nano लें</string>
-    <string name="model_nano_get">Android इस फ़ोन में Gemini Nano जोड़ सकता है। यह फ़ोन पर ही चलता है।</string>
-    <string name="model_nano_ready">Gemini Nano तैयार है। यह इसी फ़ोन पर चलता है।</string>
+    <string name="model_nano_get">Android इस फ़ोन में Gemini Nano जोड़ सकता है।</string>
+    <string name="model_nano_ready">Gemini Nano तैयार है।</string>
     <string name="model_progress">%2$s में से %1$s</string>
     <string name="model_ready_named">%1$s तैयार है</string>
     <string name="model_size">एक बार डाउनलोड (%1$s), फिर बिना इंटरनेट चलता है।</string>
     <string name="model_size_metered">आप मोबाइल डेटा पर हैं। यह एक बार %1$s डाउनलोड करेगा।</string>
     <string name="model_unsupported">इस फ़ोन में मेमोरी कम है, इसलिए नतीजे सरल वाक्यों में आते हैं।</string>
-    <string name="pdf_checks">ऐप ने क्या जाँचा</string>
-    <string name="pdf_disclaimer">यह रिकॉर्ड बताता है कि ऐप ने क्या जाँचा। यह नहीं बता सकता कि कमरा सुरक्षित है।</string>
-    <string name="pdf_findings">ध्यान से देखने वाली चीज़ें</string>
-    <string name="pdf_help">अगर आपको कैमरा मिले: उसे छुएँ नहीं। फ़ोटो लें और 112 (आपातकालीन), 181 (महिला हेल्पलाइन) या 1930 (साइबर क्राइम हेल्पलाइन) पर कॉल करें।</string>
-    <string name="pdf_manual">हाथ से जाँचने की जगहें</string>
-    <string name="pdf_none">ऐप ने जो जाँचें कीं, उनमें कुछ भी चिह्नित नहीं हुआ।</string>
-    <string name="pdf_title">Eyeshine कमरा जाँच रिकॉर्ड</string>
+    <string name="pdf_checks">क्या जाँचा गया</string>
+    <string name="pdf_disclaimer">यह रिपोर्ट बताती है कि क्या जाँचा गया। यह नहीं बता सकती कि कमरा सुरक्षित है।</string>
+    <string name="pdf_findings">क्या देखना है</string>
+    <string name="pdf_manual">हाथ से जाँची जगहें</string>
+    <string name="pdf_none">जो जाँचें हुईं, उनमें कुछ चिह्नित नहीं हुआ। अपनी आँखों से भी देखते रहें।</string>
+    <string name="pdf_title">कमरे की जाँच</string>
     <string-array name="place_lines">
         <item>इसका काम धुआँ देखना है। सिर्फ़ धुआँ।</item>
         <item>बिस्तर की ओर है? आप भी इसे ध्यान से देखें।</item>
@@ -234,15 +230,6 @@
         <item>पंखा या एयर प्यूरीफ़ायर</item>
         <item>Wi-Fi राउटर</item>
     </string-array>
-    <string-array name="plug_suspects_off">
-        <item>चार्जर बंद करें</item>
-        <item>घड़ी बंद करें</item>
-        <item>बोर्ड बंद करें</item>
-        <item>टीवी बंद करें</item>
-        <item>लैंप बंद करें</item>
-        <item>पंखा बंद करें</item>
-        <item>राउटर बंद करें</item>
-    </string-array>
     <string name="presence_close">पास में</string>
     <string name="presence_far">आस-पास हो सकता है</string>
     <string name="presence_in">इसी कमरे में</string>
@@ -258,29 +245,29 @@
     <string name="progress_hint">कोई भी जाँच, किसी भी क्रम में। किसी का मतलब यह नहीं कि कमरा सुरक्षित है।</string>
     <string name="progress_hint_label">इस सूची के बारे में</string>
     <string name="progress_title">और जाँचें</string>
-    <string name="r_camera_bt_company">यह %1$s के नाम दर्ज Bluetooth डेटा भेजता है, जो कैमरे बनाती है।</string>
+    <string name="r_camera_bt_company">इसका Bluetooth %1$s का है, जो कैमरे बनाती है।</string>
     <string name="r_camera_name">इसका नाम %1$s से मेल खाता है।</string>
-    <string name="r_camera_vendor">इसका हार्डवेयर पता %1$s का है, जो कैमरे बनाती है।</string>
+    <string name="r_camera_vendor">इसे %1$s ने बनाया है, जो कैमरे बनाती है।</string>
     <string name="r_close_look">%1$s को पास से देखते समय मिला।</string>
     <string name="r_hidden_name">यह अपना Wi-Fi नाम छिपाता है।</string>
-    <string name="r_homekit">यह खुद को HomeKit कैमरा बताता है।</string>
+    <string name="r_homekit">यह खुद को घर का कैमरा बताता है।</string>
     <string name="r_ir">अँधेरे में एक छोटी रोशनी %1$s सेकंड तक एक ही जगह टिकी रही।</string>
     <string name="r_lens">यह सिर्फ़ टॉर्च जलने पर चमका, और फ़ोन हिलाने पर भी अपनी जगह पर रहा।</string>
     <string name="r_magnetic_changed">बंद करने पर इसके पास की मैग्नेट रीडिंग बदल गई, यानी अंदर कुछ बिजली ले रहा था।</string>
     <string name="r_magnetic_idle">आपने बताया कि इससे कुछ जुड़ा नहीं था और यह चालू नहीं था।</string>
     <string name="r_magnetic_same">बंद करने पर इसके पास की मैग्नेट रीडिंग नहीं बदली।</string>
     <string name="r_magnetic_strong">इसके पास मैग्नेट रीडिंग अचानक बढ़ गई।</string>
-    <string name="r_maker_vendor">इसका हार्डवेयर पता %1$s का है, जो कैमरे भी बनाती है।</string>
+    <string name="r_maker_vendor">इसे %1$s ने बनाया है, जो कैमरे भी बनाती है।</string>
     <string name="r_module_chip">इसमें %1$s की चिप है, जो कई सस्ते कैमरों और स्मार्ट प्लग में होती है।</string>
-    <string name="r_nothing_vanished">कोई Wi-Fi या Bluetooth डिवाइस गायब नहीं हुआ।</string>
-    <string name="r_onvif">इसने नेटवर्क-कैमरा (ONVIF) खोज अनुरोध का जवाब दिया।</string>
+    <string name="r_nothing_vanished">कोई सिग्नल चुप नहीं हुआ।</string>
+    <string name="r_onvif">इसने वैसे जवाब दिया जैसे कैमरे देते हैं।</string>
     <string name="r_rtsp">यह लाइव वीडियो भेजता है।</string>
     <string name="r_setup_mode">यह सेट-अप का इंतज़ार कर रहा स्मार्ट-होम डिवाइस लगता है।</string>
-    <string name="r_ssdp">इसके नेटवर्क विवरण में कैमरे का ज़िक्र है।</string>
-    <string name="r_strong">तेज़ सिग्नल (%1$s dBm): शायद इसी कमरे में या पास में है।</string>
-    <string name="r_vanished">अनप्लग के बाद गायब: %1$s।</string>
-    <string name="r_video_service">यह एक वीडियो सेवा (%1$s) देता है।</string>
-    <string name="r_weak">कमज़ोर सिग्नल (%1$s dBm): शायद इस कमरे के बाहर है।</string>
+    <string name="r_ssdp">यह खुद को कैमरा बताता है।</string>
+    <string name="r_strong">इसका सिग्नल तेज़ है, इसलिए यह शायद इसी कमरे में या पास में है।</string>
+    <string name="r_vanished">बंद करने पर चुप हुआ: %1$s।</string>
+    <string name="r_video_service">यह बताता है कि यह वीडियो भेज सकता है।</string>
+    <string name="r_weak">इसका सिग्नल कमज़ोर है, इसलिए यह दूसरे कमरे में हो सकता है।</string>
     <string name="r_web_page">इसके वेब पेज का नाम “%1$s” है, जैसा कैमरे का होता है।</string>
     <string name="reason_approximate">सिर्फ़ अनुमानित लोकेशन</string>
     <string name="reason_bluetooth_off">Bluetooth बंद है</string>
@@ -377,11 +364,6 @@
     <string name="stepout_title">बाहर जाएँ</string>
     <string name="tab_camera">कैमरा</string>
     <string name="tab_scan">जाँच</string>
-    <string name="terms_1">Eyeshine सिर्फ़ अपनी निजता बचाने के लिए, जहाँ आप ठहरे हैं या जिस जगह का इस्तेमाल कर रहे हैं, वहाँ इस्तेमाल करें।</string>
-    <string name="terms_2">इससे किसी को ट्रैक, रिकॉर्ड या जासूसी न करें।</string>
-    <string name="terms_3">इससे कैमरे छूट सकते हैं। हमेशा अपनी आँखों से भी देखें।</string>
-    <string name="terms_4">नतीजे आपके फ़ोन पर रहते हैं। Eyeshine सिर्फ़ GitHub पर अपडेट देखने और, अगर आप कहें, AI मॉडल डाउनलोड करने के लिए ऑनलाइन जाता है।</string>
-    <string name="terms_5">मुफ़्त और ओपन सोर्स, बिना किसी गारंटी के। कैमरा मिले तो उसे न छुएँ और मदद लें।</string>
     <string name="tool_found">कैमरा मिला?</string>
     <string name="tool_magnet">अंदर क्या है?</string>
     <string name="tool_places">चारों ओर देखें</string>
@@ -393,7 +375,7 @@
     <string name="tube_title">काग़ज़ की नली</string>
     <string name="umag_changed">बंद करने पर इसके पास की रीडिंग बदल गई, यानी यह बिजली ले रहा था।</string>
     <string name="umag_idle">इससे कुछ जुड़ा या चालू नहीं है</string>
-    <string name="umag_intro">बंद करते समय फ़ोन को उस पर सपाट रखें। बदलाव का मतलब है कि वह बिजली ले रहा था।</string>
+    <string name="umag_intro">बंद करते समय फ़ोन को उस चीज़ पर सपाट रखें। आपका फ़ोन महसूस कर सकता है कि वह बिजली ले रहा था या नहीं।</string>
     <string name="umag_measuring">पढ़ रहा है…</string>
     <string name="umag_measuring_again">दोबारा पढ़ रहा है…</string>
     <string name="umag_moved">चुंबकीय जाँच के दौरान फ़ोन हिल गया, इसलिए दोनों रीडिंग की तुलना नहीं हो सकती।</string>
@@ -403,29 +385,22 @@
     <string name="umag_start">पकड़ें और बंद करें</string>
     <string name="umag_switch">अब बंद करें</string>
     <string name="umag_switched">बंद कर दिया</string>
-    <string name="umag_title">बिजली जाँच</string>
+    <string name="umag_title">एक और जाँच: फ़ोन को उस पर रखें</string>
     <string name="unplug_another">कुछ और जाँचें</string>
-    <string name="unplug_at_the_wall">दीवार के स्विच से। फिर देखेंगे कौन चुप होता है।</string>
+    <string name="unplug_at_the_wall">प्लग में लगी कोई भी चीज़: चार्जर, घड़ी या टीवी। दीवार के स्विच से बंद करें।</string>
     <string name="unplug_changes">क्या बदला</string>
-    <string name="unplug_choose">प्लग की गई कोई चीज़ चुनें</string>
+    <string name="unplug_choose">रिपोर्ट के लिए नाम दें</string>
     <string name="unplug_gone">गायब</string>
-    <string name="unplug_intro">हम सुनेंगे, आप बंद करें, हम फिर सुनेंगे।</string>
-    <string name="unplug_other">कुछ और</string>
-    <string name="unplug_other_hint">टेबल लैंप</string>
     <string name="unplug_s1">सुन रहा है</string>
     <string name="unplug_s2">बंद करें</string>
     <string name="unplug_s3">रुकें</string>
     <string name="unplug_s4">दोबारा सुन रहा है</string>
-    <string name="unplug_save">पहले सुनें</string>
-    <string name="unplug_saved">%1$d डिवाइस सुने।</string>
-    <string name="unplug_saving">इसे चालू रखें। हम सुन रहे हैं।</string>
-    <string name="unplug_scan_again">दोबारा सुनें</string>
+    <string name="unplug_saving">सब कुछ चालू रखें। हम सुन रहे हैं।</string>
     <string name="unplug_scanning">तो, कौन चुप हुआ?</string>
     <string name="unplug_tested">इस कमरे में जाँचा</string>
-    <string name="unplug_title">इसे बंद करें। देखें कौन चुप होता है।</string>
     <string name="unplug_unplugged">मैंने बंद कर दिया</string>
     <string name="unplug_waiting">%1$d से. रुकें</string>
-    <string name="unplug_waiting_why">कुछ चीज़ों को बंद होने का पता चलने में थोड़ा समय लगता है।</string>
+    <string name="unplug_waiting_why">इसे बंद रखें। कुछ चीज़ों को चुप होने में थोड़ा समय लगता है। हम खुद दोबारा सुनेंगे।</string>
     <string name="unplug_weaker">कमज़ोर</string>
     <string name="update_auto">अपने आप अपडेट करें</string>
     <string name="update_available">वर्ज़न %1$s आ गया है। डाउनलोड के लिए टैप करें (%2$s)।</string>
@@ -446,13 +421,74 @@
     <string name="update_ready_title">अपडेट तैयार</string>
     <string name="update_title">अपडेट</string>
     <string name="update_version">वर्ज़न %1$s</string>
-    <string name="welcome_agree">मैं उपयोग की शर्तें मानता/मानती हूँ</string>
-    <string name="welcome_agree_button">मैं सहमत हूँ</string>
+    <string name="welcome_agree">मैंने उपयोग की शर्तें पढ़ ली हैं और मैं सहमत हूँ</string>
     <string name="welcome_never">यह कभी नहीं कहता कि कमरा सुरक्षित है। यह बताता है कहाँ देखें।</string>
     <string name="welcome_point_1">देखें यहाँ और कौन है</string>
     <string name="welcome_point_2">पलटकर देखते लेंस को पकड़ें</string>
     <string name="welcome_point_3">चीज़ें बंद करें, देखें कौन चुप होता है</string>
-    <string name="welcome_read_terms">शर्तें पढ़ें</string>
-    <string name="welcome_start">शुरू करें</string>
     <string name="welcome_title">पहुँच गए? एक बार चारों ओर देख लें।</string>
+    <string name="ai_offer_title">इन्हें आसान शब्दों में समझें</string>
+    <string name="ai_offer_body">इस फ़ोन पर AI सेट करें</string>
+    <string name="model_nano_about">Google का AI, जो कुछ फ़ोन में पहले से होता है। यह फ़ोन पर ही चलता है, और Google के मुताबिक AI जो पढ़ता या लिखता है वह उसे नहीं मिलता। इसे चालू करने पर Google को इस्तेमाल का डेटा मिलता है, जैसे फ़ोन का मॉडल, ऐप का वर्शन और गड़बड़ियाँ। Google की शर्तें 18 साल या उससे ज़्यादा उम्र के लोगों के लिए हैं।</string>
+    <string name="model_nano_unavailable">यह फ़ोन अभी Gemini Nano नहीं चला सकता।</string>
+    <string name="model_nano_turn_on">मैं 18 या उससे ज़्यादा उम्र का/की हूँ, चालू करें</string>
+    <string name="model_nano_turn_off">Gemini Nano बंद करें</string>
+    <string name="terms_agree_button">सहमत हूँ, शुरू करें</string>
+    <string name="terms_date">आखिरी बदलाव: 20 दिसंबर 2026</string>
+    <string name="terms_decline">मैं सहमत नहीं हूँ, ऐप बंद करें</string>
+    <string name="terms_intro">शुरू करने से पहले इसे पढ़ लें। इसमें करीब दो मिनट लगते हैं।</string>
+    <string name="terms_updated">हमने शर्तें नए सिरे से लिखी हैं। Eyeshine इस्तेमाल करते रहने के लिए इन्हें पढ़ें और फिर से सहमति दें।</string>
+    <string name="welcome_next">आगे</string>
+    <string-array name="terms_titles">
+        <item>Eyeshine क्या करता है</item>
+        <item>इसका इस्तेमाल कैसे करें</item>
+        <item>अगर कुछ मिले</item>
+        <item>AI गलत हो सकता है</item>
+        <item>आपके फ़ोन पर क्या रहता है</item>
+        <item>क्या ऑनलाइन जाता है</item>
+        <item>अनुमतियाँ</item>
+        <item>अगर आप 18 से कम उम्र के हैं</item>
+        <item>कोई वारंटी नहीं</item>
+        <item>बदलाव</item>
+        <item>सवाल</item>
+    </string-array>
+    <string-array name="terms_bodies">
+        <item>यह छिपे कैमरों, माइक्रोफ़ोन और ट्रैकर के संकेत ढूँढने में मदद करता है। इससे वे छूट सकते हैं, और यह मामूली चीज़ों की ओर भी इशारा कर सकता है। नतीजा एक इशारा है, सबूत नहीं। कुछ न मिलने का मतलब यह नहीं कि कमरा सुरक्षित है। हमेशा अपनी आँखों से भी देखें।</item>
+        <item>इसे अपनी निजता बचाने के लिए इस्तेमाल करें, उन जगहों पर जहाँ आप ठहरे हैं या जिनका इस्तेमाल कर रहे हैं। इससे किसी को ट्रैक, रिकॉर्ड या जासूसी न करें। सिर्फ़ वही Wi-Fi स्कैन करें जिसके इस्तेमाल की आपको इजाज़त है। जो चीज़ें आपकी नहीं हैं, उन्हें न खोलें, न निकालें और न बंद करें, अगर इससे किसी को चोट लग सकती है या कुछ टूट सकता है। कानून और उस जगह के नियम मानें।</item>
+        <item>उसे न छुएँ, न हिलाएँ, न प्लग से निकालें। फ़ोटो लें, असुरक्षित लगे तो वहाँ से निकल जाएँ और मदद लें। Eyeshine आपातकालीन सेवा नहीं है और आपकी ओर से किसी से संपर्क नहीं करता। भारत में आपातकाल में 112 पर कॉल करें।</item>
+        <item>एक AI वे जगहें दिखाता है जहाँ कैमरे अक्सर छिपाए जाते हैं। दूसरा नतीजों को आसान शब्दों में समझा सकता है। क्या चिह्नित होगा, यह इनमें से कोई तय नहीं करता, और दोनों से गलती हो सकती है। सिर्फ़ इन पर भरोसा न करें।</item>
+        <item>जब तक आप शेयर न करें, आपके नतीजे, फ़ोटो, लोकेशन और रिपोर्ट इसी फ़ोन पर रहते हैं। एक कमरे का रिकॉर्ड 12 घंटे रखा जाता है, और उसके बाद जब आप ऐप खोलते हैं तब मिटा दिया जाता है। इसलिए ज़रूरत हो तो रिपोर्ट पहले शेयर कर लें। नए सिरे से शुरू करने पर वह तुरंत मिट जाता है। आवाज़ आते ही जाँची जाती है और रिकॉर्ड नहीं होती।</item>
+        <item>• GitHub: ऐप दिन में एक बार नया वर्शन देखता है। इसे सेटिंग्स में बंद कर सकते हैं।\n• Hugging Face: सिर्फ़ तब, जब आप अलग AI मॉडल डाउनलोड करें।\n• Google: सिर्फ़ तब, जब आप Gemini Nano चालू करें। तब Google को इस्तेमाल का डेटा मिलता है, जैसे फ़ोन का मॉडल, ऐप का वर्शन और गड़बड़ियाँ। Google के मुताबिक, AI जो पढ़ता या लिखता है वह उसे नहीं मिलता।\n• आपके फ़ोन की अपनी सेवाएँ: लोकेशन ढूँढने और पढ़कर सुनाने में इंटरनेट लग सकता है।\n• कमरे का Wi-Fi: स्कैन उस पर मौजूद डिवाइस को संदेश भेजता है, इसलिए उसे चलाने वाले को पता चल सकता है।</item>
+        <item>लोकेशन, आस-पास के डिवाइस, कैमरा या माइक्रोफ़ोन इस्तेमाल करने से पहले Android आपसे पूछता है। आप किसी के लिए भी मना कर सकते हैं। तब वह जाँच छोड़ दी जाती है और बाकी चलती रहती हैं।</item>
+        <item>सहमत होने से पहले ये शर्तें माता-पिता या अभिभावक के साथ पढ़ें। Gemini Nano सिर्फ़ 18 साल या उससे ज़्यादा उम्र के लोगों के लिए है, क्योंकि Google की शर्तें यही कहती हैं।</item>
+        <item>Eyeshine जैसा है वैसा ही मिलता है, बिना किसी वारंटी के। जहाँ तक कानून इजाज़त देता है, इसके इस्तेमाल से या इससे कुछ छूट जाने से हुए नुकसान के लिए Boss Bandits ज़िम्मेदार नहीं है। इससे कानून से मिले आपके अधिकार कम नहीं होते। इसका सोर्स कोड Apache License 2.0 के तहत है।</item>
+        <item>हम सुविधाएँ जोड़, बदल या हटा सकते हैं। अगर इन शर्तों में ऐसा बदलाव हो जो आपके लिए मायने रखता है, तो ऐप आपसे फिर सहमति माँगेगा। आप ऐप हटाकर कभी भी रुक सकते हैं, इससे उसका सहेजा सब कुछ मिट जाता है। इन शर्तों पर भारतीय कानून लागू होता है।</item>
+        <item>सेटिंग्स खोलें, फिर समस्या बताएँ चुनें। इससे GitHub का एक सार्वजनिक पेज खुलता है, इसलिए वहाँ कुछ निजी न लिखें।</item>
+    </string-array>
+    <string name="device_no_name">बिना नाम का डिवाइस</string>
+    <string name="unplug_switch_one">अब कोई एक चीज़ बंद करें</string>
+    <string name="unplug_waiting_on_why">इसे चालू रखें। इसे जागने में थोड़ा समय लगता है। हम खुद दोबारा सुनेंगे।</string>
+    <string name="unplug_scanning_on">क्या वह लौट आया?</string>
+    <string name="unplug_back_on">मैंने फिर चालू कर दिया</string>
+    <string name="unplug_unnamed">जो आपने बंद किया</string>
+    <string name="f_title_unplug_any">बंद करने पर कुछ चुप हो गया</string>
+    <string name="f_title_unplug_nothing_any">बंद करने पर कुछ चुप नहीं हुआ</string>
+    <string name="f_title_unplug_magnetic_any">बंद करने तक यह बिजली ले रहा था</string>
+    <string name="ex_unplug_maybe">इसे बंद करने के बाद एक सिग्नल चुप हो गया। यह इत्तेफ़ाक भी हो सकता है, क्योंकि सिग्नल अपने आप भी चले जाते हैं। इसे फिर चालू करें, हम देखेंगे कि सिग्नल लौटता है या नहीं।</string>
+    <string name="ex_unplug_chance">दोबारा चालू करने पर सिग्नल नहीं लौटा, इसलिए वजह आस-पास की कोई और चीज़ हो सकती है। इसे अपनी आँखों से भी देख लें।</string>
+    <string name="r_came_back">दोबारा चालू करने पर सिग्नल लौट आया।</string>
+    <string name="r_stayed_quiet">दोबारा चालू करने पर सिग्नल नहीं लौटा।</string>
+    <string name="mag_thing">चीज़ %1$d</string>
+    <string name="model_english_only">डाउनलोड होने वाला AI अभी सिर्फ़ अंग्रेज़ी लिखता है, इसलिए आपको हमारे लिखे हिंदी वाक्य दिखेंगे।</string>
+    <string name="pdf_places_looked">जगहें देखीं</string>
+    <string name="pdf_looked">देख लिया</string>
+    <string name="pdf_not_looked">अभी नहीं</string>
+    <string name="pdf_footer">Eyeshine रिपोर्ट · पेज %1$d · इसी फ़ोन पर बनी। यह नहीं बता सकती कि कमरा सुरक्षित है।</string>
+    <string name="pdf_help_title">अगर कैमरा मिले</string>
+    <string name="pdf_details">पुलिस या विशेषज्ञ के लिए जानकारी</string>
+    <string name="pdf_details_note">यह हिस्सा आपके काम का नहीं है। इसमें वे सिग्नल हैं जो फ़ोन ने सुने। ज़्यादातर आम फ़ोन, टीवी और राउटर के होते हैं।</string>
+    <string name="pdf_result_codes">नतीजे</string>
+    <string name="pdf_magnet_codes">चुंबक की रीडिंग</string>
+    <string name="pdf_lan_codes">उसी Wi-Fi पर डिवाइस</string>
+    <string name="cam_front_no_light">सामने वाले कैमरे में लाइट नहीं है। लेंस ढूँढने के लिए पीछे वाला कैमरा चुनें।</string>
 </resources>

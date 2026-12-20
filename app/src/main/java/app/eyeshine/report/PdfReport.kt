@@ -3,344 +3,297 @@ package app.eyeshine.report
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.graphics.Canvas
-import android.graphics.Color
-import android.graphics.Paint
-import android.graphics.RectF
-import android.graphics.Typeface
-import android.graphics.pdf.PdfDocument
-import android.text.Layout
-import android.text.StaticLayout
-import android.text.TextPaint
-import androidx.core.content.res.ResourcesCompat
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
 import app.eyeshine.R
 import app.eyeshine.data.ExplanationSource
 import app.eyeshine.data.StoredFinding
 import app.eyeshine.data.SweepRecord
 import app.eyeshine.explain.FindingText
 import app.eyeshine.model.CheckStatus
-import app.eyeshine.model.FindingKind
 import app.eyeshine.model.FindingLevel
-import app.eyeshine.model.Places
+import app.eyeshine.model.RadioSnapshot
+import app.eyeshine.model.SweepChecks
 import app.eyeshine.model.UnplugResult
 import app.eyeshine.radio.CameraSignatures
+import app.eyeshine.report.Paper.Companion.INNER
+import app.eyeshine.report.Paper.Companion.MARGIN
+import app.eyeshine.report.Paper.Companion.WIDTH
+import app.eyeshine.report.Paper.Voice
+import app.eyeshine.ui.components.drawEye
+import app.eyeshine.ui.components.drawLogo
+import app.eyeshine.ui.theme.LightPalette
+import app.eyeshine.ui.tools.RoomGrid
+import app.eyeshine.ui.tools.drawRoom
+import app.eyeshine.ui.tools.roomThings
 import java.io.File
 import java.text.DateFormat
 import java.util.Date
-import java.util.Locale
+import kotlin.math.max
 import kotlin.math.roundToInt
 
-/** Builds the PDF record of a sweep: what was checked, when and where, and what to look at. */
+private const val GAP = 10f
+private const val PAD = 14f
+private const val PHOTO_WIDTH = 140f
+private const val PHOTO_MAX_HEIGHT = 210f
+private const val PHOTO_SIDE = 1280
+private const val MAX_DEVICES = 15
+
+private val tone = LightPalette
+private val card = LightPalette.muted
+
+/**
+ * The report people share: what was checked, when and where, and what to look at. The first
+ * pages are for anyone. Addresses and signal numbers go last, for whoever investigates.
+ */
 class PdfReport(private val context: Context) {
 
-    private val pageW = 595
-    private val pageH = 842
-    private val margin = 40f
-    private val contentW get() = pageW - 2 * margin
+    private lateinit var paper: Paper
+    private val moments = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
+    private val clock = DateFormat.getTimeInstance(DateFormat.SHORT)
 
-    private val ink = Color.rgb(20, 20, 20)
-    private val dim = Color.rgb(100, 100, 100)
-    private val line = Color.rgb(200, 200, 200)
-    private val figtree = ResourcesCompat.getFont(context, R.font.figtree) ?: Typeface.DEFAULT
-
-    private lateinit var doc: PdfDocument
-    private var page: PdfDocument.Page? = null
-    private var canvas: Canvas? = null
-    private var y = 0f
-    private var pageNo = 0
-
-    fun write(
-        record: SweepRecord,
-        findings: List<StoredFinding>,
-        unplug: List<UnplugResult>,
-        out: File,
-    ): File {
-        doc = PdfDocument()
-        pageNo = 0
-        newPage()
-        val df = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
-        val c = context
-
-        text(c.getString(R.string.pdf_title), 18f, bold = true)
-        text(c.getString(R.string.pdf_generated, df.format(Date())), 9f, color = dim)
-        gap(8f)
-        box(c.getString(R.string.pdf_disclaimer))
-        gap(10f)
-
-        if (record.place.isNotBlank()) row(c.getString(R.string.pdf_place), record.place)
-        row(
-            c.getString(R.string.pdf_location),
-            record.location?.let {
-                c.getString(R.string.summary_location, it.latitude, it.longitude, it.accuracyMeters.roundToInt())
-            } ?: c.getString(R.string.summary_no_location),
-        )
-        val end = record.endedAt?.let { " – " + DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(it)) }.orEmpty()
-        row(c.getString(R.string.pdf_time), df.format(Date(record.startedAt)) + end)
-
-        heading(c.getString(R.string.pdf_checks))
-        val ch = record.checks
-        fun status(s: CheckStatus) = FindingText.status(c, s)
-        row(c.getString(R.string.check_wifi), status(ch.wifi) + detailCount(ch.wifi))
-        row(c.getString(R.string.check_ble), status(ch.ble) + detailCount(ch.ble))
-        row(c.getString(R.string.check_lan), status(ch.lan) + (ch.networkName?.let { " ($it)" } ?: "") + detailCount(ch.lan))
-        row(c.getString(R.string.check_ir), status(ch.ir) + coverageDetail(ch.ir, ch.irCoverage, ch.coverageAvailable))
-        val closeLook = if (ch.lens.ran && ch.closeLookSpots > 0) {
-            " · " + c.getString(R.string.check_close_look, ch.closeLookChecked, ch.closeLookSpots)
-        } else {
-            ""
-        }
-        row(c.getString(R.string.check_lens), status(ch.lens) + coverageDetail(ch.lens, ch.lensCoverage, ch.coverageAvailable) + closeLook)
-        row(
-            c.getString(R.string.check_unplug),
-            status(ch.unplug) + if (unplug.isNotEmpty()) " · " + c.resources.getQuantityString(R.plurals.check_objects, unplug.size, unplug.size) else "",
-        )
-        row(
-            c.getString(R.string.check_magnetic),
-            status(ch.magnetic) + if (ch.magnetic.ran) " · " + c.getString(R.string.check_magnetic_detail, ch.magnetic.count, ch.magnetic.flagged) else "",
-        )
-        row(
-            c.getString(R.string.check_listen),
-            status(ch.ultrasound) + if (ch.ultrasound.ran) " · " + c.resources.getQuantityString(R.plurals.listen_tones, ch.ultrasound.count, ch.ultrasound.count) else "",
-        )
-
-        if (ch.coverageAvailable && (ch.irCoverage.isNotEmpty() || ch.lensCoverage.isNotEmpty())) {
-            heading(c.getString(R.string.pdf_coverage))
-            ensure(110f)
-            val cv = canvas!!
-            var x = margin + 50f
-            if (ch.irCoverage.isNotEmpty()) {
-                coverage(cv, x, y + 50f, ch.irCoverage, c.getString(R.string.check_ir))
-                x += 180f
-            }
-            if (ch.lensCoverage.isNotEmpty()) coverage(cv, x, y + 50f, ch.lensCoverage, c.getString(R.string.check_lens))
-            y += 115f
-        }
-
-        val visible = findings.filter { !it.dismissed }
-        val flags = visible.filter { it.finding.level == FindingLevel.LOOK_CLOSER }
-        val notes = visible.filter { it.finding.level == FindingLevel.NOTE }
-        heading(c.getString(R.string.pdf_findings))
-        if (flags.isEmpty()) text(c.getString(R.string.pdf_none), 10f)
-        flags.forEach { finding(it) }
-        if (notes.isNotEmpty()) {
-            heading(c.getString(R.string.pdf_notes))
-            notes.forEach { finding(it) }
-        }
-
-        if (unplug.isNotEmpty()) {
-            heading(c.getString(R.string.pdf_unplug))
-            unplug.forEach { u ->
-                val gone = if (u.vanished.isEmpty()) c.getString(R.string.r_nothing_vanished) else c.getString(R.string.r_vanished, u.vanished.joinToString { it.label })
-                val magnetic = u.magnetic?.let { " " + FindingText.magnetic(c, it) }.orEmpty()
-                text("• ${u.objectName}: $gone$magnetic", 10f)
-            }
-        }
-
-        if (ch.magneticScans.isNotEmpty()) {
-            heading(c.getString(R.string.check_magnetic))
-            ch.magneticScans.forEach { s ->
-                val peak = c.getString(R.string.mag_peak, String.format(Locale.getDefault(), "%.1f", s.peakUt))
-                text("• ${s.objectName}: $peak, ${FindingText.magneticLevel(c, s.level)}", 10f)
-            }
-        }
-
-        heading(c.getString(R.string.pdf_manual))
-        Places.spots(c).forEachIndexed { i, spot ->
-            text((if (i in record.manualChecked) "[x] " else "[  ] ") + spot, 10f)
-        }
-
-        record.radio?.let { radio ->
-            if (radio.wifi.isNotEmpty() || radio.ble.isNotEmpty() || radio.lan.isNotEmpty()) {
-                heading(c.getString(R.string.pdf_devices))
-                radio.wifi.take(15).forEach { text("Wi-Fi  ${it.ssid.ifBlank { "(hidden)" }}  ${it.bssid}  ${it.rssi} dBm", 8.5f, mono = true) }
-                radio.ble.take(15).forEach {
-                    val brand = CameraSignatures.brandOf(it.companyIds)?.let { b -> " [$b]" }.orEmpty()
-                    text("BLE    ${it.name ?: "-"}$brand  ${it.address}  ${it.maxRssi} dBm", 8.5f, mono = true)
-                }
-                radio.lan.take(15).forEach { text("LAN    ${it.name}  ${it.address ?: ""}  ${it.services.take(3).joinToString()}", 8.5f, mono = true) }
-            }
-        }
-
-        gap(12f)
-        box(c.getString(R.string.pdf_help))
-        finishPage()
-        out.parentFile?.mkdirs()
-        out.outputStream().use { doc.writeTo(it) }
-        doc.close()
+    fun write(record: SweepRecord, findings: List<StoredFinding>, unplug: List<UnplugResult>, out: File): File {
+        paper = Paper(context) { string(R.string.pdf_footer, it) }
+        val visible = findings.filter { !it.dismissed }.sortedBy { it.finding.level != FindingLevel.LOOK_CLOSER }
+        cover(record)
+        counts(record, visible)
+        honesty()
+        results(visible)
+        checks(record.checks, unplug)
+        help()
+        room(record.manualChecked)
+        details(record.radio, record.checks, visible)
+        paper.save(out)
         return out
     }
 
-    private fun detailCount(s: CheckStatus) =
-        if (s.ran) " · " + context.getString(R.string.check_seen, s.count, s.flagged) else ""
+    private fun string(id: Int, vararg args: Any) = context.getString(id, *args)
 
-    private fun coverageDetail(s: CheckStatus, cov: List<Boolean>, available: Boolean): String {
-        if (!s.ran) return ""
-        return " · " + if (available && cov.isNotEmpty()) {
-            context.getString(R.string.check_marked_coverage, s.count, cov.count { it } * 100 / cov.size)
+    private fun cover(record: SweepRecord) {
+        val facts = listOfNotNull(
+            record.place.ifBlank { null },
+            moments.format(Date(record.startedAt)) + record.endedAt?.let { " – " + clock.format(Date(it)) }.orEmpty(),
+            record.location?.let { string(R.string.summary_location, it.latitude, it.longitude, it.accuracyMeters.roundToInt()) } ?: string(R.string.summary_no_location),
+        )
+        val title = paper.text(string(R.string.pdf_title), 40f, INNER, Voice.LOUD)
+        val lines = paper.text(facts.joinToString("\n"), 11f, INNER, Voice.STRONG)
+        val height = 84f + title.height + 10f + lines.height + 24f
+        paper.block(0f, -30f, WIDTH, height + 30f, tone.signal, 28f)
+        paper.sketch(MARGIN, 30f, 34f, 34f) { scale(size.width / 128f, Offset.Zero) { drawLogo(0f) } }
+        paper.draw(paper.text(string(R.string.app_name), 20f, INNER, Voice.LOUD), MARGIN + 44f, 36f)
+        paper.draw(title, MARGIN, 84f)
+        paper.draw(lines, MARGIN, 94f + title.height)
+        paper.y = height + 16f
+    }
+
+    private fun counts(record: SweepRecord, findings: List<StoredFinding>) {
+        val look = findings.count { it.finding.level == FindingLevel.LOOK_CLOSER }
+        val cells = listOf(
+            Triple("$look", R.string.level_look_here, tone.alarm),
+            Triple("${findings.size - look}", R.string.level_worth_a_look, tone.light),
+            Triple("${record.manualChecked.size}/${roomThings.size}", R.string.pdf_places_looked, tone.leaf),
+        )
+        val width = (INNER - 2 * GAP) / cells.size
+        cells.forEachIndexed { i, (number, label, color) ->
+            val x = MARGIN + i * (width + GAP)
+            paper.block(x, paper.y, width, 78f, color)
+            paper.draw(paper.text(number, 32f, width, Voice.LOUD), x + PAD, paper.y + 8f)
+            paper.draw(paper.text(string(label), 10.5f, width - 2 * PAD, Voice.STRONG), x + PAD, paper.y + 54f)
+        }
+        paper.y += 78f + GAP
+    }
+
+    private fun honesty() {
+        val words = paper.text(string(R.string.pdf_disclaimer), 11f, INNER - 2 * PAD, Voice.STRONG, tone.eyeWhite)
+        paper.block(MARGIN, paper.y, INNER, words.height + 2 * PAD, tone.ink)
+        paper.draw(words, MARGIN + PAD, paper.y + PAD)
+        paper.y += words.height + 2 * PAD
+    }
+
+    /** [next] is the height of what follows, so a title never ends up alone at the bottom of a page. */
+    private fun heading(id: Int, next: Float) {
+        val words = paper.text(string(id), 20f, INNER, Voice.LOUD)
+        paper.ensure(words.height + 34f + next)
+        paper.y += 22f
+        paper.draw(words, MARGIN, paper.y)
+        paper.y += words.height + GAP
+    }
+
+    private fun results(findings: List<StoredFinding>) {
+        heading(R.string.pdf_findings, 90f)
+        if (findings.isEmpty()) note(R.string.pdf_none) else findings.forEach(::result)
+    }
+
+    private fun note(id: Int) {
+        val words = paper.text(string(id), 11f, INNER - 2 * PAD)
+        paper.ensure(words.height + 2 * PAD)
+        paper.block(MARGIN, paper.y, INNER, words.height + 2 * PAD, card)
+        paper.draw(words, MARGIN + PAD, paper.y + PAD)
+        paper.y += words.height + 2 * PAD + GAP
+    }
+
+    private fun result(stored: StoredFinding) {
+        val f = stored.finding
+        val photo = (f.photoPath ?: f.imagePath)?.let(::decodeScaled)
+        val photoHeight = photo?.let { (PHOTO_WIDTH * it.height / it.width).coerceAtMost(PHOTO_MAX_HEIGHT) } ?: 0f
+        val width = INNER - 2 * PAD - if (photo == null) 0f else PHOTO_WIDTH + PAD
+        val why = FindingText.reasons(context, f).joinToString("\n") { "• $it" }
+        val lines = listOfNotNull(
+            paper.text(FindingText.title(context, f), 14f, width, Voice.LOUD),
+            paper.text(stored.explanation ?: FindingText.fixedExplanation(context, f), 10.5f, width),
+            why.ifBlank { null }?.let { paper.text(it, 9f, width, color = tone.mutedForeground) },
+            paper.text(string(R.string.finding_by_ai), 8f, width, color = tone.mutedForeground).takeIf { stored.source == ExplanationSource.LANGUAGE_MODEL },
+        )
+        val height = max(26f + lines.sumOf { it.height + 6 }, photoHeight) + 2 * PAD
+        paper.ensure(height)
+        paper.block(MARGIN, paper.y, INNER, height, card)
+        val look = f.level == FindingLevel.LOOK_CLOSER
+        val badge = paper.pill(string(if (look) R.string.level_look_here else R.string.level_worth_a_look), MARGIN + PAD, paper.y + PAD, if (look) tone.alarm else tone.light)
+        paper.draw(paper.text(clock.format(Date(stored.createdAt)), 9f, width, Voice.STRONG, tone.mutedForeground), MARGIN + PAD + badge + 8f, paper.y + PAD + 4f)
+        var top = paper.y + PAD + 26f
+        lines.forEach {
+            paper.draw(it, MARGIN + PAD, top)
+            top += it.height + 6f
+        }
+        if (photo != null) paper.picture(photo, MARGIN + INNER - PAD - PHOTO_WIDTH, paper.y + PAD, PHOTO_WIDTH, photoHeight)
+        paper.y += height + GAP
+    }
+
+    private class Tile(val name: Int, val status: CheckStatus, val detail: String, val color: Color)
+
+    private fun tiles(ch: SweepChecks, unplug: List<UnplugResult>) = listOf(
+        Tile(R.string.check_wifi, ch.wifi, seen(ch.wifi), tone.signal),
+        Tile(R.string.check_ble, ch.ble, seen(ch.ble), tone.signal),
+        Tile(R.string.check_lan, ch.lan, seen(ch.lan), tone.signal),
+        Tile(R.string.check_row_lens, ch.lens, marked(ch.lens, ch.lensCoverage, ch.coverageAvailable), tone.light),
+        Tile(R.string.check_row_night, ch.ir, marked(ch.ir, ch.irCoverage, ch.coverageAvailable), tone.ink),
+        Tile(R.string.check_row_unplug, ch.unplug, context.resources.getQuantityString(R.plurals.check_objects, unplug.size, unplug.size), tone.calm),
+        Tile(R.string.check_row_magnet, ch.magnetic, context.resources.getQuantityString(R.plurals.check_objects, ch.magnetic.count, ch.magnetic.count), tone.leaf),
+        Tile(R.string.check_row_listen, ch.ultrasound, context.resources.getQuantityString(R.plurals.listen_tones, ch.ultrasound.count, ch.ultrasound.count), tone.signal),
+    )
+
+    private fun seen(s: CheckStatus) = string(R.string.check_seen, s.count, s.flagged)
+
+    private fun marked(s: CheckStatus, covered: List<Boolean>, available: Boolean): String =
+        if (available && covered.isNotEmpty()) {
+            string(R.string.check_marked_coverage, s.count, covered.count { it } * 100 / covered.size)
         } else {
-            context.getString(R.string.check_marked, s.count)
+            string(R.string.check_marked, s.count)
+        }
+
+    private fun checks(ch: SweepChecks, unplug: List<UnplugResult>) {
+        val rows = tiles(ch, unplug).chunked(2)
+        heading(R.string.pdf_checks, rows.size * (TILE + GAP))
+        rows.forEach { row ->
+            row.forEachIndexed { i, tile -> tile(tile, MARGIN + i * ((INNER + GAP) / 2)) }
+            paper.y += TILE + GAP
         }
     }
 
-    private fun finding(sf: StoredFinding) {
-        val f = sf.finding
-        ensure(60f)
-        text(FindingText.title(context, f), 11f, bold = true)
-        FindingText.reasons(context, f).forEach { text("• $it", 9f, color = dim) }
-        val explanation = sf.explanation ?: FindingText.fixedExplanation(context, f)
-        text(explanation, 10f)
-        if (sf.source == ExplanationSource.LANGUAGE_MODEL) text(context.getString(R.string.pdf_explained_model), 8f, color = dim)
-        if (f.kind == FindingKind.IR_POINT || f.kind == FindingKind.LENS_GLINT) {
-            f.imagePath?.let { path ->
-                val bmp = runCatching { BitmapFactory.decodeFile(path) }.getOrNull()
-                if (bmp != null) image(bmp, 160f)
-            }
-            f.photoPath?.let { path ->
-                decodeScaled(path, 1280)?.let { image(it, 300f) }
+    /** As in the app: a check in color with a shut eye is done, a pale one with an open eye isn't. */
+    private fun tile(t: Tile, x: Float) {
+        val done = t.status.ran
+        val width = (INNER - GAP) / 2
+        val ink = if (done && t.color == tone.ink) tone.eyeWhite else tone.ink
+        paper.block(x, paper.y, width, TILE, if (done) t.color else card)
+        paper.sketch(x + PAD, paper.y + 14f, 28f, 28f) { drawEye(center, size.width / 2, tone.light, ink, if (done) 0f else 1f) }
+        paper.draw(paper.text(string(t.name), 13f, width - 70f, Voice.LOUD, ink), x + 52f, paper.y + 12f)
+        paper.draw(paper.text(if (done) t.detail else FindingText.status(context, t.status), 9.5f, width - 62f, Voice.STRONG, ink), x + 52f, paper.y + 31f)
+    }
+
+    private fun room(looked: Set<Int>) {
+        val height = 270f
+        val width = height * RoomGrid.width / RoomGrid.height
+        heading(R.string.pdf_manual, height)
+        paper.sketch(MARGIN, paper.y, width, height, 20f) {
+            scale(width / RoomGrid.width, Offset.Zero) {
+                drawRoom()
+                roomThings.forEach { translate(it.box.left, it.box.top) { it.draw(this, if (it.spot in looked) 0f else 1f) } }
             }
         }
-        gap(8f)
+        val names = context.resources.getStringArray(R.array.place_names)
+        val step = height / roomThings.size
+        roomThings.forEachIndexed { i, thing ->
+            val done = thing.spot in looked
+            val x = MARGIN + width + 22f
+            val top = paper.y + i * step
+            paper.sketch(x, top + 1f, 14f, 14f) { drawEye(center, size.width / 2, thing.iris, tone.ink, if (done) 0f else 1f) }
+            paper.draw(paper.text(names[thing.spot], 10.5f, 170f, Voice.STRONG), x + 22f, top + 1.5f)
+            val state = paper.text(string(if (done) R.string.pdf_looked else R.string.pdf_not_looked), 9f, 90f, color = tone.mutedForeground)
+            paper.draw(state, MARGIN + INNER - state.getLineWidth(0), top + 2.5f)
+        }
+        paper.y += height
+    }
+
+    private fun help() {
+        val width = INNER - 2 * PAD
+        val title = paper.text(string(R.string.pdf_help_title), 20f, width, Voice.LOUD)
+        val steps = paper.text(listOf(R.string.found_dont_touch, R.string.found_photo, R.string.found_leave).joinToString("\n") { "• " + string(it) }, 11f, width, Voice.STRONG)
+        val online = paper.text(string(R.string.found_online), 9.5f, width, Voice.STRONG)
+        val height = title.height + steps.height + online.height + 62f + 5 * PAD
+        paper.ensure(height + 22f)
+        paper.y += 22f
+        paper.block(MARGIN, paper.y, INNER, height, tone.alarm, 20f)
+        var top = paper.y + PAD
+        paper.draw(title, MARGIN + PAD, top)
+        top += title.height + 8f
+        paper.draw(steps, MARGIN + PAD, top)
+        top += steps.height + PAD
+        helplines(top, width)
+        paper.draw(online, MARGIN + PAD, top + 62f + PAD)
+        paper.y += height
+    }
+
+    private fun helplines(top: Float, width: Float) {
+        val lines = listOf("112" to R.string.found_112, "181" to R.string.found_181, "1930" to R.string.found_1930)
+        val each = (width - 2 * GAP) / lines.size
+        lines.forEachIndexed { i, (number, name) ->
+            val x = MARGIN + PAD + i * (each + GAP)
+            paper.block(x, top, each, 62f, tone.ink)
+            paper.draw(paper.text(number, 28f, each, Voice.LOUD, tone.eyeWhite), x + PAD, top + 8f)
+            paper.draw(paper.text(string(name), 9.5f, each - PAD, Voice.STRONG, tone.eyeWhite), x + PAD, top + 42f)
+        }
+    }
+
+    private fun details(radio: RadioSnapshot?, ch: SweepChecks, findings: List<StoredFinding>) {
+        heading(R.string.pdf_details, 200f)
+        note(R.string.pdf_details_note)
+        codes(R.string.pdf_result_codes, findings.mapNotNull { sf -> FindingText.details(sf.finding).ifEmpty { null }?.let { "${clock.format(Date(sf.createdAt))}  ${it.joinToString("  ")}" } })
+        codes(R.string.pdf_magnet_codes, ch.magneticScans.map { "${it.objectName}  ${string(R.string.mag_peak, "%.1f".format(it.peakUt))}" })
+        if (radio == null) return
+        codes(R.string.check_wifi, radio.wifi.take(MAX_DEVICES).map { "${it.ssid.ifBlank { string(R.string.scan_hidden) }}  ${it.bssid}  ${it.rssi} dBm" })
+        codes(R.string.check_ble, radio.ble.take(MAX_DEVICES).map { d ->
+            "${d.name ?: string(R.string.scan_unnamed)}${CameraSignatures.brandOf(d.companyIds)?.let { " [$it]" }.orEmpty()}  ${d.address}  ${d.maxRssi} dBm"
+        })
+        codes(R.string.pdf_lan_codes, radio.lan.take(MAX_DEVICES).map { "${it.name}  ${it.address.orEmpty()}  ${it.services.take(3).joinToString()}" })
+    }
+
+    private fun codes(title: Int, rows: List<String>) {
+        if (rows.isEmpty()) return
+        paper.ensure(50f)
+        val name = paper.text(string(title), 11f, INNER, Voice.STRONG)
+        paper.draw(name, MARGIN, paper.y + 8f)
+        paper.y += name.height + 14f
+        rows.forEach {
+            val row = paper.text(it, 8f, INNER, Voice.CODE, tone.mutedForeground)
+            paper.ensure(row.height + 4f)
+            paper.draw(row, MARGIN, paper.y)
+            paper.y += row.height + 4f
+        }
     }
 
     /** Decodes a large photo at a fraction of its size, so a 50 MP photo doesn't run out of memory. */
-    private fun decodeScaled(path: String, maxSide: Int): Bitmap? = runCatching {
+    private fun decodeScaled(path: String): Bitmap? = runCatching {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(path, bounds)
-        val longSide = maxOf(bounds.outWidth, bounds.outHeight)
-        if (longSide <= 0) return@runCatching null
-        var sample = 1
-        while (longSide / sample > maxSide) sample *= 2
+        val longSide = max(bounds.outWidth, bounds.outHeight)
+        val sample = generateSequence(1) { it * 2 }.first { longSide / it <= PHOTO_SIDE }
         BitmapFactory.decodeFile(path, BitmapFactory.Options().apply { inSampleSize = sample })
     }.getOrNull()
 
-    // --- tiny layout engine ---------------------------------------------------------
-
-    private fun newPage() {
-        pageNo++
-        val info = PdfDocument.PageInfo.Builder(pageW, pageH, pageNo).create()
-        page = doc.startPage(info)
-        canvas = page!!.canvas
-        y = margin
-    }
-
-    private fun finishPage() {
-        val cv = canvas ?: return
-        val p = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-            textSize = 8f
-            color = dim
-        }
-        cv.drawText("Eyeshine · " + context.getString(R.string.pdf_page, pageNo), margin, pageH - 20f, p)
-        doc.finishPage(page)
-        page = null
-        canvas = null
-    }
-
-    private fun ensure(height: Float) {
-        if (y + height > pageH - margin) {
-            finishPage()
-            newPage()
-        }
-    }
-
-    private fun gap(h: Float) {
-        y += h
-    }
-
-    private fun layout(s: String, size: Float, bold: Boolean, color: Int, width: Float, mono: Boolean = false): StaticLayout {
-        val p = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-            textSize = size
-            this.color = color
-            typeface = if (mono) Typeface.MONOSPACE else figtree
-            if (!mono) fontVariationSettings = if (bold) "'wght' 700" else "'wght' 500"
-        }
-        return StaticLayout.Builder.obtain(s, 0, s.length, p, width.toInt())
-            .setAlignment(Layout.Alignment.ALIGN_NORMAL)
-            .setLineSpacing(1.5f, 1f)
-            .build()
-    }
-
-    private fun text(s: String, size: Float, bold: Boolean = false, color: Int = ink, mono: Boolean = false) {
-        val l = layout(s, size, bold, color, contentW, mono)
-        ensure(l.height.toFloat())
-        val cv = canvas!!
-        cv.save()
-        cv.translate(margin, y)
-        l.draw(cv)
-        cv.restore()
-        y += l.height + 2f
-    }
-
-    private fun heading(s: String) {
-        gap(10f)
-        ensure(30f)
-        text(s, 12f, bold = true)
-        val cv = canvas!!
-        cv.drawLine(margin, y, pageW - margin, y, Paint().apply { color = line })
-        y += 6f
-    }
-
-    private fun row(label: String, value: String) {
-        val l1 = layout(label, 9.5f, true, dim, 130f)
-        val l2 = layout(value, 10f, false, ink, contentW - 140f)
-        val h = maxOf(l1.height, l2.height).toFloat()
-        ensure(h)
-        val cv = canvas!!
-        cv.save()
-        cv.translate(margin, y)
-        l1.draw(cv)
-        cv.translate(140f, 0f)
-        l2.draw(cv)
-        cv.restore()
-        y += h + 4f
-    }
-
-    private fun box(s: String) {
-        val l = layout(s, 10.5f, true, ink, contentW - 20f)
-        ensure(l.height + 20f)
-        val cv = canvas!!
-        val r = RectF(margin, y, pageW - margin, y + l.height + 20f)
-        cv.drawRoundRect(r, 6f, 6f, Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            strokeWidth = 1f
-            color = ink
-        })
-        cv.save()
-        cv.translate(margin + 10f, y + 10f)
-        l.draw(cv)
-        cv.restore()
-        y += l.height + 26f
-    }
-
-    private fun image(bmp: Bitmap, width: Float) {
-        val h = width * bmp.height / bmp.width
-        ensure(h + 6f)
-        canvas!!.drawBitmap(bmp, null, RectF(margin, y, margin + width, y + h), null)
-        y += h + 6f
-    }
-
-    private fun coverage(cv: Canvas, cx: Float, cy: Float, covered: List<Boolean>, label: String) {
-        val outer = 42f
-        val inner = 26f
-        val n = covered.size.takeIf { it > 0 } ?: 36
-        val sweep = 360f / n
-        val on = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ink }
-        val off = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(230, 230, 230) }
-        val rect = RectF(cx - outer, cy - outer, cx + outer, cy + outer)
-        for (i in 0 until n) {
-            val p = if (covered.getOrElse(i) { false }) on else off
-            // North at the top: slice 0 starts at -90° in canvas angles.
-            cv.drawArc(rect, -90f + i * sweep, sweep - 1.2f, true, p)
-        }
-        cv.drawCircle(cx, cy, inner, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE })
-        val tp = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-            textSize = 9f
-            color = ink
-            textAlign = Paint.Align.CENTER
-        }
-        val pct = if (covered.isEmpty()) 0 else covered.count { it } * 100 / covered.size
-        cv.drawText("$pct%", cx, cy + 3f, tp)
-        cv.drawText("N", cx, cy - outer - 3f, tp)
-        tp.textAlign = Paint.Align.LEFT
-        cv.drawText(label, cx + outer + 10f, cy + 3f, tp)
+    private companion object {
+        const val TILE = 56f
     }
 }

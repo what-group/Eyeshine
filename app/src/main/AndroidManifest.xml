@@ -21,11 +21,11 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
     <!-- Local network (Android 17): find cameras on the room's Wi-Fi with mDNS,
-         WS-Discovery and SSDP. Eyeshine never port-scans and never connects to devices. -->
+         WS-Discovery and SSDP. It then checks a few camera ports, only on devices that announced themselves. -->
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
 
     <!-- At install, no prompt: Wi-Fi state, multicast and vibration. INTERNET is needed
-         to open any socket, including local multicast ones; no server is ever contacted. -->
+         to open any socket, including local multicast ones; also used for updates, the AI model and ML Kit. -->
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
@@ -68,7 +68,7 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:screenOrientation="portrait"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -85,6 +85,10 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths" />
         </provider>
+        <provider
+            android:name="com.google.mlkit.common.internal.MlKitInitProvider"
+            android:authorities="${applicationId}.mlkitinitprovider"
+            tools:node="remove" />
         <receiver
             android:name=".update.UpdateReceiver"
             android:exported="false" />

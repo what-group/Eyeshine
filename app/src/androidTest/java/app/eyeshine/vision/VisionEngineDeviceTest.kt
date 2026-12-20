@@ -42,8 +42,8 @@ class VisionEngineDeviceTest {
     }
 
     /** A dark frame with small bright points, plus an optional big bright patch (a lamp). */
-    private fun frame(points: List<ImagePoint>, lamp: Boolean = false): ByteArray {
-        val b = ByteArray(w * h) { 14 }
+    private fun frame(points: List<ImagePoint>, lamp: Boolean = false, level: Int = 14): ByteArray {
+        val b = ByteArray(w * h) { level.toByte() }
         for (p in points) {
             val cx = p.x.roundToInt()
             val cy = p.y.roundToInt()
@@ -89,6 +89,16 @@ class VisionEngineDeviceTest {
         repeat(80) { e.process(input(f, it, r)) }
         assertEquals(1, marks.size)
         assertEquals(VisionKind.IR, marks[0].kind)
+    }
+
+    @Test
+    fun nothingIsMarkedWhileTheLightsAreOn() {
+        val marks = mutableListOf<VisionMark>()
+        val e = engine(VisionKind.IR, marks)
+        val lit = frame(listOf(ImagePoint(300f, 200f), ImagePoint(100f, 90f)), level = 130)
+        repeat(80) { e.process(input(lit, it, rotation(0.0))) }
+        assertEquals(0, marks.size)
+        assertTrue(e.overlay.value!!.tooBright)
     }
 
     @Test

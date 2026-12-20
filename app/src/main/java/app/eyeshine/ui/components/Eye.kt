@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import app.eyeshine.sensors.MotionMonitor
+import app.eyeshine.sensors.ScreenRotation
 import app.eyeshine.ui.theme.LightPalette
 import app.eyeshine.ui.theme.Tokens
 import kotlin.random.Random
@@ -151,7 +152,7 @@ private fun rememberGaze(state: EyeState, still: Boolean): Animatable<Offset, An
         when {
             state == EyeState.DONE -> gaze.glanceAt(ToTheSide)
             still || state == EyeState.ALERT -> gaze.glanceAt(Offset.Zero)
-            state == EyeState.SCANNING -> gaze.followTilt(MotionMonitor(context))
+            state == EyeState.SCANNING -> gaze.followTilt(MotionMonitor(context)) { ScreenRotation.of(context) }
             else -> gaze.wander()
         }
     }
@@ -169,12 +170,12 @@ private suspend fun Animatable<Offset, AnimationVector2D>.wander() {
     }
 }
 
-private suspend fun Animatable<Offset, AnimationVector2D>.followTilt(motion: MotionMonitor) {
+private suspend fun Animatable<Offset, AnimationVector2D>.followTilt(motion: MotionMonitor, rotation: () -> Int) {
     motion.start()
     try {
         while (true) {
             delay(150)
-            motion.gravity?.let { glanceAt(lookDownhill(it)) }
+            motion.gravity?.let { (x, y) -> glanceAt(lookDownhill(ScreenRotation.turnVector(x, y, rotation()))) }
         }
     } finally {
         motion.stop()
@@ -182,8 +183,8 @@ private suspend fun Animatable<Offset, AnimationVector2D>.followTilt(motion: Mot
 }
 
 /** Held up to read, a phone leans back by about 45°, so that counts as level. */
-private fun lookDownhill(gravity: FloatArray): Offset =
-    Offset((-gravity[0] / 5f).coerceIn(-1f, 1f), ((gravity[1] - 7f) / 5f).coerceIn(-1f, 1f))
+private fun lookDownhill(gravity: Pair<Float, Float>): Offset =
+    Offset((-gravity.first / 5f).coerceIn(-1f, 1f), ((gravity.second - 7f) / 5f).coerceIn(-1f, 1f))
 
 /** Seconds since it started running, at about 30 frames a second to spare the battery. */
 @Composable

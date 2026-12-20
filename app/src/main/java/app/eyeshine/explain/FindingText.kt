@@ -20,28 +20,46 @@ import kotlin.math.roundToInt
 /** Renders findings and check statuses as text in the user's language. */
 object FindingText {
 
-    fun title(c: Context, f: Finding): String = when (f.kind) {
+    fun title(c: Context, f: Finding): String = titleOf(c, f, deviceName(c, f.subject))
+
+    private fun titleOf(c: Context, f: Finding, name: String): String = when (f.kind) {
         FindingKind.WIFI_HOTSPOT -> when {
-            Reason.CAMERA_NAME in f.reasons -> c.getString(R.string.f_title_wifi_camera, f.subject)
-            Reason.CAMERA_VENDOR in f.reasons -> c.getString(R.string.f_title_wifi_vendor, f.subject)
-            else -> c.getString(R.string.f_title_wifi_setup, f.subject)
+            Reason.CAMERA_NAME in f.reasons -> c.getString(R.string.f_title_wifi_camera, name)
+            Reason.CAMERA_VENDOR in f.reasons -> c.getString(R.string.f_title_wifi_vendor, name)
+            else -> c.getString(R.string.f_title_wifi_setup, name)
         }
-        FindingKind.BLE_DEVICE -> c.getString(R.string.f_title_ble, f.subject)
-        FindingKind.LAN_DEVICE -> c.getString(R.string.f_title_lan, f.subject)
+        FindingKind.BLE_DEVICE -> c.getString(R.string.f_title_ble, name)
+        FindingKind.LAN_DEVICE -> c.getString(R.string.f_title_lan, name)
         FindingKind.IR_POINT -> c.getString(R.string.f_title_ir)
         FindingKind.LENS_GLINT -> f.params[ParamKeys.OBJECT]?.let { c.getString(R.string.f_title_lens_at, it) }
             ?: c.getString(R.string.f_title_lens)
-        FindingKind.UNPLUG_VANISHED -> c.getString(R.string.f_title_unplug, f.subject)
-        FindingKind.UNPLUG_NOTHING -> c.getString(R.string.f_title_unplug_nothing, f.subject)
-        FindingKind.UNPLUG_MAGNETIC -> c.getString(R.string.f_title_unplug_magnetic, f.subject)
-        FindingKind.MAGNETIC_OBJECT -> c.getString(R.string.f_title_magnetic, f.subject)
+        FindingKind.UNPLUG_VANISHED -> if (name.isBlank()) c.getString(R.string.f_title_unplug_any) else c.getString(R.string.f_title_unplug, name)
+        FindingKind.UNPLUG_NOTHING -> if (name.isBlank()) c.getString(R.string.f_title_unplug_nothing_any) else c.getString(R.string.f_title_unplug_nothing, name)
+        FindingKind.UNPLUG_MAGNETIC -> if (name.isBlank()) c.getString(R.string.f_title_unplug_magnetic_any) else c.getString(R.string.f_title_unplug_magnetic, name)
+        FindingKind.MAGNETIC_OBJECT -> c.getString(R.string.f_title_magnetic, name)
         FindingKind.TRACKER -> c.getString(
             if (Reason.TRACKER_SEPARATED in f.reasons) R.string.f_title_tracker_away else R.string.f_title_tracker,
-            f.subject,
+            name,
         )
-        FindingKind.MICROPHONE -> c.getString(R.string.f_title_mic, f.subject)
-        FindingKind.ULTRASOUND -> c.getString(R.string.f_title_ultrasound, f.subject)
+        FindingKind.MICROPHONE -> c.getString(R.string.f_title_mic, name)
+        FindingKind.ULTRASOUND -> c.getString(R.string.f_title_ultrasound, name)
     }
+
+    private val code = Regex("([0-9a-f]{2}:){5}[0-9a-f]{2}|[0-9a-f-]{32,36}", RegexOption.IGNORE_CASE)
+
+    /** Devices without a name show up as long codes, which mean nothing to most people. */
+    fun deviceName(c: Context, name: String): String = if (code.matches(name.trim())) c.getString(R.string.device_no_name) else name
+
+    private fun deviceNames(c: Context, names: String): String = names.split(", ").map { deviceName(c, it) }.distinct().joinToString(", ")
+
+    /** Addresses and signal numbers, for the report only: they help whoever investigates. */
+    fun details(f: Finding): List<String> = listOfNotNull(
+        f.params[ParamKeys.IP],
+        f.params[ParamKeys.MODEL],
+        f.params[ParamKeys.ADDRESS]?.takeIf { f.kind in addressKinds },
+        f.params[ParamKeys.RSSI]?.let { "$it dBm" },
+        f.params[ParamKeys.DEVICES],
+    )
 
     fun reasons(c: Context, f: Finding): List<String> {
         val p = f.params
@@ -52,15 +70,15 @@ object FindingText {
                 Reason.CAMERA_VENDOR -> c.getString(R.string.r_camera_vendor, p[ParamKeys.VENDOR] ?: "")
                 Reason.MAKER_VENDOR -> c.getString(R.string.r_maker_vendor, p[ParamKeys.VENDOR] ?: "")
                 Reason.CAMERA_BT_COMPANY -> c.getString(R.string.r_camera_bt_company, p[ParamKeys.VENDOR] ?: "")
-                Reason.STRONG_SIGNAL -> c.getString(R.string.r_strong, p[ParamKeys.RSSI] ?: "")
-                Reason.WEAK_SIGNAL -> c.getString(R.string.r_weak, p[ParamKeys.RSSI] ?: "")
+                Reason.STRONG_SIGNAL -> c.getString(R.string.r_strong)
+                Reason.WEAK_SIGNAL -> c.getString(R.string.r_weak)
                 Reason.ONVIF_REPLY -> c.getString(R.string.r_onvif)
-                Reason.VIDEO_SERVICE -> c.getString(R.string.r_video_service, p[ParamKeys.SERVICE] ?: "")
+                Reason.VIDEO_SERVICE -> c.getString(R.string.r_video_service)
                 Reason.HOMEKIT_CAMERA -> c.getString(R.string.r_homekit)
                 Reason.CAMERA_SSDP -> c.getString(R.string.r_ssdp)
                 Reason.IR_STEADY_POINT -> c.getString(R.string.r_ir, p[ParamKeys.SECONDS] ?: "")
                 Reason.LENS_TORCH_ONLY -> c.getString(R.string.r_lens)
-                Reason.VANISHED_AFTER_UNPLUG -> c.getString(R.string.r_vanished, p[ParamKeys.DEVICES] ?: "")
+                Reason.VANISHED_AFTER_UNPLUG -> c.getString(R.string.r_vanished, deviceNames(c, p[ParamKeys.DEVICES] ?: ""))
                 Reason.NOTHING_VANISHED -> c.getString(R.string.r_nothing_vanished)
                 Reason.CLOSE_LOOK -> c.getString(R.string.r_close_look, p[ParamKeys.OBJECT] ?: "")
                 Reason.MAGNETIC_STRONG -> c.getString(R.string.r_magnetic_strong)
@@ -75,17 +93,13 @@ object FindingText {
                 Reason.TRACKER_SEPARATED -> c.getString(R.string.r_tracker_away)
                 Reason.TRACKER_NEAR_OWNER -> c.getString(R.string.r_tracker_owner)
                 Reason.MIC_NAME -> c.getString(R.string.r_mic_name, p[ParamKeys.FAMILY] ?: "")
-                Reason.MIC_SERVICE -> c.getString(R.string.r_mic_service, p[ParamKeys.SERVICE] ?: "")
-                Reason.ULTRASONIC_TONE -> c.getString(R.string.r_ultrasound, p[ParamKeys.KHZ] ?: "", p[ParamKeys.SECONDS] ?: "")
+                Reason.MIC_SERVICE -> c.getString(R.string.r_mic_service)
+                Reason.ULTRASONIC_TONE -> c.getString(R.string.r_ultrasound, p[ParamKeys.SECONDS] ?: "")
+                Reason.CAME_BACK -> c.getString(R.string.r_came_back)
+                Reason.STAYED_QUIET -> c.getString(R.string.r_stayed_quiet)
             }
         }
-        val extra = listOfNotNull(
-            direction(c, f),
-            p[ParamKeys.IP],
-            p[ParamKeys.MODEL],
-            p[ParamKeys.ADDRESS]?.takeIf { f.kind in addressKinds },
-        )
-        return lines + extra
+        return lines + listOfNotNull(direction(c, f))
     }
 
     private val addressKinds = setOf(FindingKind.WIFI_HOTSPOT, FindingKind.BLE_DEVICE, FindingKind.TRACKER, FindingKind.MICROPHONE)
@@ -109,7 +123,11 @@ object FindingText {
             FindingKind.LAN_DEVICE -> R.string.ex_lan
             FindingKind.IR_POINT -> R.string.ex_ir
             FindingKind.LENS_GLINT -> R.string.ex_lens
-            FindingKind.UNPLUG_VANISHED -> R.string.ex_unplug_flag
+            FindingKind.UNPLUG_VANISHED -> when {
+                Reason.CAME_BACK in f.reasons -> R.string.ex_unplug_flag
+                Reason.STAYED_QUIET in f.reasons -> R.string.ex_unplug_chance
+                else -> R.string.ex_unplug_maybe
+            }
             FindingKind.UNPLUG_NOTHING -> R.string.ex_unplug_nothing
             FindingKind.UNPLUG_MAGNETIC -> R.string.ex_unplug_magnetic
             FindingKind.MAGNETIC_OBJECT -> R.string.ex_magnetic

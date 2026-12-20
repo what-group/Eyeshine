@@ -68,6 +68,8 @@ class SweepRepository(private val dao: SweepDao) {
 
     suspend fun finish(id: Long, now: Long = System.currentTimeMillis()) = edit(id) { it.copy(endedAt = it.endedAt ?: now) }
 
+    suspend fun startedBefore(time: Long): List<Long> = dao.startedBefore(time)
+
     suspend fun delete(id: Long) = dao.deleteSweep(id)
 
     /**
@@ -134,6 +136,16 @@ class SweepRepository(private val dao: SweepDao) {
                 afterJson = json.encodeToString(after),
             ),
         )
+    }
+
+    /** Saves what was learned about a test and its finding after they were first stored. */
+    suspend fun updateUnplug(sweepId: Long, r: UnplugResult, f: Finding, explanation: String) {
+        dao.unplugTests(sweepId).firstOrNull { it.startedAt == r.startedAt }?.let {
+            dao.updateUnplug(it.copy(objectName = r.objectName, resultJson = json.encodeToString(r)))
+        }
+        dao.findingByKey(sweepId, f.key)?.let {
+            dao.updateFinding(it.copy(level = f.level.name, findingJson = json.encodeToString(f), explanation = explanation, explanationSource = ExplanationSource.FIXED.name))
+        }
     }
 
     suspend fun unplugResults(sweepId: Long): List<UnplugResult> =

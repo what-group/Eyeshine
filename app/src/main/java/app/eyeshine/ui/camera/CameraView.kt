@@ -4,24 +4,33 @@ import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
 import android.graphics.RenderEffect
 import android.os.SystemClock
+import android.view.ViewGroup
 import android.view.WindowManager
 import androidx.activity.compose.LocalActivity
 import androidx.camera.view.PreviewView
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -67,6 +76,8 @@ import app.eyeshine.model.VisionMark
 import app.eyeshine.sensors.CoverageMap
 import app.eyeshine.sensors.MotionMonitor
 import app.eyeshine.sensors.OrientationMonitor
+import app.eyeshine.sensors.rememberScreenRotation
+import app.eyeshine.ui.LocalWide
 import app.eyeshine.ui.components.Button
 import app.eyeshine.ui.components.Glyph
 import app.eyeshine.ui.components.Heading
@@ -74,6 +85,7 @@ import app.eyeshine.ui.components.Headline
 import app.eyeshine.ui.components.Icon
 import app.eyeshine.ui.components.Progress
 import app.eyeshine.ui.components.Variant
+import app.eyeshine.ui.screenEdge
 import app.eyeshine.ui.theme.DarkPalette
 import app.eyeshine.ui.theme.Tokens
 import app.eyeshine.vision.CameraRig
@@ -101,6 +113,7 @@ private val Glow = DarkPalette.glow
 private val Danger = DarkPalette.alarm
 private val Ink = DarkPalette.onMedia
 private val Shade = DarkPalette.media
+private val ControlsWidth = 320.dp
 
 @Composable
 fun CameraView(
@@ -115,8 +128,10 @@ fun CameraView(
     closeLook: Boolean,
     onCloseLook: (Boolean) -> Unit,
     onSwitch: () -> Unit,
+    bar: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
+    val rotation = rememberScreenRotation()
     val caps = remember { container.capabilities() }
     val lifecycleOwner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
@@ -199,11 +214,11 @@ fun CameraView(
         if (detector != null) session.enableSpots(detector)
     }
 
-    LaunchedEffect(useFront) {
+    LaunchedEffect(useFront, rotation) {
         bound = false
         session.blinker?.stop()
         session.blinker = null
-        val cam = runCatching { rig.bind(lifecycleOwner, previewView, useFront, session.executor, session.analyzer) }.getOrNull()
+        val cam = runCatching { rig.bind(lifecycleOwner, previewView, useFront, rotation, session.executor, session.analyzer) }.getOrNull()
         if (cam == null && !useFront && caps.frontCamera) {
             frontOnly = true
             useFront = true
@@ -289,6 +304,7 @@ fun CameraView(
         cameraFailed -> stringResource(R.string.cam_failed)
         frontOnly && kind == VisionKind.LENS -> stringResource(R.string.cam_front_only_lens)
         frontOnly -> stringResource(R.string.cam_front_only)
+        kind == VisionKind.LENS && useFront -> stringResource(R.string.cam_front_no_light)
         kind == VisionKind.LENS && !rig.hasTorch && bound -> stringResource(R.string.cam_no_torch)
         overlay?.tooBright == true -> stringResource(R.string.cam_too_bright)
         else -> null
@@ -302,7 +318,7 @@ fun CameraView(
     }
     val place = guideView.takeIf { closeLook }
 
-    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    val words: @Composable () -> Unit = {
         Column(Modifier.fillMaxWidth().padding(top = 12.dp).heightIn(min = 96.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             if (guide != null && place != null) {
                 CloseLookPanel(guide, place)
@@ -321,19 +337,23 @@ fun CameraView(
                 )
             }
         }
-        Box(Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(Tokens.radius.sheet)).background(Shade)) {
-            AndroidView({ previewView }, Modifier.fillMaxSize().nightBoost(kind == VisionKind.IR))
+    }
+    val picture: @Composable (Modifier) -> Unit = { modifier ->
+        Box(modifier.clip(RoundedCornerShape(Tokens.radius.sheet)).background(Shade)) {
+            AndroidView({ previewView.apply { (parent as? ViewGroup)?.removeView(this) } }, Modifier.fillMaxSize().nightBoost(kind == VisionKind.IR))
             if (guide != null) SpotBoxes(spotOverlay, spotBoxes, useFront, guide.spots) { startCloseLook(it) }
             Marks(overlay, useFront)
             if (closeLook || kind == VisionKind.IR) {
                 Pills(marks, still, Modifier.align(Alignment.TopStart).padding(12.dp))
                 if (caps.directionMap) Coverage(covered, heading, Modifier.align(Alignment.TopEnd).padding(12.dp))
             }
-            if (kind == VisionKind.IR && caps.frontCamera && caps.rearCamera && !frontOnly) {
+            if (caps.frontCamera && caps.rearCamera && !frontOnly) {
                 FlipButton(stringResource(if (useFront) R.string.cam_back else R.string.cam_front), Modifier.align(Alignment.BottomEnd).padding(12.dp)) { useFront = !useFront }
             }
         }
-        Column(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    }
+    val actions: @Composable () -> Unit = {
+        Column(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (guide != null && closeLook) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(stringResource(R.string.close_next), {
@@ -349,6 +369,27 @@ fun CameraView(
             } else {
                 if (guide != null) Button(stringResource(R.string.cam_close_look), { startCloseLook(null) }, Modifier.fillMaxWidth())
                 SwitchCheck(kind, onSwitch)
+            }
+        }
+    }
+    if (LocalWide.current) {
+        Column(Modifier.fillMaxSize()) {
+            bar()
+            Row(Modifier.weight(1f).screenEdge(), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                picture(Modifier.weight(1f).fillMaxHeight().padding(bottom = 12.dp).navigationBarsPadding())
+                Column(Modifier.width(ControlsWidth).fillMaxHeight().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    words()
+                    actions()
+                }
+            }
+        }
+    } else {
+        Column(Modifier.fillMaxSize().statusBarsPadding().screenEdge(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            words()
+            picture(Modifier.fillMaxWidth().weight(1f))
+            Column {
+                actions()
+                bar()
             }
         }
     }
@@ -586,10 +627,14 @@ private fun CloseLookPanel(guide: CloseLookGuide, view: CloseLookGuide.View) {
 private fun FlipButton(label: String, modifier: Modifier, onClick: () -> Unit) {
     UnstyledButton(
         onClick = onClick,
-        modifier = modifier.size(48.dp).clip(CircleShape).background(Shade.copy(alpha = 0.55f)).semantics { contentDescription = label },
+        modifier = modifier.heightIn(min = 48.dp).clip(CircleShape).background(Shade.copy(alpha = 0.7f)).border(1.5.dp, Ink.copy(alpha = 0.6f), CircleShape),
+        contentPadding = PaddingValues(horizontal = 18.dp),
         indication = LocalIndication.current,
     ) {
-        Glyph(Icon.FLIP, size = 22.dp, color = Ink)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Glyph(Icon.FLIP, size = 20.dp, color = Ink)
+            Text(label, style = Tokens.type.bodyStrong, color = Ink)
+        }
     }
 }
 

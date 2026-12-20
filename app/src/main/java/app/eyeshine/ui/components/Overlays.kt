@@ -9,11 +9,11 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,7 +25,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -41,26 +41,27 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.min
+import app.eyeshine.ui.ReadingWidth
 import app.eyeshine.ui.theme.BaseSurface
-import app.eyeshine.ui.theme.CardSurface
 import app.eyeshine.ui.theme.Tokens
 import com.composeunstyled.AnchorSide
-import com.composeunstyled.DialogPanel
 import com.composeunstyled.DragHandle
 import com.composeunstyled.DrawerSnapPoint
 import com.composeunstyled.DrawerSnapPoints
 import com.composeunstyled.Overlay
 import com.composeunstyled.Panel
-import com.composeunstyled.Scrim
 import com.composeunstyled.Text
 import com.composeunstyled.TooltipPanel
 import com.composeunstyled.UnstyledButton
-import com.composeunstyled.UnstyledDialog
 import com.composeunstyled.UnstyledDrawer
 import com.composeunstyled.UnstyledDrawerState
 import com.composeunstyled.UnstyledTooltip
@@ -90,6 +91,7 @@ fun Sheet(
 ) {
     val state = rememberSheetState()
     LaunchedEffect(visible) { state.targetValue = if (visible) SheetValue.OPEN else SheetValue.CLOSED }
+    val tallest = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() } * 0.82f
     BaseSurface {
         val c = Tokens.colors
         UnstyledDrawer(
@@ -97,27 +99,32 @@ fun Sheet(
             onDismissed = { onDismiss() },
             overlay = { Overlay(Modifier.fillMaxSize().background(c.scrim), enter = fadeIn(), exit = fadeOut()) },
         ) {
-            Viewport<SheetValue>(windowInsets = WindowInsets.systemBars) {
-                Panel(
-                    Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(topStart = Tokens.radius.sheet, topEnd = Tokens.radius.sheet))
-                        .background(c.background),
-                ) {
-                    Column(Modifier.fillMaxWidth().navigationBarsPadding()) {
-                        DragHandle(Modifier.align(Alignment.CenterHorizontally).padding(top = 10.dp, bottom = 6.dp)) {
-                            Box(Modifier.size(width = 40.dp, height = 5.dp).clip(RoundedCornerShape(50)).background(c.input))
-                        }
+            Viewport<SheetValue>(windowInsets = WindowInsets.statusBars) {
+                Panel(Modifier.fillMaxWidth()) {
+                    Box(Modifier.fillMaxWidth().pointerInput(Unit) { detectTapGestures { onDismiss() } }, contentAlignment = Alignment.TopCenter) {
                         Column(
                             Modifier
+                                .widthIn(max = ReadingWidth)
                                 .fillMaxWidth()
-                                .heightIn(max = 640.dp)
-                                .verticalScroll(rememberScrollState())
-                                .padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 20.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                                .clip(RoundedCornerShape(topStart = Tokens.radius.sheet, topEnd = Tokens.radius.sheet))
+                                .background(c.background)
+                                .pointerInput(Unit) { detectTapGestures { } }
+                                .navigationBarsPadding(),
                         ) {
-                            if (title != null) Heading(title, style = Tokens.type.title)
-                            content()
+                            DragHandle(Modifier.align(Alignment.CenterHorizontally).padding(top = 10.dp, bottom = 6.dp)) {
+                                Box(Modifier.size(width = 40.dp, height = 5.dp).clip(RoundedCornerShape(50)).background(c.input))
+                            }
+                            Column(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(max = min(640.dp, tallest))
+                                    .verticalScroll(rememberScrollState())
+                                    .padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 20.dp),
+                                verticalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                if (title != null) Heading(title, style = Tokens.type.title)
+                                content()
+                            }
                         }
                     }
                 }
@@ -126,6 +133,7 @@ fun Sheet(
     }
 }
 
+/** A question with two answers. It opens at the bottom, near the thumb that asked for it. */
 @Composable
 fun Dialog(
     visible: Boolean,
@@ -137,30 +145,11 @@ fun Dialog(
     onDismiss: () -> Unit,
     destructive: Boolean = false,
 ) {
-    val c = Tokens.colors
-    UnstyledDialog(visible = visible, onDismissRequest = onDismiss, overlay = { Scrim(scrimColor = c.scrim, enter = fadeIn(), exit = fadeOut()) }) {
-        DialogPanel(
-            modifier = Modifier
-                .padding(24.dp)
-                .widthIn(max = 420.dp)
-                .clip(RoundedCornerShape(Tokens.radius.xl))
-                .background(c.popover)
-                .padding(24.dp),
-            paneTitle = title,
-            enter = scaleIn(initialScale = 0.96f) + fadeIn(),
-            exit = fadeOut(),
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Heading(title)
-                Muted(body, style = Tokens.type.body)
-                val buttons: @Composable () -> Unit = {
-                    Column(Modifier.fillMaxWidth().padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(dismiss, onDismiss, Modifier.fillMaxWidth(), variant = Variant.SECONDARY)
-                        Button(confirm, onConfirm, Modifier.fillMaxWidth(), variant = if (destructive) Variant.DESTRUCTIVE else Variant.PRIMARY, icon = Icon.TRASH.takeIf { destructive })
-                    }
-                }
-                if (c.dark) CardSurface(buttons) else BaseSurface(buttons)
-            }
+    Sheet(visible = visible, onDismiss = onDismiss, title = title) {
+        Muted(body, style = Tokens.type.body)
+        Actions(Modifier.padding(top = 8.dp)) {
+            Button(dismiss, onDismiss, Modifier.fillMaxWidth(), variant = Variant.SECONDARY)
+            Button(confirm, onConfirm, Modifier.fillMaxWidth(), variant = if (destructive) Variant.DESTRUCTIVE else Variant.PRIMARY, icon = Icon.TRASH.takeIf { destructive })
         }
     }
 }

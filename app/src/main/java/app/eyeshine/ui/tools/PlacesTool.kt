@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -19,6 +21,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -54,7 +57,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.eyeshine.AppContainer
 import app.eyeshine.R
-import app.eyeshine.ui.ScreenEdge
+import app.eyeshine.ui.LocalShort
+import app.eyeshine.ui.LocalWide
 import app.eyeshine.ui.TopBar
 import app.eyeshine.ui.components.BLINK_MS
 import app.eyeshine.ui.components.Button
@@ -66,13 +70,15 @@ import app.eyeshine.ui.components.Variant
 import app.eyeshine.ui.components.blink
 import app.eyeshine.ui.components.rememberReducedMotion
 import app.eyeshine.ui.room.RoomViewModel
-import app.eyeshine.ui.theme.ToneSurface
+import app.eyeshine.ui.screenEdge
 import app.eyeshine.ui.theme.Tokens
+import app.eyeshine.ui.theme.ToneSurface
 import com.composeunstyled.Text
 import com.composeunstyled.UnstyledButton
 import kotlinx.coroutines.delay
 
 private val SmallestRoom = 390.dp
+private val SidePanel = 340.dp
 private const val BLINK_GAP_MS = 900L
 private const val WIGGLE_GAP_MS = 2_400L
 
@@ -92,10 +98,21 @@ fun PlacesScreen(room: RoomViewModel, container: AppContainer, onBack: () -> Uni
                 TopBar(null, onBack = onBack, lead = { Headline(stringResource(R.string.tool_places), Tokens.colors.irisOn(Tokens.colors.light), style = Tokens.type.display.copy(fontSize = 38.sp)) })
             }
         }
-        BoxWithConstraints(Modifier.weight(1f)) {
-            if (asList || maxHeight < SmallestRoom) PlaceList(looked, toggle) else RoomPicture(looked, toggle)
+        val places: @Composable (Modifier) -> Unit = { modifier ->
+            BoxWithConstraints(modifier) {
+                if (asList || maxHeight < SmallestRoom) PlaceList(looked, toggle) else RoomPicture(looked, toggle)
+            }
         }
-        NextPlace(looked, toggle, asList, onSwitch = { asList = !asList }, onDone = onBack)
+        val next: @Composable (Modifier) -> Unit = { NextPlace(looked, toggle, asList, it, onSwitch = { asList = !asList }, onDone = onBack) }
+        if (LocalWide.current) {
+            Row(Modifier.weight(1f)) {
+                places(Modifier.weight(1f).fillMaxHeight())
+                next(Modifier.width(SidePanel).fillMaxHeight().verticalScroll(rememberScrollState()))
+            }
+        } else {
+            places(Modifier.weight(1f))
+            next(Modifier.fillMaxWidth())
+        }
     }
 }
 
@@ -110,7 +127,7 @@ private fun rememberNeedsList(): Boolean {
 private fun PlaceList(looked: Set<Int>, onToggle: (Int) -> Unit) {
     val names = stringArrayResource(R.array.place_names)
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = ScreenEdge, vertical = 16.dp),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).screenEdge(WindowInsetsSides.Start).padding(vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Muted(stringResource(R.string.places_hint), style = Tokens.type.body)
@@ -194,17 +211,17 @@ private fun rememberWiggle(on: Boolean): Animatable<Float, *> {
 private fun nextThing(looked: Set<Int>): Thing? = roomThings.firstOrNull { it.spot !in looked }
 
 @Composable
-private fun NextPlace(looked: Set<Int>, onLook: (Int) -> Unit, asList: Boolean, onSwitch: () -> Unit, onDone: () -> Unit) {
+private fun NextPlace(looked: Set<Int>, onLook: (Int) -> Unit, asList: Boolean, modifier: Modifier, onSwitch: () -> Unit, onDone: () -> Unit) {
     val names = stringArrayResource(R.array.place_names)
     val lines = stringArrayResource(R.array.place_lines)
     val next = nextThing(looked)
     Column(
-        Modifier.fillMaxWidth().background(Tokens.colors.background).navigationBarsPadding().padding(horizontal = ScreenEdge).padding(top = 8.dp, bottom = 16.dp),
+        modifier.background(Tokens.colors.background).navigationBarsPadding().screenEdge(WindowInsetsSides.End).padding(top = 8.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.places_count, looked.size, roomThings.size), style = Tokens.type.small, modifier = Modifier.weight(1f))
-            Button(stringResource(if (asList) R.string.places_as_room else R.string.places_as_list), onSwitch, variant = Variant.GHOST, compact = true)
+            if (!LocalShort.current) Button(stringResource(if (asList) R.string.places_as_room else R.string.places_as_list), onSwitch, variant = Variant.GHOST, compact = true)
         }
         Column(Modifier.fillMaxWidth().heightIn(min = 80.dp).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }, verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Heading(next?.let { names[it.spot] } ?: stringResource(R.string.places_done))

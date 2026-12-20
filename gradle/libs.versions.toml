@@ -14,6 +14,8 @@ coroutines = "1.11.0"
 serialization = "1.13.0"
 opencv = "4.14.0"
 litertlm = "0.20.1"
+onnxruntime = "1.32.0"
+mlkitCommon = "18.11.1"
 junit = "4.13.2"
 androidxTestRunner = "1.7.0"
 androidxTestJunit = "1.3.0"
@@ -43,6 +45,8 @@ kotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-
 kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "coroutines" }
 kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "serialization" }
 opencv = { group = "org.opencv", name = "opencv", version.ref = "opencv" }
+onnxruntime-android = { group = "com.microsoft.onnxruntime", name = "onnxruntime-android", version.ref = "onnxruntime" }
+mlkit-common = { group = "com.google.mlkit", name = "common", version.ref = "mlkitCommon" }
 litertlm-android = { group = "com.google.ai.edge.litertlm", name = "litertlm-android", version.ref = "litertlm" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 androidx-test-runner = { group = "androidx.test", name = "runner", version.ref = "androidxTestRunner" }

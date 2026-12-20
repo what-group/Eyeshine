@@ -82,6 +82,9 @@ interface SweepDao {
     @Query("SELECT * FROM sweeps WHERE endedAt IS NULL AND startedAt >= :since ORDER BY startedAt DESC LIMIT 1")
     suspend fun latestOpen(since: Long): SweepEntity?
 
+    @Query("SELECT id FROM sweeps WHERE startedAt < :time")
+    suspend fun startedBefore(time: Long): List<Long>
+
     @Query("DELETE FROM sweeps WHERE id = :id")
     suspend fun deleteSweep(id: Long)
 
@@ -108,6 +111,9 @@ interface SweepDao {
 
     @Insert
     suspend fun insertUnplug(u: UnplugEntity): Long
+
+    @Update
+    suspend fun updateUnplug(u: UnplugEntity)
 
     @Query("SELECT * FROM unplug_tests WHERE sweepId = :sweepId ORDER BY startedAt")
     suspend fun unplugTests(sweepId: Long): List<UnplugEntity>

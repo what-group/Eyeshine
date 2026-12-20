@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.eyeshine.BuildConfig
@@ -24,14 +25,15 @@ import app.eyeshine.ui.components.ListRow
 import app.eyeshine.ui.components.Logo
 import app.eyeshine.ui.components.Muted
 import app.eyeshine.ui.components.SectionLabel
-import app.eyeshine.ui.components.Separator
 import app.eyeshine.ui.theme.Tokens
+import com.composeunstyled.Text
 
 private val credits = listOf(
     R.string.about_credit_compose,
     R.string.about_credit_unstyled,
     R.string.about_credit_opencv,
-    R.string.about_credit_yolox,
+    R.string.about_credit_dfine,
+    R.string.about_credit_onnx,
     R.string.about_credit_litert,
     R.string.about_credit_oui,
     R.string.about_credit_fonts,
@@ -65,21 +67,19 @@ fun AboutScreen(onBack: () -> Unit) {
     }
 }
 
-private val terms = listOf(R.string.terms_1, R.string.terms_2, R.string.terms_3, R.string.terms_4, R.string.terms_5)
-
 @Composable
-fun TermsList() {
-    Group {
-        terms.forEachIndexed { i, res ->
-            if (i > 0) Separator()
-            ListRow(title = stringResource(res), icon = Icon.CHECK, iconTint = Tokens.colors.leaf)
+fun TermsText() {
+    val bodies = stringArrayResource(R.array.terms_bodies)
+    stringArrayResource(R.array.terms_titles).forEachIndexed { i, title ->
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Heading(title, style = Tokens.type.heading)
+            Text(bodies[i], style = Tokens.type.body)
         }
     }
+    Muted(stringResource(R.string.terms_date))
 }
 
 @Composable
 fun TermsScreen(onBack: () -> Unit) {
-    Page(stringResource(R.string.settings_terms), onBack = onBack) {
-        TermsList()
-    }
+    Page(stringResource(R.string.settings_terms), onBack = onBack) { TermsText() }
 }

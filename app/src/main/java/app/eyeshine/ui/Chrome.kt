@@ -2,6 +2,7 @@ package app.eyeshine.ui
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,20 +11,28 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,6 +48,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.eyeshine.R
 import app.eyeshine.ui.components.Glyph
@@ -46,12 +56,29 @@ import app.eyeshine.ui.components.Heading
 import app.eyeshine.ui.components.Icon
 import app.eyeshine.ui.components.IconButton
 import app.eyeshine.ui.theme.Palette
-import app.eyeshine.ui.theme.ToneSurface
 import app.eyeshine.ui.theme.Tokens
+import app.eyeshine.ui.theme.ToneSurface
 import com.composeunstyled.Text
 import com.composeunstyled.UnstyledButton
 
 val ScreenEdge = 20.dp
+
+/** Landscape phones and tablets put things side by side instead of on top of each other. */
+val LocalWide = compositionLocalOf { false }
+val WideFrom = 600.dp
+
+/** A phone on its side has no height to spare. */
+val LocalShort = compositionLocalOf { false }
+val ShortUnder = 480.dp
+val ReadingWidth = 640.dp
+private const val LEAD_SHARE = 0.42f
+private val TabsWidth = 320.dp
+
+/** Keeps content off the edge, and clear of a camera cutout when the phone is on its side. */
+@Composable
+fun Modifier.screenEdge(sides: WindowInsetsSides = WindowInsetsSides.Horizontal): Modifier =
+    windowInsetsPadding(WindowInsets.safeDrawing.only(sides)).padding(horizontal = ScreenEdge)
+
 private val BottomBarSpace = 96.dp
 
 private data class TabItem(val tab: Tab, val icon: Icon, val label: Int)
@@ -69,10 +96,26 @@ private fun barColors(c: Palette) = if (c.dark) {
     BarColors(c.primary, c.primaryForeground, c.primary, c.primaryForeground)
 }
 
+/** The bar across the top of wide screens: the name, the tabs and the settings, as on a website. */
+@Composable
+fun WideNav(tab: Tab, flags: Int, onSelect: (Tab) -> Unit, onSettings: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().statusBarsPadding().screenEdge().padding(vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Heading(stringResource(R.string.app_name), Modifier.weight(1f), style = Tokens.type.heading)
+        BottomBar(tab, flags, onSelect, Modifier.width(TabsWidth))
+        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+            IconButton(Icon.SETTINGS, stringResource(R.string.action_settings), onSettings)
+        }
+    }
+}
+
 /** Fades the page out behind the floating bar, so cards scrolling under it don't run into it. */
 @Composable
 fun BoxScope.FloatingBar(tone: Color, bar: @Composable () -> Unit) {
     val page = Tokens.colors.background
+    if (LocalWide.current) return
     Box(
         Modifier
             .align(Alignment.BottomCenter)
@@ -85,14 +128,14 @@ fun BoxScope.FloatingBar(tone: Color, bar: @Composable () -> Unit) {
 @Composable
 fun BottomBar(current: Tab, flags: Int, onSelect: (Tab) -> Unit, modifier: Modifier = Modifier) {
     val colors = barColors(Tokens.colors)
+    val wide = LocalWide.current
+    val place = if (wide) modifier else modifier.navigationBarsPadding().padding(bottom = 12.dp)
     Row(
-        modifier
-            .navigationBarsPadding()
-            .padding(bottom = 12.dp)
+        place
             .fillMaxWidth()
             .clip(RoundedCornerShape(50))
             .background(colors.bar)
-            .padding(6.dp)
+            .padding(if (wide) 4.dp else 6.dp)
             .selectableGroup(),
     ) {
         tabItems.forEach { item ->
@@ -112,7 +155,7 @@ private fun RowScope.TabButton(item: TabItem, selected: Boolean, badge: Int, col
         role = Role.Tab,
         modifier = Modifier
             .weight(1f)
-            .heightIn(min = 56.dp)
+            .heightIn(min = if (LocalWide.current) 48.dp else 56.dp)
             .clip(RoundedCornerShape(50))
             .background(pill)
             .semantics(mergeDescendants = true) {
@@ -143,18 +186,21 @@ fun TopBar(
     title: String?,
     modifier: Modifier = Modifier,
     onBack: (() -> Unit)? = null,
+    width: Dp = Dp.Infinity,
     actions: @Composable RowScope.() -> Unit = {},
     lead: @Composable RowScope.() -> Unit = {},
 ) {
-    Row(
-        modifier.fillMaxWidth().statusBarsPadding().heightIn(min = 64.dp).padding(horizontal = ScreenEdge, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        if (onBack != null) IconButton(Icon.BACK, stringResource(R.string.action_back), onBack)
-        if (title != null) Heading(title, Modifier.weight(1f), style = Tokens.type.heading)
-        lead()
-        actions()
+    Box(modifier.fillMaxWidth().statusBarsPadding().screenEdge(), contentAlignment = Alignment.TopCenter) {
+        Row(
+            Modifier.widthIn(max = width).fillMaxWidth().heightIn(min = 64.dp).padding(vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            if (onBack != null) IconButton(Icon.BACK, stringResource(R.string.action_back), onBack)
+            if (title != null) Heading(title, Modifier.weight(1f), style = Tokens.type.heading)
+            lead()
+            actions()
+        }
     }
 }
 
@@ -164,24 +210,21 @@ fun Page(
     title: String?,
     onBack: (() -> Unit)? = null,
     tone: Color? = null,
+    scroll: ScrollState = rememberScrollState(),
     actions: @Composable RowScope.() -> Unit = {},
     lead: @Composable RowScope.() -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val page: @Composable () -> Unit = {
         Column(Modifier.fillMaxSize().background(Tokens.colors.background)) {
-            TopBar(title, onBack = onBack, actions = actions, lead = lead)
-            Column(
-                Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = ScreenEdge)
-                    .padding(top = 4.dp, bottom = 24.dp)
-                    .navigationBarsPadding()
-                    .widthIn(max = 640.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                content = content,
-            )
+            TopBar(title, onBack = onBack, width = ReadingWidth, actions = actions, lead = lead)
+            Box(Modifier.fillMaxSize().verticalScroll(scroll).screenEdge(), contentAlignment = Alignment.TopCenter) {
+                Column(
+                    Modifier.widthIn(max = ReadingWidth).fillMaxWidth().padding(top = 4.dp, bottom = 24.dp).navigationBarsPadding(),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    content = content,
+                )
+            }
         }
     }
     if (tone == null) page() else ToneSurface(tone, page)
@@ -193,10 +236,15 @@ fun SplitPage(
     tone: Color,
     title: String? = null,
     actions: @Composable RowScope.() -> Unit = {},
+    bar: @Composable () -> Unit = {},
     top: @Composable ColumnScope.() -> Unit,
     sheet: @Composable ColumnScope.() -> Unit,
 ) {
     val fill = Tokens.colors.on(tone).background
+    if (LocalWide.current) {
+        WidePage(tone, fill, bar, top, sheet)
+        return
+    }
     Column(Modifier.fillMaxSize().background(Tokens.colors.background)) {
         ToneSurface(tone) {
             if (title != null) TopBar(title, Modifier.background(fill), actions = actions) else Box(Modifier.fillMaxWidth().background(fill).statusBarsPadding())
@@ -218,6 +266,33 @@ fun SplitPage(
                     content = sheet,
                 )
             }
+        }
+    }
+}
+
+/** The two parts of a [SplitPage] next to each other under one bar, each with its own scroll. */
+@Composable
+private fun WidePage(
+    tone: Color,
+    fill: Color,
+    bar: @Composable () -> Unit,
+    top: @Composable ColumnScope.() -> Unit,
+    sheet: @Composable ColumnScope.() -> Unit,
+) {
+    Column(Modifier.fillMaxSize().background(Tokens.colors.background)) {
+        ToneSurface(tone, bar)
+        Row(Modifier.weight(1f).screenEdge(), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+            val short = LocalShort.current
+            val lead = Modifier.weight(LEAD_SHARE).fillMaxHeight().padding(bottom = 12.dp).navigationBarsPadding()
+            val rest = Modifier.weight(1f - LEAD_SHARE).fillMaxHeight()
+            ToneSurface(tone) {
+                Column(lead.clip(RoundedCornerShape(Tokens.radius.sheet)).background(fill).verticalScroll(rememberScrollState()).padding(horizontal = if (short) 16.dp else 28.dp, vertical = if (short) 12.dp else 28.dp), verticalArrangement = Arrangement.Center, content = top)
+            }
+            Column(
+                rest.verticalScroll(rememberScrollState()).padding(bottom = 16.dp).navigationBarsPadding(),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                content = sheet,
+            )
         }
     }
 }
