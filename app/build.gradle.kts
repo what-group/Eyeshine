@@ -15,8 +15,8 @@ android {
         applicationId = "app.eyeshine"
         minSdk = 31 // Android 12
         targetSdk = 36
-        versionCode = 6
-        versionName = "1.1.2"
+        versionCode = 7
+        versionName = "1.2.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         // LiteRT-LM ships arm64-v8a and x86_64 only. armeabi-v7a is kept so the
