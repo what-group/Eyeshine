@@ -60,7 +60,6 @@ import app.eyeshine.ui.components.ListRow
 import app.eyeshine.ui.components.LiveEye
 import app.eyeshine.ui.components.Muted
 import app.eyeshine.ui.components.Progress
-import app.eyeshine.ui.components.SectionLabel
 import app.eyeshine.ui.components.Sheet
 import app.eyeshine.ui.components.Variant
 import app.eyeshine.ui.room.RoomUi
@@ -68,7 +67,7 @@ import app.eyeshine.ui.room.RoomViewModel
 import app.eyeshine.ui.room.STEP_OUT_LEAVE_MS
 import app.eyeshine.ui.room.StepOutPhase
 import app.eyeshine.ui.room.radioKinds
-import app.eyeshine.ui.shared.FindingRow
+import app.eyeshine.ui.shared.FindingSection
 import app.eyeshine.ui.shared.FindingSheet
 import app.eyeshine.ui.shared.bluetoothAddress
 import app.eyeshine.ui.shared.formatCountdown
@@ -280,18 +279,9 @@ private fun Results(ui: RoomUi, presence: Map<String, Presence>, onOpen: (Stored
     val look = ui.findings.filter { it.finding.level == FindingLevel.LOOK_CLOSER && !it.dismissed }
     val worth = ui.findings.filter { it.finding.level == FindingLevel.NOTE }
     val dismissed = ui.findings.filter { it.finding.level == FindingLevel.LOOK_CLOSER && it.dismissed }
-    if (look.isNotEmpty()) {
-        SectionLabel(stringResource(R.string.level_look_here))
-        look.forEach { FindingRow(it, presence[it.finding.key]) { onOpen(it) } }
-    }
-    if (worth.isNotEmpty()) {
-        SectionLabel(stringResource(R.string.level_worth_a_look))
-        worth.forEach { FindingRow(it, presence[it.finding.key]) { onOpen(it) } }
-    }
-    if (dismissed.isNotEmpty()) {
-        SectionLabel(stringResource(R.string.finding_dismissed_section))
-        dismissed.forEach { FindingRow(it, presence[it.finding.key]) { onOpen(it) } }
-    }
+    FindingSection(stringResource(R.string.level_look_here), look, presence, onOpen)
+    FindingSection(stringResource(R.string.level_worth_a_look), worth, presence, onOpen)
+    FindingSection(stringResource(R.string.finding_dismissed_section), dismissed, presence, onOpen)
 }
 
 @Composable

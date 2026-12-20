@@ -190,6 +190,46 @@
     <string name="found_online">You can also report it at cybercrime.gov.in.</string>
     <string name="found_photo">Take a photo of it and where it is</string>
     <string name="found_title">Found one? Do this.</string>
+    <plurals name="group_ble">
+        <item quantity="one">%d Bluetooth device that looks like a camera</item>
+        <item quantity="other">%d Bluetooth devices that look like cameras</item>
+    </plurals>
+    <plurals name="group_ir">
+        <item quantity="one">%d small light that stays on in the dark</item>
+        <item quantity="other">%d small lights that stay on in the dark</item>
+    </plurals>
+    <plurals name="group_lan">
+        <item quantity="one">%d camera on this Wi-Fi</item>
+        <item quantity="other">%d cameras on this Wi-Fi</item>
+    </plurals>
+    <plurals name="group_lens">
+        <item quantity="one">%d shine like a camera lens</item>
+        <item quantity="other">%d shines like a camera lens</item>
+    </plurals>
+    <plurals name="group_magnetic">
+        <item quantity="one">%d thing with something magnetic inside</item>
+        <item quantity="other">%d things with something magnetic inside</item>
+    </plurals>
+    <plurals name="group_mic">
+        <item quantity="one">%d device that can pick up sound</item>
+        <item quantity="other">%d devices that can pick up sound</item>
+    </plurals>
+    <plurals name="group_tracker">
+        <item quantity="one">%d location tag nearby</item>
+        <item quantity="other">%d location tags nearby</item>
+    </plurals>
+    <plurals name="group_ultrasound">
+        <item quantity="one">%d tone too high to hear</item>
+        <item quantity="other">%d tones too high to hear</item>
+    </plurals>
+    <plurals name="group_unplug">
+        <item quantity="one">%d power cut result</item>
+        <item quantity="other">%d power cut results</item>
+    </plurals>
+    <plurals name="group_wifi">
+        <item quantity="one">%d Wi-Fi signal to check</item>
+        <item quantity="other">%d Wi-Fi signals to check</item>
+    </plurals>
     <string name="hint_close">Strong signal, so it’s likely in this room or right next to it.</string>
     <string name="hint_far">Weak signal, so it may be in another room.</string>
     <string name="hint_in">Its signal dropped when you stepped out, so it’s likely in this room.</string>

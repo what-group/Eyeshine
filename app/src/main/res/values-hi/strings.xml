@@ -136,6 +136,46 @@
     <string name="found_online">cybercrime.gov.in पर भी शिकायत की जा सकती है।</string>
     <string name="found_photo">इसकी और इसकी जगह की फ़ोटो लें</string>
     <string name="found_title">कैमरा मिला? यह करें।</string>
+    <plurals name="group_ble">
+        <item quantity="one">कैमरे जैसा %d Bluetooth डिवाइस</item>
+        <item quantity="other">कैमरे जैसे %d Bluetooth डिवाइस</item>
+    </plurals>
+    <plurals name="group_ir">
+        <item quantity="one">अँधेरे में जलती रहने वाली %d छोटी लाइट</item>
+        <item quantity="other">अँधेरे में जलती रहने वाली %d छोटी लाइटें</item>
+    </plurals>
+    <plurals name="group_lan">
+        <item quantity="one">इस Wi-Fi पर %d कैमरा</item>
+        <item quantity="other">इस Wi-Fi पर %d कैमरे</item>
+    </plurals>
+    <plurals name="group_lens">
+        <item quantity="one">कैमरा लेंस जैसी %d चमक</item>
+        <item quantity="other">कैमरा लेंस जैसी %d चमक</item>
+    </plurals>
+    <plurals name="group_magnetic">
+        <item quantity="one">%d चीज़ जिसके अंदर कुछ चुंबकीय है</item>
+        <item quantity="other">%d चीज़ें जिनके अंदर कुछ चुंबकीय है</item>
+    </plurals>
+    <plurals name="group_mic">
+        <item quantity="one">आवाज़ पकड़ सकने वाला %d डिवाइस</item>
+        <item quantity="other">आवाज़ पकड़ सकने वाले %d डिवाइस</item>
+    </plurals>
+    <plurals name="group_tracker">
+        <item quantity="one">आस-पास %d लोकेशन टैग</item>
+        <item quantity="other">आस-पास %d लोकेशन टैग</item>
+    </plurals>
+    <plurals name="group_ultrasound">
+        <item quantity="one">न सुनाई देने वाली %d ऊँची आवाज़</item>
+        <item quantity="other">न सुनाई देने वाली %d ऊँची आवाज़ें</item>
+    </plurals>
+    <plurals name="group_unplug">
+        <item quantity="one">बत्ती गुल का %d नतीजा</item>
+        <item quantity="other">बत्ती गुल के %d नतीजे</item>
+    </plurals>
+    <plurals name="group_wifi">
+        <item quantity="one">जाँचने लायक %d Wi-Fi सिग्नल</item>
+        <item quantity="other">जाँचने लायक %d Wi-Fi सिग्नल</item>
+    </plurals>
     <string name="hint_close">तेज़ सिग्नल, इसलिए यह शायद इसी कमरे में या ठीक बगल में है।</string>
     <string name="hint_far">कमज़ोर सिग्नल, इसलिए यह दूसरे कमरे में हो सकता है।</string>
     <string name="hint_in">बाहर जाने पर इसका सिग्नल घटा, इसलिए यह शायद इसी कमरे में है।</string>

@@ -23,11 +23,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.collapse
+import androidx.compose.ui.semantics.expand
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import app.eyeshine.R
@@ -117,28 +122,54 @@ private fun strong(f: Finding): Boolean {
 
 @Composable
 fun FindingRow(sf: StoredFinding, presence: Presence?, onClick: () -> Unit) {
-    val context = LocalContext.current
-    val f = sf.finding
+    val where = whereOf(sf.finding, presence)
+    FindingCard(sf, FindingText.title(LocalContext.current, sf.finding), where?.let { stringResource(it.label) to it.tone }, onClick = onClick)
+}
+
+/** Several findings of one sort, which all share a level. It says how many are in the room, so a closed group never hides that. */
+@Composable
+fun FindingGroupRow(sort: FindingSort, findings: List<StoredFinding>, inRoom: Int, open: Boolean, turn: Float, onToggle: () -> Unit) {
+    FindingCard(
+        sf = findings.first(),
+        title = pluralStringResource(sort.label, findings.size, findings.size),
+        place = if (inRoom > 0) pluralStringResource(R.plurals.stepout_in_room, inRoom, inRoom) to Tone.DANGER else null,
+        modifier = Modifier.semantics {
+            val toggle = { onToggle(); true }
+            if (open) collapse(action = toggle) else expand(action = toggle)
+        },
+        turn = turn,
+        onClick = onToggle,
+    )
+}
+
+@Composable
+private fun FindingCard(
+    sf: StoredFinding,
+    title: String,
+    place: Pair<String, Tone>?,
+    modifier: Modifier = Modifier,
+    turn: Float = 0f,
+    onClick: () -> Unit,
+) {
     val tone = toneOf(sf)
-    val where = whereOf(f, presence)
-    Card(Modifier.fillMaxWidth(), onClick = onClick, padding = 14.dp) {
+    Card(modifier.fillMaxWidth(), onClick = onClick, padding = 14.dp) {
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.Top) {
-            IconTile(iconOf(f.kind), iconColor(tone))
+            IconTile(iconOf(sf.finding.kind), iconColor(tone))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(FindingText.title(context, f), style = Tokens.type.bodyStrong, maxLines = 2)
-                BadgeRow(levelLabel(sf), tone, where)
+                Text(title, style = Tokens.type.bodyStrong, maxLines = 2)
+                BadgeRow(levelLabel(sf), tone, place)
             }
-            Glyph(Icon.CHEVRON, size = 18.dp, color = Tokens.colors.mutedForeground, modifier = Modifier.align(Alignment.CenterVertically))
+            Glyph(Icon.CHEVRON, size = 18.dp, color = Tokens.colors.mutedForeground, modifier = Modifier.align(Alignment.CenterVertically).rotate(turn))
         }
     }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun BadgeRow(level: String, tone: Tone, where: Where?) {
+private fun BadgeRow(level: String, tone: Tone, place: Pair<String, Tone>?) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Badge(level, tone)
-        if (where != null) Badge(stringResource(where.label), where.tone)
+        if (place != null) Badge(place.first, place.second)
     }
 }
 
@@ -176,7 +207,7 @@ private fun FindingDetail(
         IconTile(iconOf(f.kind), iconColor(tone), size = 48.dp)
         Heading(FindingText.title(context, f), Modifier.weight(1f), style = Tokens.type.label)
     }
-    BadgeRow(levelLabel(sf), tone, where)
+    BadgeRow(levelLabel(sf), tone, where?.let { stringResource(it.label) to it.tone })
     if (where != null) Muted(stringResource(where.hint))
     Photo(f)
     SectionLabel(stringResource(R.string.finding_next))
