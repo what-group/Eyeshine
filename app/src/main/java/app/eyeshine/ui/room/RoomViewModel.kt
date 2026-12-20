@@ -538,5 +538,5 @@ class RoomViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setDismissed(findingId: Long, dismissed: Boolean) = viewModelScope.launch { c.repository.setDismissed(findingId, dismissed) }
 
-    fun speak(text: String) = c.speaker.speak(text, interrupt = true)
+    fun speak(text: String) = c.speaker.readAloud(text)
 }

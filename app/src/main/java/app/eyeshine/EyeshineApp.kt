@@ -72,6 +72,7 @@ class AppContainer(val app: Application) {
         set(on) {
             prefs.voiceOn = on
             speaker.enabled = on
+            if (on) speaker.check()
         }
     val haptics: Haptics by lazy { Haptics(app).also { it.enabled = prefs.vibrationOn } }
     val beeper: Beeper by lazy { Beeper().also { it.enabled = prefs.soundOn } }

@@ -567,4 +567,11 @@
     <string name="pdf_magnet_codes">चुंबक की रीडिंग</string>
     <string name="pdf_lan_codes">उसी Wi-Fi पर डिवाइस</string>
     <string name="cam_front_no_light">सामने वाले कैमरे में लाइट नहीं है। लेंस ढूँढने के लिए पीछे वाला कैमरा चुनें।</string>
+    <string name="voice_missing_body">सुनाने के लिए एक आवाज़ वाला ऐप चाहिए, और इस फ़ोन में कोई चालू ऐप नहीं है। एक जोड़ें, फिर दोबारा “सुनाएँ” दबाएँ।</string>
+    <string name="voice_missing_get">आवाज़ ढूँढें</string>
+    <string name="voice_missing_later">अभी नहीं</string>
+    <string name="voice_missing_title">इस फ़ोन में अभी आवाज़ नहीं है</string>
+    <string name="voice_setup_body">इसे एक बार अपनी आवाज़ तैयार करनी है। सेटअप खोलें, फिर लौटकर दोबारा “सुनाएँ” दबाएँ।</string>
+    <string name="voice_setup_open">सेटअप खोलें</string>
+    <string name="voice_setup_title">आवाज़ वाला ऐप अभी तैयार नहीं है</string>
 </resources>

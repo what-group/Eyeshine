@@ -54,6 +54,7 @@ import app.eyeshine.ui.settings.TermsScreen
 import app.eyeshine.ui.settings.UpdateReadyDialog
 import app.eyeshine.ui.shared.Problem
 import app.eyeshine.ui.shared.ProblemSheet
+import app.eyeshine.ui.shared.VoiceDialog
 import app.eyeshine.ui.shared.ReportPreview
 import app.eyeshine.ui.theme.Tokens
 import app.eyeshine.ui.tools.ListenTool
@@ -198,6 +199,7 @@ private fun Main(container: AppContainer) {
         }
     }
     UpdateReadyDialog(container)
+    VoiceDialog(container.speaker)
     ProblemSheet(problem, onDismiss = {
         if (problem?.crash == true) container.crashLog.clear()
         problem = null

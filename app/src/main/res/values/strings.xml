@@ -691,4 +691,11 @@
     <string name="pdf_magnet_codes">Magnet readings</string>
     <string name="pdf_lan_codes">Devices on the same Wi-Fi</string>
     <string name="cam_front_no_light">The front camera has no light. Switch to the back camera to find a lens.</string>
+    <string name="voice_missing_body">Reading aloud uses a voice app, and this phone doesn’t have one that works. Add one, then tap Read aloud again.</string>
+    <string name="voice_missing_get">Find a voice</string>
+    <string name="voice_missing_later">Not now</string>
+    <string name="voice_missing_title">This phone has no voice yet</string>
+    <string name="voice_setup_body">It has to prepare its voice once. Open the setup, then come back and tap Read aloud again.</string>
+    <string name="voice_setup_open">Open the setup</string>
+    <string name="voice_setup_title">Your voice app isn’t set up yet</string>
 </resources>
