@@ -129,9 +129,18 @@ private fun DownloadCard(container: AppContainer) {
     val crashed = remember(version) { explainer.llm.crashed }
     val metered = remember { context.getSystemService(ConnectivityManager::class.java)?.isActiveNetworkMetered == true }
     val size = Formatter.formatShortFileSize(context, option.bytes)
+    val remove: () -> Unit = {
+        container.scope.launch {
+            explainer.removeModel()
+            version++
+        }
+    }
     Card(Modifier.fillMaxWidth()) {
         if (!explainer.canRunModel) {
             Muted(stringResource(if (explainer.modelSpeaks) R.string.model_unsupported else R.string.model_english_only), style = Tokens.type.body)
+            // A model downloaded before this phone failed the check, or in English before
+            // switching to Hindi. It isn't loaded here, so offer to free the space.
+            if (file != null) RemoveButton(remove)
             return@Card
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -169,16 +178,16 @@ private fun DownloadCard(container: AppContainer) {
                             version++
                         }, Modifier.fillMaxWidth(), variant = Variant.SECONDARY)
                     }
-                    Button(stringResource(R.string.model_remove), {
-                        container.scope.launch {
-                            explainer.removeModel()
-                            version++
-                        }
-                    }, Modifier.fillMaxWidth(), variant = Variant.GHOST, icon = Icon.TRASH)
+                    RemoveButton(remove)
                 }
             }
         }
     }
+}
+
+@Composable
+private fun RemoveButton(onClick: () -> Unit) {
+    Button(stringResource(R.string.model_remove), onClick, Modifier.fillMaxWidth(), variant = Variant.GHOST, icon = Icon.TRASH)
 }
 
 private fun failText(reason: Download.Reason): Int = when (reason) {

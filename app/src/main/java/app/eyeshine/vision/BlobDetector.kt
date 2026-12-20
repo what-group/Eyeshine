@@ -23,6 +23,20 @@ class BlobDetector {
 
     data class Stats(val mean: Double, val std: Double, val tooNoisy: Boolean)
 
+    /** Brightest value within [r] pixels of ([x], [y]) in the last frame [detect] read, or -1 off the frame. */
+    fun maxNear(x: Int, y: Int, r: Int): Int {
+        if (blur.empty()) return -1
+        val x0 = max(0, x - r)
+        val y0 = max(0, y - r)
+        val x1 = min(width, x + r + 1)
+        val y1 = min(height, y + r + 1)
+        if (x0 >= x1 || y0 >= y1) return -1
+        val win = blur.submat(y0, y1, x0, x1)
+        val v = Core.minMaxLoc(win).maxVal.toInt()
+        win.release()
+        return v
+    }
+
     private var width = 0
     private var height = 0
     private var src = Mat()

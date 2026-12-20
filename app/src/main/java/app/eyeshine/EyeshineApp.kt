@@ -65,6 +65,14 @@ class AppContainer(val app: Application) {
     val lanDiscovery: LanDiscovery by lazy { LanDiscovery(app) }
 
     val speaker: Speaker by lazy { Speaker(app).also { it.enabled = prefs.voiceOn } }
+
+    /** Reading aloud, saved: Settings and the camera's mute button share it. */
+    var voiceOn: Boolean
+        get() = prefs.voiceOn
+        set(on) {
+            prefs.voiceOn = on
+            speaker.enabled = on
+        }
     val haptics: Haptics by lazy { Haptics(app).also { it.enabled = prefs.vibrationOn } }
     val beeper: Beeper by lazy { Beeper().also { it.enabled = prefs.soundOn } }
     val explainer: ExplainerService by lazy { ExplainerService(app, prefs, ::capabilities, scope) }

@@ -159,6 +159,7 @@ class VisionSession(
             front = rig.front,
             torchPhase = if (k == VisionKind.LENS) b?.phaseAt(now) ?: TorchPhase.NONE else TorchPhase.NONE,
             torchCycle = b?.cycle ?: 0,
+            exposure = rig.exposure,
         )
         val engine = engine(k)
         engine.process(frame)

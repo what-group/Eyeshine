@@ -126,6 +126,13 @@ class RoomViewModel(app: Application) : AndroidViewModel(app) {
     var closeLookOn by mutableStateOf(false)
 
     var cameraMode by mutableStateOf<VisionKind?>(null)
+
+    /**
+     * Night mode, picked by the light sensor (which faces the person), found this room lit
+     * through the camera. Kept for the room so opening the camera again doesn't try night mode
+     * (and reopen the camera) every time; cleared when the sensor reads a lit room.
+     */
+    var nightVeto by mutableStateOf(false)
     private var findingsJob: Job? = null
     private val ctx get() = getApplication<Application>()
 
@@ -209,6 +216,7 @@ class RoomViewModel(app: Application) : AndroidViewModel(app) {
         guide = CloseLookGuide(Places.spots(ctx))
         closeLookOn = false
         cameraMode = null
+        nightVeto = false
         if (id != 0L) forget(id)
     }
 

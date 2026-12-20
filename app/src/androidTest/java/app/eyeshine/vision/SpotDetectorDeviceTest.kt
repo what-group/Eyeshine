@@ -62,6 +62,8 @@ class SpotDetectorDeviceTest {
             assertTrue("spot $spot", spot in spots.indices)
         }
         assertEquals(12, config.spots.values.distinct().size)
+        // The labels on the camera picture name the same places, in the same order.
+        assertEquals(spots.size, instrumentation.targetContext.resources.getStringArray(R.array.spots_short).size)
     }
 
     private companion object {

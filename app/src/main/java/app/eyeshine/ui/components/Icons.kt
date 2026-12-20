@@ -25,7 +25,7 @@ import app.eyeshine.ui.theme.Tokens
 
 enum class Icon(val directional: Boolean = false) {
     SCAN, CAMERA, SETTINGS, WIFI, BLUETOOTH, NETWORK, LENS, MOON, PLUG, MAGNET,
-    FIND, LIST, TUBE, ALERT, CHECK, CHEVRON(true), BACK(true), CLOSE, INFO, SPEAKER, SHARE,
+    FIND, LIST, TUBE, ALERT, CHECK, CHEVRON(true), BACK(true), CLOSE, INFO, SPEAKER, SPEAKER_OFF, SHARE,
     DOWNLOAD, TRASH, DOOR(true), SPARK, PHONE, TORCH, ZOOM, FLIP, BELL, EYE, GITHUB,
     TRACKER, MIC, WAVE, HAND, CALL,
 }
@@ -97,6 +97,11 @@ private class Pen(val scope: DrawScope, val u: Float, val color: Color, val stro
         }
         Icon.INFO -> info()
         Icon.SPEAKER -> speaker()
+        Icon.SPEAKER_OFF -> {
+            line(4f, 9f, 8f, 9f, 13f, 4.5f, 13f, 19.5f, 8f, 15f, 4f, 15f, close = true)
+            line(16.5f, 9.5f, 21.5f, 14.5f)
+            line(21.5f, 9.5f, 16.5f, 14.5f)
+        }
         Icon.SHARE -> share()
         Icon.DOWNLOAD -> download()
         Icon.TRASH -> trash()

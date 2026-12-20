@@ -14,6 +14,7 @@ import androidx.camera.camera2.interop.applyCamera2InteropAsync
 import androidx.camera.camera2.interop.cameraCharacteristics
 import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
+import androidx.camera.core.FocusMeteringAction
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCaptureException
@@ -25,13 +26,15 @@ import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleOwner
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import java.util.concurrent.Executor
+import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
-import kotlin.math.min
+import kotlin.math.max
 import kotlin.math.tan
 
 /**
@@ -57,6 +60,23 @@ class CameraRig(private val context: Context) {
         private set
 
     val photoAvailable: Boolean get() = imageCapture != null && camera != null
+
+    /** The latest frame's exposure as the camera reports it; null until it does. */
+    @Volatile
+    var exposure: Exposure? = null
+        private set
+
+    /**
+     * Waits for auto-exposure to settle on the scene (or decide it is too dark), at most
+     * [timeoutMs]. The first moments are skipped: until a new request reaches the camera, its
+     * results still describe the old one.
+     */
+    suspend fun awaitExposureSettled(timeoutMs: Long = 1_500L) {
+        withTimeoutOrNull(timeoutMs) {
+            delay(300)
+            while (exposure?.converged != true) delay(50)
+        }
+    }
 
     private suspend fun awaitProvider(): ProcessCameraProvider = provider ?: suspendCancellableCoroutine { cont ->
         val future = ProcessCameraProvider.getInstance(context)
@@ -139,6 +159,14 @@ class CameraRig(private val context: Context) {
                 object : CameraCaptureSession.CaptureCallback() {
                     override fun onCaptureCompleted(session: CameraCaptureSession, request: CaptureRequest, result: TotalCaptureResult) {
                         result.get(CaptureResult.LOGICAL_MULTI_CAMERA_ACTIVE_PHYSICAL_ID)?.let { activePhysicalId = it }
+                        val time = result.get(CaptureResult.SENSOR_EXPOSURE_TIME)
+                        val iso = result.get(CaptureResult.SENSOR_SENSITIVITY)
+                        val aperture = result.get(CaptureResult.LENS_APERTURE)?.takeIf { it > 0f } ?: Exposure.DEFAULT_APERTURE
+                        exposure = if (time != null && iso != null && time > 0 && iso > 0) {
+                            Exposure(time, iso, result.get(CaptureResult.CONTROL_AE_STATE), aperture)
+                        } else {
+                            null
+                        }
                     }
                 },
             )
@@ -183,32 +211,82 @@ class CameraRig(private val context: Context) {
     }
 
     /**
-     * Long exposure for the IR check (Camera2 manual sensor control), auto-exposure lock so
-     * the lens check's torch blinking doesn't make exposure swing, and noise reduction off
-     * so the phone's processing doesn't smooth tiny points of light away.
+     * What this camera lets the app set, read from its characteristics: exposure compensation and
+     * zoom on nearly every phone, focus on many, ISO and shutter only with manual sensor control
+     * (as [DeviceCapabilities.manualCameraControl] counts it), aperture on the few with several.
      */
-    fun setCaptureOptions(longExposure: Boolean, aeLock: Boolean, noiseReductionOff: Boolean = false) {
+    fun abilities(): CameraAbilities? {
+        val cam = camera ?: return null
+        return runCatching {
+            val ch = cam.cameraInfo.cameraCharacteristics
+            val ev = ch.get(CameraCharacteristics.CONTROL_AE_COMPENSATION_RANGE)
+            val caps = ch.get(CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES)?.toSet().orEmpty()
+            val level = ch.get(CameraCharacteristics.INFO_SUPPORTED_HARDWARE_LEVEL)
+            val fullLevel = level == CameraMetadata.INFO_SUPPORTED_HARDWARE_LEVEL_FULL || level == CameraMetadata.INFO_SUPPORTED_HARDWARE_LEVEL_3
+            val afModes = ch.get(CameraCharacteristics.CONTROL_AF_AVAILABLE_MODES)?.toSet().orEmpty()
+            val minFocus = ch.get(CameraCharacteristics.LENS_INFO_MINIMUM_FOCUS_DISTANCE) ?: 0f
+            val calibrated = ch.get(CameraCharacteristics.LENS_INFO_FOCUS_DISTANCE_CALIBRATION) !=
+                CameraMetadata.LENS_INFO_FOCUS_DISTANCE_CALIBRATION_UNCALIBRATED
+            val iso = ch.get(CameraCharacteristics.SENSOR_INFO_SENSITIVITY_RANGE)
+            val exposure = ch.get(CameraCharacteristics.SENSOR_INFO_EXPOSURE_TIME_RANGE)
+            val manualSensor = CameraMetadata.REQUEST_AVAILABLE_CAPABILITIES_MANUAL_SENSOR in caps && fullLevel && iso != null && exposure != null
+            val fps = ch.get(CameraCharacteristics.CONTROL_AE_AVAILABLE_TARGET_FPS_RANGES)
+                ?.minWithOrNull(compareBy<android.util.Range<Int>>({ it.lower }, { -it.upper }))
+            CameraAbilities(
+                evSteps = (ev?.lower ?: 0)..(ev?.upper ?: 0),
+                evStep = ch.get(CameraCharacteristics.CONTROL_AE_COMPENSATION_STEP)?.toFloat() ?: 0f,
+                maxZoom = maxZoom,
+                minFocusDiopters = minFocus,
+                manualFocus = minFocus > 0f && CameraMetadata.CONTROL_AF_MODE_OFF in afModes && (manualSensor || calibrated),
+                tapFocus = CameraMetadata.CONTROL_AF_MODE_AUTO in afModes,
+                manualSensor = manualSensor,
+                isoRange = (iso?.lower ?: 100)..(iso?.upper ?: 100),
+                exposureRangeNs = (exposure?.lower ?: 1_000_000L)..(exposure?.upper ?: 1_000_000L),
+                apertures = ch.get(CameraCharacteristics.LENS_INFO_AVAILABLE_APERTURES)?.toList().orEmpty(),
+                slowestFps = fps?.let { it.lower..it.upper },
+            )
+        }.getOrNull()
+    }
+
+    /**
+     * Exposes and focuses the frames as [plan] says. Auto-exposure is locked for the lens check so
+     * the torch blinking doesn't make it swing; noise reduction goes off so the phone's processing
+     * doesn't smooth tiny points of light away.
+     */
+    fun apply(plan: CapturePlan) {
         val cam = camera ?: return
-        val characteristics = cam.cameraInfo.cameraCharacteristics
+        val last = exposure
         cam.cameraControl.applyCamera2InteropAsync {
             clearAllCaptureRequestOptions()
-            if (longExposure) {
-                val expRange = characteristics.get(CameraCharacteristics.SENSOR_INFO_EXPOSURE_TIME_RANGE)
-                val isoRange = characteristics.get(CameraCharacteristics.SENSOR_INFO_SENSITIVITY_RANGE)
-                if (expRange != null && isoRange != null) {
-                    val exposure = min(expRange.upper, 100_000_000L) // up to 1/10 s
-                    val iso = min(isoRange.upper, 3200)
-                    setCaptureRequestOption(CaptureRequest.CONTROL_AE_MODE, CameraMetadata.CONTROL_AE_MODE_OFF)
-                    setCaptureRequestOption(CaptureRequest.SENSOR_EXPOSURE_TIME, exposure)
-                    setCaptureRequestOption(CaptureRequest.SENSOR_SENSITIVITY, iso)
-                    setCaptureRequestOption(CaptureRequest.SENSOR_FRAME_DURATION, exposure)
-                }
+            if (plan.manualExposure) {
+                // With auto-exposure off both values are needed; the one not chosen stays where auto had it.
+                val time = plan.exposureNs ?: last?.timeNs ?: DEFAULT_EXPOSURE_NS
+                setCaptureRequestOption(CaptureRequest.CONTROL_AE_MODE, CameraMetadata.CONTROL_AE_MODE_OFF)
+                setCaptureRequestOption(CaptureRequest.SENSOR_EXPOSURE_TIME, time)
+                setCaptureRequestOption(CaptureRequest.SENSOR_SENSITIVITY, plan.iso ?: last?.iso ?: DEFAULT_ISO)
+                setCaptureRequestOption(CaptureRequest.SENSOR_FRAME_DURATION, max(time, MIN_FRAME_NS))
+            } else {
+                if (plan.evStep != 0) setCaptureRequestOption(CaptureRequest.CONTROL_AE_EXPOSURE_COMPENSATION, plan.evStep)
+                plan.fps?.let { setCaptureRequestOption(CaptureRequest.CONTROL_AE_TARGET_FPS_RANGE, android.util.Range(it.first, it.last)) }
+                if (plan.aeLock) setCaptureRequestOption(CaptureRequest.CONTROL_AE_LOCK, true)
             }
-            if (aeLock) setCaptureRequestOption(CaptureRequest.CONTROL_AE_LOCK, true)
-            if (noiseReductionOff) {
+            plan.focusDiopters?.let {
+                setCaptureRequestOption(CaptureRequest.CONTROL_AF_MODE, CameraMetadata.CONTROL_AF_MODE_OFF)
+                setCaptureRequestOption(CaptureRequest.LENS_FOCUS_DISTANCE, it)
+            }
+            plan.aperture?.let { setCaptureRequestOption(CaptureRequest.LENS_APERTURE, it) }
+            if (plan.noiseReductionOff) {
                 setCaptureRequestOption(CaptureRequest.NOISE_REDUCTION_MODE, CameraMetadata.NOISE_REDUCTION_MODE_OFF)
             }
         }
+    }
+
+    /** Focuses where the picture was tapped ([x], [y] in [view]'s pixels), leaving exposure alone. */
+    fun focusAt(view: PreviewView, x: Float, y: Float) {
+        val cam = camera ?: return
+        val point = view.meteringPointFactory.createPoint(x, y)
+        val action = FocusMeteringAction.Builder(point, FocusMeteringAction.FLAG_AF).setAutoCancelDuration(4, TimeUnit.SECONDS).build()
+        runCatching { cam.cameraControl.startFocusAndMetering(action) }
     }
 
     /** Focal length in pixels of the analysis buffer (long side = sensor x), at zoom 1. */
@@ -232,5 +310,13 @@ class CameraRig(private val context: Context) {
         } catch (_: Exception) {
             fallback
         }
+    }
+
+    private companion object {
+        const val DEFAULT_EXPOSURE_NS = 33_000_000L
+        const val DEFAULT_ISO = 400
+
+        /** 30 frames a second at most when exposure is set by hand. */
+        const val MIN_FRAME_NS = 33_333_333L
     }
 }

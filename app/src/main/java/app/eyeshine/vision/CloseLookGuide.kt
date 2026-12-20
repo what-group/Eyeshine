@@ -19,7 +19,10 @@ class CloseLookGuide(
 ) {
     enum class Event { ANGLE_DONE, SPOT_DONE, ALL_DONE }
 
-    /** A copy of the state for the screen. [angle] counts the angles already done. */
+    /**
+     * A copy of the state for the screen. [angle] counts the angles already done; [position]
+     * and [count] place the current spot among the ones picked.
+     */
     data class View(
         val current: Int,
         val angle: Int,
@@ -27,17 +30,25 @@ class CloseLookGuide(
         val needsMove: Boolean,
         val done: List<Boolean>,
         val allDone: Boolean,
+        val position: Int = current + 1,
+        val count: Int = done.size,
     ) {
         val checked: Int get() = done.count { it }
     }
 
     private val angles = IntArray(spots.size)
     private val skipped = BooleanArray(spots.size)
+    private val picked = BooleanArray(spots.size) { true }
+    private val seen = BooleanArray(spots.size)
     private var heldMs = 0L
     private var lastAxis: Vec3? = null
     private var needsMove = false
 
     var current = 0
+        private set
+
+    /** The person has said which places this room has; until then every place counts. */
+    var hasPicked = false
         private set
 
     val allDone: Boolean get() = spots.indices.none { open(it) }
@@ -46,9 +57,21 @@ class CloseLookGuide(
 
     val checked: Int get() = angles.count { it >= anglesPerSpot }
 
+    /** How many places the close look goes through. */
+    val pickedCount: Int get() = picked.count { it }
+
     fun isDone(i: Int): Boolean = angles.getOrElse(i) { 0 } >= anglesPerSpot
 
-    private fun open(i: Int) = !isDone(i) && !skipped[i]
+    fun isPicked(i: Int): Boolean = picked.getOrElse(i) { false }
+
+    /** The hiding-spot model has boxed this place in the room. */
+    fun seenByAi(i: Int): Boolean = seen.getOrElse(i) { false }
+
+    fun noteSeen(i: Int) {
+        if (i in spots.indices) seen[i] = true
+    }
+
+    private fun open(i: Int) = picked[i] && !isDone(i) && !skipped[i]
 
     fun view(): View = View(
         current = current,
@@ -57,11 +80,30 @@ class CloseLookGuide(
         needsMove = needsMove,
         done = List(spots.size) { isDone(it) },
         allDone = allDone,
+        // 1, 2, 3… in the order they're visited, wherever the close look started.
+        position = (spots.indices.count { picked[it] && it != current && (isDone(it) || skipped[it]) } + 1).coerceAtMost(pickedCount.coerceAtLeast(1)),
+        count = pickedCount,
     )
+
+    /**
+     * Only [places] get a close look: not every room has all of them. Starts at [first] if it
+     * is one of them, otherwise at the first one not done yet.
+     */
+    fun pick(places: Set<Int>, first: Int? = null) {
+        for (i in spots.indices) {
+            picked[i] = i in places
+            if (picked[i]) skipped[i] = false
+        }
+        hasPicked = true
+        val start = first?.takeIf { it in places } ?: spots.indices.firstOrNull { open(it) } ?: places.minOrNull() ?: 0
+        current = start
+        restartAngle()
+    }
 
     fun select(i: Int) {
         if (i !in spots.indices) return
         current = i
+        picked[i] = true
         skipped[i] = false
         restartAngle()
     }

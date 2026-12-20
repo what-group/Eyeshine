@@ -10,7 +10,7 @@ There are no steps and no room types. One live room record is kept for up to 12 
 |---|---|---|
 | Splash and welcome | The logo animation (`res/raw/lottie_splash.json`), three points, then the full terms of use (`ui/welcome/TermsGate.kt`), which must be accepted before anything else works. Raising `Prefs.TERMS_VERSION` asks everyone again | `ui/welcome/` |
 | Check tab | **Scan** runs Wi-Fi, Bluetooth LE and the room's Wi-Fi (mDNS, WS-Discovery/ONVIF, SSDP, then the camera-port check) for about 25 s. Results are grouped as **Look here** and **Worth a look**. **Is it in this room?** compares signals inside and just outside the door. **More checks** lists the other checks with their status, and **Share report** and **Start over** close the room | `ui/scan/`, `ui/room/RoomViewModel.kt` |
-| Camera tab | Picks **Lens** (torch blinks, lens glints get a ring) or **Night** (infrared points in the dark) from the light sensor. One chip switches by hand. Close look walks through the common hiding places, zoomed in | `ui/camera/`, `vision/` |
+| Camera tab | Picks **Lens** (torch blinks, lens glints get a ring) or **Night** (infrared points in the dark) from the light sensor, and goes back to Lens if the camera finds the room lit. One chip switches by hand. **Look closer** first asks which of the 14 hiding places the room has (the ones the AI boxed are ticked), then walks through those, zoomed in. **PRO** opens the camera controls; the speaker button mutes reading aloud | `ui/camera/`, `vision/` |
 | Power cut | Starts listening at once. Switch one thing off at the wall and it listens again by itself. If a signal went quiet, switch the thing back on: only a signal that comes back is flagged. Naming the thing is optional. A magnetic reading as it switches off catches wired cameras | `ui/tools/UnplugTool.kt`, `ui/tools/MagnetTool.kt` |
 | What’s inside? | Move the phone over an object; it beeps faster near batteries, magnets and motors | `ui/tools/MagnetTool.kt` |
 | Look around, paper tube, found a camera | A drawn room with 14 places to check by hand, the paper-tube trick with the torch, and what to do and who to call (112, 181, 1930) | `ui/tools/PlacesTool.kt`, `ui/tools/TubeSheet.kt`, `ui/help/FoundScreen.kt` |
@@ -51,7 +51,7 @@ The app turns with the phone. Sensor readings are turned to match the screen (`s
 
 | Extra | Needs | Without it |
 |---|---|---|
-| Pro camera controls | Camera2 manual sensor (FULL/LEVEL_3) for long exposures; noise reduction mode OFF | IR check uses normal exposure |
+| Pro camera controls | Camera2 manual sensor (FULL/LEVEL_3) for long exposures and hand-set ISO and shutter; noise reduction mode OFF | Night check uses auto-exposure at the slowest frame rate; PRO offers brightness, focus and zoom where the camera has them |
 | Gyroscope map | Gyroscope + rotation vector | No direction map; close-look angles are timed instead of measured |
 | Compass | Magnetometer | Magnetic scan and magnetic unplug check are skipped, and the summary says why |
 | Telephoto lens | A rear lens ≥ 1.8× the main camera's focal length | Close looks use 2× digital zoom (or none) |
@@ -60,6 +60,32 @@ The app turns with the phone. Sensor readings are turned to match the screen (`s
 
 On a phone with a multi-camera, the close look reads which physical lens is active
 (`LOGICAL_MULTI_CAMERA_ACTIVE_PHYSICAL_ID`) and labels the zoom "optical" or "digital".
+
+### Camera controls: Auto, and by hand
+
+Each camera check sets the camera up the best way the phone allows (`vision/CameraControls.kt`,
+`CapturePlan.of`), so the same code does the right thing on any phone:
+
+- **Lens check:** auto-exposure meters the room with the torch off, waits until it has settled
+  (not a fixed delay), then locks so the blinking can't make it swing. If the picture stays washed
+  out with the torch off (locked while the phone faced something dark, then turned to a lit room),
+  it meters and locks again.
+- **Night check:** a 1/10 s exposure at ISO 3200 where ISO and shutter can be set by hand (back
+  camera); elsewhere auto-exposure at the slowest frame rate the camera offers, so it can expose
+  longer. Where the lens can be focused by hand, focus is fixed at about 1.5 m: autofocus finds
+  nothing in the dark, and from there the depth of field reaches the far wall.
+
+**PRO** on the camera picture opens a chip for each control the camera has, and a curved dial for
+the one picked (drag sideways; one tick and buzz per step; TalkBack can set it too). **A** hands a
+control back to Auto, and **All** resets them all. A Galaxy A14 5G gets brightness (±2 EV), focus
+and zoom; ISO and shutter appear only with manual sensor control, aperture only on the few phones
+with more than one. Every change clears the points being followed, so a jump in brightness can't
+look like a glint. Tapping the picture away from the AI boxes focuses there.
+
+The room's light level comes from the exposure the camera reports (`CaptureResult` exposure time,
+ISO and aperture, as EV at ISO 100) plus how bright the picture came out, so it reads the same with
+auto-exposure, exposure set by hand, and any lens. Phones that report no exposure fall back to the
+picture's brightness.
 
 ### Phones that hide their back camera
 
@@ -76,9 +102,9 @@ Some Android builds, often custom ones, number the back camera 20 or higher and 
 | Wi-Fi or Bluetooth chip | A cheap-camera chip maker (Espressif, Tuya, Beken, Bilian, HiSilicon, Ingenic) **and** signal ≥ −55 dBm. A hidden Wi-Fi name is noted too | Further away → note |
 | Room Wi-Fi | ONVIF ProbeMatch, video mDNS service (`_rtsp._tcp`, …), HomeKit camera category, camera-like SSDP/mDNS name, an RTSP reply on 554/8554, or a camera-like web page title on 80/8080/8000 | Listed only |
 | Step out | Signal inside minus signal just outside the door ≥ 8 dB, or gone outside → in this room; ≤ 3 dB → probably outside | In between → not sure |
-| Infrared | The picture is dark. Small bright point, in view ≥ 1.2 s in ≥ 60 % of frames, in the dark | — |
-| Lens | Bright in ≥ 3 torch-on cycles, dark in ≥ ⅔ of torch-off checks, phone moved ≥ 1.5° | Light sources (lit with torch off) are dropped |
-| Close look | Same lens rule; the mark is labelled with the spot being checked. An angle counts after 3 s held steady, and the next one only after the phone turns ≥ 8° | — |
+| Infrared | The room is dark: below EV 2 (lit rooms measured EV 4–6.8), or, with a fixed long exposure, a picture averaging ≤ 110. Small bright point, in view ≥ 1.2 s in ≥ 60 % of frames | Lit room → "Too bright for night mode" and nothing marked; picked automatically → back to the lens check |
+| Lens | Bright in ≥ 3 torch-on cycles, dark in ≥ ⅔ of torch-off checks, phone moved ≥ 1.5°. "Dark" is read at the spot: it lost more than 30 (of 255) of its torch-on brightness | Light sources (still bright with the torch off, even if no longer a neat point) are dropped. Washed-out and too-busy torch-off frames don't count |
+| Close look | Same lens rule; the mark is labelled with the spot being checked. Only the places ticked for this room. An angle counts after 3 s held steady, and the next one only after the phone turns ≥ 8° | — |
 | Power cut | A device seen before (Wi-Fi ≥ −80 dBm) is missing from a *fresh* second scan, **and** is back in a third one after the thing is switched on again | Gone but not checked, or not back → "worth a look" note. Nothing gone → note, with its caveat |
 | Magnetic unplug | Field next to the object changes ≥ 2 µT (vector, gyroscope phones) or ≥ 3 µT (strength only) when switched off, phone turned < 2° and tilted < 3°, **and** the user said nothing was connected | Change on an object in use (clock, lamp) → note. Phone moved → not compared |
 | Magnetic scan | — (metal and magnets move the reading too) | Change ≥ 20 µT from the open-air reading → "worth a look" note; 8–20 µT shown as "some change" |
@@ -114,6 +140,13 @@ trained on Objects365, from `onnx-community/dfine_s_obj365-ONNX`, the 8-bit expo
 own thread, never more than about three times a second, and steadies the boxes. Each box is named
 after a place in the close look, and tapping it starts the close look there. The boxes never make a
 finding.
+
+So a lit room doesn't bury the picture, the overlay is grouped (`vision/SpotGroups.kt`): boxes of
+one place that mostly cover each other merge, each place gets one short label with how many the
+model sees ("Lamp ×5", from `R.array.spots_short`), and at most 4 places with 3 boxes each are drawn,
+the most confident first; a label that would sit on another moves down or is left out. The thin
+rings for bright points show only points still being weighed (seen over a couple of torch blinks
+and not ruled out as a light, or for a few frames at night), at most 5.
 
 `assets/models/hiding_spots.json` maps the model's classes to 12 of the 14 places: clocks, chargers,
 sockets and extension boards, TVs, lamps, AC and fans, mirrors, picture frames, plants and
@@ -166,7 +199,7 @@ Settings → **Smart explanations** offers:
    - Qwen3 0.6B, 4-bit, 343 MB, for phones under 7 GB of RAM
    - Qwen3 1.7B, 4-bit, 977 MB, for phones with 7 GB or more
 
-   Both are Apache 2.0 and need no account. Phones need a 64-bit CPU and about 3.5 GB of RAM.
+   Both are Apache 2.0 and need no account. Phones need a 64-bit CPU and 6 GB of RAM (Android reports 5 GB or more), checked before the download is offered (`DeviceCapabilities.languageModelCapable`). With Qwen3 0.6B loaded the app holds about 1.5 GB. On a 4 GB Galaxy A14 5G, which reports 3.6 GB, Android closed the app for memory at 1.1 GB while it was on screen: a low-memory kill, which no crash handler sees. A phone that fails the check gets plain sentences and no download button, and a model it downloaded before is only offered for removal.
 3. **Fixed sentences** everywhere else, and on phones set to Hindi without Gemini Nano: on a Redmi Note 8 Pro, Qwen3 0.6B took about 12 s in English but ran out of time in Hindi.
 
 Some phones' GPU drivers crash in native code while the model loads, which closes the whole
@@ -198,18 +231,41 @@ complete but unchecked is checked instead of re-requested.
 ## What's verified, and what still needs real hardware
 
 - **On a Redmi Note 8 Pro (Android 16), 20 December 2026:** the terms page, the scan, both camera checks on the back camera with the torch, the front camera, the hiding-place boxes in a real room, Power cut up to the result, the report, landscape, and the Qwen3 0.6B download with its explanations in English were run on the phone, and the 10 device tests pass there. The vision model takes about 0.37 s a picture. The lens and night checks haven't been tried on a real hidden camera yet. Gemini Nano, the step-out test and switching a thing back on in Power cut haven't been run on a phone.
+- **On a Galaxy A14 5G (4 GB, Android 14), 20 December 2026:** with Qwen3 0.6B downloaded, Android closed the app for memory while it was on screen (`adb shell dumpsys activity exit-info app.eyeshine`: reason LOW_MEMORY, importance 100, 1.1 GB; it held 1.6 GB with the model loaded). With the 6 GB check, Smart explanations shows plain sentences with no download button, **Try an explanation** gives the fixed sentence without loading a model, a model downloaded before can be removed, and What this phone can do shows the AI off.
+- **The camera checks in a bright café, on the same Galaxy A14 5G, 20 December 2026** (lamps and big
+  windows, EV 4–6.8). Before: night mode, switched on by the light sensor (which faces the person,
+  not the room), marked 142 lamps, window frames and reflections in about 40 s, because
+  auto-exposure held the picture at 100–109 and the "too bright" test needed over 110. The lens
+  check marked a lamp bulb and laptop keys; in a logged case a spot read 253 with the torch on and
+  254 with it off, but counted as gone because it no longer passed as a neat point. Exposure had
+  also locked while the phone faced the table, washing the room out. After: night mode made no
+  marks and said "too bright" on 555 of 578
+  frames, and when it had switched on by itself it handed back to the lens check in 1.6 s; the lens
+  check made no marks and dropped 112 lights as still bright with the torch off. The 15 device
+  tests pass on the phone, and PRO showed brightness, focus and zoom there.
+- **On the Redmi Note 8 Pro (6 GB, Android 16), same café, 20 December 2026:** the 15 device tests
+  pass; Smart explanations offers the Qwen3 0.6B download (the phone reports 5.9 GB). Every camera
+  is FULL with manual sensor control, so PRO offers brightness (−4 to +2 EV), ISO and shutter; the
+  lens check runs on the hidden back camera 21. Night mode, switched on by the light sensor, said
+  "too bright" and handed back to the lens check, which put rings on no lamp. With the grouped
+  overlay, five lamps read "Lamp ×5" once, beside "TV" and "AC or fan", where six full-length lamp
+  labels had piled up before.
 
 Verified:
 
-- **Unit tests:** 100 JVM tests cover the rules engine, the unplug diff, the magnetic rules
-  (change, wobble, turned phone, re-calibration, no gyroscope), the close-look guide, the mDNS
-  codec, the WS-Discovery and SSDP parsers, the guardrail (both languages), the scan budget,
-  geometry and coverage.
-- **Device tests:** 6 instrumented tests run OpenCV and the IR/lens rules on synthetic frames:
+- **Unit tests:** 119 JVM tests cover the rules engine, the unplug diff, the magnetic rules
+  (change, wobble, turned phone, re-calibration, no gyroscope), the close-look guide and its list
+  of places, the mDNS codec, the WS-Discovery and SSDP parsers, the guardrail (both languages), the
+  scan budget, geometry, coverage, which model a phone's memory allows, light levels from the
+  exposure, the camera controls each phone gets, and how the hiding-spot boxes are grouped.
+- **Device tests:** 12 instrumented tests run OpenCV and the IR/lens rules on synthetic frames:
   - a steady point is marked,
   - flicker and lamps are not,
-  - a torch-only glint is marked while the phone turns,
-  - a light that stays on with the torch off is not.
+  - nothing is marked while the lights are on, by the picture or by auto-exposure's settings,
+  - a dark room is still checked when auto-exposure runs out,
+  - a torch-only glint is marked while the phone turns, in the dark and in a lit room,
+  - a light that stays on with the torch off is not, even when it dims slightly and stops standing out,
+  - a washed-out picture marks nothing and asks to meter again.
 - **Emulator walkthrough (API 36):** the full flow from first run to PDF. The real Wi-Fi scan
   found the emulator's access point, and the real mDNS browse found its `_adb._tcp` service.
   The PDF record was saved.

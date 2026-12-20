@@ -34,8 +34,7 @@ fun SettingsScreen(container: AppContainer, nav: Nav, onProblem: () -> Unit) {
         Group {
             ToggleRow(stringResource(R.string.settings_voice), null, Icon.SPEAKER, voice) {
                 voice = it
-                prefs.voiceOn = it
-                container.speaker.enabled = it
+                container.voiceOn = it
             }
             Separator()
             ToggleRow(stringResource(R.string.settings_vibration), null, Icon.PHONE, vibration) {

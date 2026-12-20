@@ -309,7 +309,7 @@ data class SweepChecks(
     val lensCoverage: List<Boolean> = emptyList(),
     val coverageAvailable: Boolean = false,
     val networkName: String? = null,
-    /** Lens check close look: spots offered, spots checked from every angle, and the zoom used. */
+    /** Lens check close look: places ticked for this room, places checked from every angle, and the zoom used. */
     val closeLookSpots: Int = 0,
     val closeLookChecked: Int = 0,
     val closeLookZoom: Float = 1f,

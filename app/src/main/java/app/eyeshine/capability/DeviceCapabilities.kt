@@ -59,8 +59,13 @@ data class DeviceCapabilities(
 ) {
     val ramGb: Double get() = totalRamBytes / 1_000_000_000.0
 
-    /** "GPU or NPU + 6 GB RAM". 6 GB phones report about 5.5 GB usable. */
-    val languageModelCapable: Boolean get() = totalRamBytes >= 3_500_000_000L && supports64BitModelRuntime
+    /**
+     * A 6 GB phone, checked before the model is offered for download. With Qwen3 0.6B loaded
+     * the app holds about 1.5 GB. A 4 GB Galaxy A14 5G reports 3.6 GB, and Android closed the
+     * app there for memory at 1.1 GB, on screen. 4 GB phones report about 4 GB at most, 6 GB
+     * phones about 5.5 GB.
+     */
+    val languageModelCapable: Boolean get() = totalRamBytes >= 5_000_000_000L && supports64BitModelRuntime
 
     /** "Longer exposures for the IR check on Camera2 FULL or LEVEL_3 phones". */
     val manualCameraControl: Boolean get() = manualSensor && (hardwareLevel == "FULL" || hardwareLevel == "LEVEL_3")

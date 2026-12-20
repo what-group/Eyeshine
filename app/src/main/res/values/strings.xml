@@ -27,6 +27,8 @@
     <string name="cam_auto_lens">Turn slowly. If a lens looks back, it gets a ring.</string>
     <string name="cam_auto_night">Dark room. Turn slowly to find night lights.</string>
     <string name="cam_back">Use back camera</string>
+    <string name="cam_voice_off">Stop reading aloud</string>
+    <string name="cam_voice_on">Read aloud</string>
     <string name="cam_close_look">Look closer</string>
     <string name="cam_covered">%1$d%% of the room checked</string>
     <string name="cam_failed">The camera couldn’t start. Close other camera apps and try again.</string>
@@ -106,7 +108,15 @@
     <string name="check_seen">%1$d seen, %2$d flagged</string>
     <string name="check_unplug">Switch-off test</string>
     <string name="check_wifi">Wi-Fi names nearby</string>
-    <string name="close_all_done">Every place has had a close look.</string>
+    <string name="close_all_done">Every place you ticked has had a close look.</string>
+    <string name="close_pick_title">Which of these are in this room?</string>
+    <string name="close_pick_hint">Places the AI saw are ticked, and so are ones it can’t recognise. Untick anything this room doesn’t have.</string>
+    <string name="close_pick_ai">AI saw it</string>
+    <string name="close_pick_eye">check by eye</string>
+    <plurals name="close_pick_go">
+        <item quantity="one">Check %d place</item>
+        <item quantity="other">Check %d places</item>
+    </plurals>
     <string name="close_angle_1">Stand 1–2 m away, face it and hold still.</string>
     <string name="close_angle_2">Take a step to the left, aim at it again and hold.</string>
     <string name="close_angle_3">Take a step to the right, aim at it again and hold.</string>
@@ -258,6 +268,18 @@
     <string name="model_testing">Writing…</string>
     <string name="model_try_again">Try the AI again</string>
     <string name="model_unsupported">This phone doesn’t have enough memory, so results use plain sentences.</string>
+    <string name="pro_all">All</string>
+    <string name="pro_aperture">Aperture</string>
+    <string name="pro_auto">Auto</string>
+    <string name="pro_close">Close</string>
+    <string name="pro_ev">Brightness</string>
+    <string name="pro_focus">Focus</string>
+    <string name="pro_iso">ISO</string>
+    <string name="pro_open">Camera controls</string>
+    <string name="pro_reset">Reset</string>
+    <string name="pro_short">PRO</string>
+    <string name="pro_shutter">Shutter</string>
+    <string name="pro_zoom">Zoom</string>
     <string name="pdf_checks">What was checked</string>
     <string name="pdf_disclaimer">This report shows what was checked. It can’t tell you a room is safe.</string>
     <string name="pdf_findings">What to look at</string>
@@ -456,6 +478,23 @@
         <item>Shelves and cupboard corners</item>
         <item>Wi-Fi router</item>
         <item>Holes or gaps in walls and ceilings</item>
+    </string-array>
+    <!-- The places above in a word or two, in the same order: labels on the camera picture. -->
+    <string-array name="spots_short">
+        <item>Smoke detector</item>
+        <item>Clock</item>
+        <item>Charger</item>
+        <item>Socket</item>
+        <item>TV</item>
+        <item>Lamp</item>
+        <item>AC or fan</item>
+        <item>Mirror</item>
+        <item>Picture frame</item>
+        <item>Plant or decor</item>
+        <item>Hook or wardrobe</item>
+        <item>Shelf</item>
+        <item>Wi-Fi router</item>
+        <item>Hole in wall</item>
     </string-array>
     <string name="status_done">Done</string>
     <string name="status_not_run">Not run</string>

@@ -73,4 +73,36 @@ class CloseLookGuideTest {
         assertEquals(0, g.current)
         assertEquals(listOf(Event.ANGLE_DONE, Event.ANGLE_DONE), hold(g, 6_000, axis = null))
     }
+
+    @Test
+    fun `only the places ticked for this room are looked at`() {
+        val g = CloseLookGuide(listOf("Smoke detector", "Clock", "Charger", "Mirror"))
+        g.pick(setOf(1, 3))
+        assertEquals(1, g.current)
+        assertEquals(2, g.view().count)
+        assertEquals(1, g.view().position)
+        assertEquals(listOf(Event.ANGLE_DONE, Event.ANGLE_DONE, Event.SPOT_DONE), hold(g, 9_000, axis = null))
+        assertEquals(3, g.current)
+        assertEquals(2, g.view().position)
+        assertEquals(listOf(Event.ANGLE_DONE, Event.ANGLE_DONE, Event.ALL_DONE), hold(g, 9_000, axis = null))
+        assertTrue(g.allDone)
+        assertEquals(2, g.checked)
+    }
+
+    @Test
+    fun `the close look can start at the place that was tapped`() {
+        val g = CloseLookGuide(listOf("A", "B", "C"))
+        g.pick(setOf(0, 2), first = 2)
+        assertEquals(2, g.current)
+        assertEquals(1, g.view().position)
+    }
+
+    @Test
+    fun `tapping a place that wasn't ticked adds it`() {
+        val g = CloseLookGuide(listOf("A", "B", "C"))
+        g.pick(setOf(0))
+        g.select(2)
+        assertTrue(g.isPicked(2))
+        assertEquals(2, g.pickedCount)
+    }
 }

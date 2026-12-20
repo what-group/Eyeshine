@@ -5,7 +5,9 @@ import app.eyeshine.model.VisionMark
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlin.math.ln
 import kotlin.math.max
+import kotlin.math.tan
 
 enum class TorchPhase { NONE, ON, OFF, TRANSITION }
 
@@ -24,7 +26,45 @@ class FrameInput(
     val front: Boolean,
     val torchPhase: TorchPhase,
     val torchCycle: Int,
+    /** What auto-exposure chose for this frame, when the camera reports it. */
+    val exposure: Exposure? = null,
 )
+
+/** The camera's exposure for a frame, from its capture result. */
+data class Exposure(val timeNs: Long, val iso: Int, val aeState: Int?, val aperture: Float = DEFAULT_APERTURE) {
+    /**
+     * How much light the scene has, as photographers count it (EV at ISO 100): the same on any
+     * phone, whatever its lens and sensor. About 0 in a dark room, 5–7 in a lit one.
+     */
+    val ev100: Double get() = ln(100.0 * aperture * aperture / (timeNs / 1e9 * iso).coerceAtLeast(1e-9)) / ln(2.0)
+
+    /**
+     * The room's light level, from this exposure and how bright the picture came out: auto-exposure
+     * holds the picture near mid-grey, so there it is about [ev100]; with exposure set by hand the
+     * brightness says how far off mid-grey the room is. The picture's values follow light to about
+     * the power 1/2.2, hence the factor.
+     */
+    fun sceneEv(meanLuma: Double): Double = ev100 + 2.2 * ln(meanLuma.coerceIn(4.0, 250.0) / MID_GREY) / ln(2.0)
+
+    /** Auto-exposure has finished adjusting (converged or locked). */
+    val settled: Boolean get() = aeState == AE_CONVERGED || aeState == AE_LOCKED
+
+    /** Auto-exposure has finished searching: it found a good exposure, or the scene is too dark for one. */
+    val converged: Boolean get() = aeState == AE_CONVERGED || aeState == AE_FLASH_REQUIRED
+
+    companion object {
+        // CaptureResult.CONTROL_AE_STATE values.
+        const val AE_CONVERGED = 2
+        const val AE_LOCKED = 3
+        const val AE_FLASH_REQUIRED = 4
+
+        /** Most phone main cameras are about f/1.8; used when the camera doesn't say. */
+        const val DEFAULT_APERTURE = 1.8f
+
+        /** Where auto-exposure puts an average room, on the 0–255 scale. */
+        private const val MID_GREY = 118.0
+    }
+}
 
 /** What the overlay draws, in upright image coordinates. */
 data class VisionOverlay(
@@ -34,6 +74,8 @@ data class VisionOverlay(
     val marks: List<ImagePoint>,
     val tooBright: Boolean,
     val torchOn: Boolean,
+    /** The lens check's picture has been washed out for a while: exposure needs metering again. */
+    val washedOut: Boolean = false,
 )
 
 /**
@@ -63,6 +105,9 @@ class VisionEngine(
         var lastOffHitCycle = -1
         var maxMoveDeg = 0f
         var confirmed = false
+
+        /** Brightness in the last torch-on frame it was seen in. */
+        var lastOnPeak = Int.MAX_VALUE
     }
 
     private val detector = BlobDetector()
@@ -77,7 +122,20 @@ class VisionEngine(
 
     fun markDirections(): List<Vec3> = synchronized(marks) { marks.map { it.second } }
 
+    @Volatile private var forgetRequested = false
+    private var washedStreak = 0
+
+    /** Drops the points being followed (marks stay), from the next frame on. Call after the exposure changes. */
+    fun forgetTracks() {
+        forgetRequested = true
+    }
+
     fun process(f: FrameInput) {
+        if (forgetRequested) {
+            forgetRequested = false
+            tracks.clear()
+            washedStreak = 0
+        }
         val upright = f.rotationDegrees % 180 != 0
         val uw = if (upright) f.height else f.width
         val uh = if (upright) f.width else f.height
@@ -91,9 +149,16 @@ class VisionEngine(
         val skip = kind == VisionKind.LENS && (f.torchPhase == TorchPhase.TRANSITION || f.torchPhase == TorchPhase.NONE)
         val mode = if (kind == VisionKind.IR) BlobDetector.Mode.IR else BlobDetector.Mode.LENS
         val (found, stats) = if (skip) emptyList<BlobDetector.Blob>() to null else detector.detect(f.luma, f.width, f.height, mode)
-        // With the lights on, every shiny edge looks like a small light. Nothing counts until it is dark.
-        val lit = kind == VisionKind.IR && (stats?.mean ?: 0.0) > LIT_MEAN
-        val blobs = if (lit) emptyList() else found
+        // With the lights on, every lamp, window and shiny edge looks like a small light. Nothing
+        // counts until it is dark.
+        val lit = kind == VisionKind.IR && stats != null && lightsOn(stats.mean, f.exposure)
+        // Exposure locked while the phone faced something dark, then turned to a lit room: the
+        // picture is washed out and every bright patch looks like a glint. Those frames don't count.
+        val washed = kind == VisionKind.LENS && f.torchPhase == TorchPhase.OFF && stats != null && stats.mean > WASHED_OUT_MEAN
+        if (kind == VisionKind.LENS && f.torchPhase == TorchPhase.OFF && stats != null) washedStreak = if (washed) washedStreak + 1 else 0
+        val washedOut = washedStreak >= WASHED_OUT_FRAMES
+        if (washedOut) tracks.clear()
+        val blobs = if (lit || washedOut) emptyList() else found
         if (lit) tracks.clear()
         val points = blobs.map { toUpright(it.x, it.y, f.width, f.height, f.rotationDegrees) }
         val dirs = points.map { Directions.ray(r, it, cx, cy, focal, f.front) }
@@ -102,7 +167,8 @@ class VisionEngine(
             skip -> Unit
             kind == VisionKind.IR -> trackIr(f, blobs, dirs, matchDeg, r, cx, cy, focal, uw, uh, axis, points)
             f.torchPhase == TorchPhase.ON -> trackLensOn(f, blobs, dirs, matchDeg, axis)
-            f.torchPhase == TorchPhase.OFF -> checkLensOff(f, dirs, matchDeg, r, cx, cy, focal, uw, uh)
+            // A frame too busy to read says nothing about what went dark.
+            f.torchPhase == TorchPhase.OFF -> if (stats?.tooNoisy != true && !washed) checkLensOff(f, dirs, matchDeg, r, cx, cy, focal, uw, uh)
         }
         if (kind == VisionKind.LENS && f.torchPhase == TorchPhase.ON) confirmLens(f, r, cx, cy, focal)
 
@@ -114,14 +180,56 @@ class VisionEngine(
             _overlay.value = VisionOverlay(
                 imageWidth = uw,
                 imageHeight = uh,
-                candidates = points,
+                candidates = candidates(r, cx, cy, focal, uw, uh, f.front),
                 marks = markPoints,
                 tooBright = lit,
                 torchOn = f.torchPhase == TorchPhase.ON,
+                washedOut = washedOut,
             )
         } else {
             _overlay.value = _overlay.value?.copy(marks = markPoints)
         }
+    }
+
+    /**
+     * The points still being weighed, for the screen: seen over a few torch blinks (at night, a
+     * few frames) and not ruled out as a light. At most [MAX_CANDIDATES], so a bright room doesn't
+     * fill the picture with rings that come and go every frame.
+     */
+    private fun candidates(r: FloatArray, cx: Float, cy: Float, focal: Float, uw: Int, uh: Int, front: Boolean): List<ImagePoint> =
+        tracks.asSequence()
+            .filter { !it.confirmed && promising(it) }
+            .sortedByDescending { if (kind == VisionKind.LENS) it.onCycles.size else it.hits }
+            .mapNotNull { t -> Directions.project(r, t.dir, cx, cy, focal, front)?.takeIf { it.x in 0f..uw.toFloat() && it.y in 0f..uh.toFloat() } }
+            .take(MAX_CANDIDATES)
+            .toList()
+
+    private fun promising(t: Track): Boolean = when (kind) {
+        VisionKind.LENS -> t.onCycles.size >= 2 && !(t.offChecks > 0 && t.offHits * 2 > t.offChecks)
+        VisionKind.IR -> t.hits >= 4
+    }
+
+    private var litStreak = 0
+    private var darkStreak = 0
+    private var litState = false
+
+    /**
+     * True while the lights are on, held for a few frames so the message doesn't flicker. A
+     * fixed long exposure makes a lit room bright. Auto-exposure brightens any room to mid-grey,
+     * so the room's light level is worked out from the exposure instead, on phones that report it.
+     */
+    private fun lightsOn(mean: Double, exposure: Exposure?): Boolean {
+        val now = mean > LIT_MEAN || (exposure != null && exposure.sceneEv(mean) > LIT_EV)
+        if (now) {
+            litStreak++
+            darkStreak = 0
+        } else {
+            darkStreak++
+            litStreak = 0
+        }
+        if (!litState && litStreak >= LIT_FRAMES) litState = true
+        if (litState && darkStreak >= DARK_FRAMES) litState = false
+        return litState
     }
 
     private fun associate(dirs: List<Vec3>, blobs: List<BlobDetector.Blob>, f: FrameInput, matchDeg: Float, axis: Vec3, onMatch: (Track, Int) -> Unit) {
@@ -175,7 +283,10 @@ class VisionEngine(
     }
 
     private fun trackLensOn(f: FrameInput, blobs: List<BlobDetector.Blob>, dirs: List<Vec3>, matchDeg: Float, axis: Vec3) {
-        associate(dirs, blobs, f, matchDeg, axis) { t, _ -> t.onCycles += f.torchCycle }
+        associate(dirs, blobs, f, matchDeg, axis) { t, i ->
+            t.onCycles += f.torchCycle
+            t.lastOnPeak = blobs[i].peak
+        }
         // A glint that keeps disappearing in torch-off frames is a reflection; one that
         // stays bright with the torch off is a light source and is dropped.
         tracks.removeAll {
@@ -184,14 +295,23 @@ class VisionEngine(
     }
 
     private fun checkLensOff(f: FrameInput, dirs: List<Vec3>, matchDeg: Float, r: FloatArray, cx: Float, cy: Float, focal: Float, uw: Int, uh: Int) {
-        // One verdict per blink cycle and track: was it still bright with the torch off?
+        // One verdict per blink cycle and track: was it still bright with the torch off? Its
+        // brightness is read where it was, not looked for as a neat small point: with the torch
+        // off a lamp or a bright window often stops passing the size and contrast tests, though
+        // it is just as bright.
+        val radius = (focal * tan(Math.toRadians(matchDeg.toDouble()))).toInt().coerceAtLeast(3)
         for (t in tracks) {
-            if (!inFrame(r, t.dir, cx, cy, focal, uw, uh, f.front)) continue
+            val p = Directions.project(r, t.dir, cx, cy, focal, f.front) ?: continue
+            if (p.x !in 8f..(uw - 8f) || p.y !in 8f..(uh - 8f)) continue
             if (t.lastOffCheckCycle != f.torchCycle) {
                 t.lastOffCheckCycle = f.torchCycle
                 t.offChecks++
             }
-            if (t.lastOffHitCycle != f.torchCycle && dirs.any { Directions.angleDeg(it, t.dir) <= matchDeg * 1.5f }) {
+            val b = toBuffer(p, f.width, f.height, f.rotationDegrees)
+            val offPeak = detector.maxNear(b.x.toInt(), b.y.toInt(), radius)
+            val stillBright = offPeak >= t.lastOnPeak - LIT_DROP
+            val near = dirs.any { Directions.angleDeg(it, t.dir) <= matchDeg * 1.5f }
+            if (t.lastOffHitCycle != f.torchCycle && (near || stillBright)) {
                 t.lastOffHitCycle = f.torchCycle
                 t.offHits++
             }
@@ -242,6 +362,28 @@ class VisionEngine(
 
     companion object {
         private const val LIT_MEAN = 110.0
+
+        /**
+         * Auto-exposure settling on more light than this means the lights are on. In a café lit by
+         * lamps and dusk light, a Galaxy A14 5G settled at EV 4–6.8 while holding the picture at
+         * mid-grey; in the dark its exposure runs out at about EV 0.6 (1/15 s, ISO 3200, f/1.8).
+         */
+        private const val LIT_EV = 2.0
+        private const val LIT_FRAMES = 3
+        private const val DARK_FRAMES = 10
+
+        /**
+         * A torch glint loses most of its brightness when the torch goes off; a lamp or a lit
+         * window loses little. On a Galaxy A14 5G a spot that was marked as a lens read 253 with
+         * the torch on and 254 with it off.
+         */
+        private const val LIT_DROP = 30
+
+        /** Torch-off frames this bright on average are washed out (a well-exposed room averages about 100–130). */
+        private const val WASHED_OUT_MEAN = 220.0
+        private const val WASHED_OUT_FRAMES = 6
+
+        private const val MAX_CANDIDATES = 5
 
         /** Buffer coordinates to upright-image coordinates for a frame rotation. */
         fun toUpright(x: Float, y: Float, w: Int, h: Int, rotation: Int): ImagePoint = when ((rotation % 360 + 360) % 360) {

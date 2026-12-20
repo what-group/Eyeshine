@@ -76,7 +76,12 @@ private fun Ready(room: RoomViewModel, ui: RoomUi, container: AppContainer, bar:
         onDispose { light.stop() }
     }
     val dark = rememberDark(light)
-    val kind = room.cameraMode ?: if (dark) VisionKind.IR else VisionKind.LENS
+    // Night mode, picked because the light sensor (which faces you) read dark, found the room lit
+    // through the camera: stay on the lens check until the sensor reads a lit room again.
+    val lux by light.lux.collectAsState()
+    val sensorLit = lux?.let { it > LightMonitor.DARK_LUX * 3 } == true
+    LaunchedEffect(sensorLit) { if (sensorLit) room.nightVeto = false }
+    val kind = room.cameraMode ?: if (dark && !room.nightVeto) VisionKind.IR else VisionKind.LENS
     CheckSurface(kind) {
         Box(Modifier.fillMaxSize().background(Tokens.colors.background)) {
             if (roomId != 0L) {
@@ -93,6 +98,7 @@ private fun Ready(room: RoomViewModel, ui: RoomUi, container: AppContainer, bar:
                         closeLook = room.closeLookOn,
                         onCloseLook = { room.closeLookOn = it },
                         onSwitch = { room.cameraMode = if (kind == VisionKind.LENS) VisionKind.IR else VisionKind.LENS },
+                        onTooBright = { room.nightVeto = true },
                         bar = bar,
                     )
                 }

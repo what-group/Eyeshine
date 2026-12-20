@@ -42,7 +42,7 @@ class VisionEngineDeviceTest {
     }
 
     /** A dark frame with small bright points, plus an optional big bright patch (a lamp). */
-    private fun frame(points: List<ImagePoint>, lamp: Boolean = false, level: Int = 14): ByteArray {
+    private fun frame(points: List<ImagePoint>, lamp: Boolean = false, level: Int = 14, value: Int = 250): ByteArray {
         val b = ByteArray(w * h) { level.toByte() }
         for (p in points) {
             val cx = p.x.roundToInt()
@@ -50,7 +50,7 @@ class VisionEngineDeviceTest {
             for (dy in -1..1) for (dx in -1..1) {
                 val x = cx + dx
                 val y = cy + dy
-                if (x in 0 until w && y in 0 until h) b[y * w + x] = 250.toByte()
+                if (x in 0 until w && y in 0 until h) b[y * w + x] = value.toByte()
             }
         }
         if (lamp) for (y in 100 until 180) for (x in 100 until 180) b[y * w + x] = 250.toByte()
@@ -65,8 +65,8 @@ class VisionEngineDeviceTest {
         return VisionEngine.toBuffer(p, w, h, rotationDegrees)
     }
 
-    private fun input(luma: ByteArray, i: Int, r: FloatArray?, phase: TorchPhase = TorchPhase.NONE, cycle: Int = 0) =
-        FrameInput(luma, w, h, rotationDegrees, i * frameNs, r, focal, 1f, false, phase, cycle)
+    private fun input(luma: ByteArray, i: Int, r: FloatArray?, phase: TorchPhase = TorchPhase.NONE, cycle: Int = 0, exposure: Exposure? = null) =
+        FrameInput(luma, w, h, rotationDegrees, i * frameNs, r, focal, 1f, false, phase, cycle, exposure)
 
     private fun engine(kind: VisionKind, marks: MutableList<VisionMark>) =
         VisionEngine(kind) { m, _, _ -> marks += m; null }
@@ -101,6 +101,32 @@ class VisionEngineDeviceTest {
         assertTrue(e.overlay.value!!.tooBright)
     }
 
+    /**
+     * Auto-exposure holds a lit room at mid-grey (a Galaxy A14 5G averaged 100–109 in a café), so
+     * the picture alone looks dark; the exposure it settled on shows the lights are on.
+     */
+    @Test
+    fun nothingIsMarkedWhenAutoExposureShowsTheLightsAreOn() {
+        val marks = mutableListOf<VisionMark>()
+        val e = engine(VisionKind.IR, marks)
+        val lit = frame(listOf(ImagePoint(300f, 200f), ImagePoint(100f, 90f)), level = 100)
+        val cafe = Exposure(timeNs = 20_000_000, iso = 400, aeState = Exposure.AE_CONVERGED)
+        repeat(80) { e.process(input(lit, it, rotation(0.0), exposure = cafe)) }
+        assertEquals(0, marks.size)
+        assertTrue(e.overlay.value!!.tooBright)
+    }
+
+    @Test
+    fun aDarkRoomIsCheckedWhenAutoExposureRunsOut() {
+        val marks = mutableListOf<VisionMark>()
+        val e = engine(VisionKind.IR, marks)
+        val f = frame(listOf(ImagePoint(300f, 200f)))
+        val dark = Exposure(timeNs = 66_666_667, iso = 3200, aeState = Exposure.AE_FLASH_REQUIRED)
+        repeat(80) { e.process(input(f, it, rotation(0.0), exposure = dark)) }
+        assertEquals(1, marks.size)
+        assertTrue(!e.overlay.value!!.tooBright)
+    }
+
     @Test
     fun flickeringPointIsNotMarked() {
         val marks = mutableListOf<VisionMark>()
@@ -122,7 +148,11 @@ class VisionEngineDeviceTest {
     }
 
     /** Blink cycles of 6 torch-on and 6 torch-off frames while the phone turns slowly. */
-    private fun runLens(glintWhenOff: Boolean): List<VisionMark> {
+    private fun runLens(glintWhenOff: Boolean): List<VisionMark> =
+        runLensScene(on = { frame(listOf(it)) }, off = { frame(if (glintWhenOff) listOf(it) else emptyList()) }).first
+
+    /** The same blinking and turning; [on] and [off] draw a frame with the fixed spot at the given point. */
+    private fun runLensScene(on: (ImagePoint) -> ByteArray, off: (ImagePoint) -> ByteArray): Pair<List<VisionMark>, VisionEngine> {
         val marks = mutableListOf<VisionMark>()
         val e = engine(VisionKind.LENS, marks)
         val target = Directions.fromAzEl(-2f, 3f) // fixed spot in the room
@@ -131,14 +161,13 @@ class VisionEngineDeviceTest {
             for (phase in listOf(TorchPhase.ON, TorchPhase.OFF)) {
                 repeat(6) {
                     val r = rotation(i * 0.06) // ~4.5° over the test
-                    val show = phase == TorchPhase.ON || glintWhenOff
-                    val f = frame(if (show) listOf(bufferPoint(r, target)) else emptyList())
-                    e.process(input(f, i, r, phase, cycle))
+                    val p = bufferPoint(r, target)
+                    e.process(input(if (phase == TorchPhase.ON) on(p) else off(p), i, r, phase, cycle))
                     i++
                 }
             }
         }
-        return marks
+        return marks to e
     }
 
     @Test
@@ -153,5 +182,38 @@ class VisionEngineDeviceTest {
     @Test
     fun lightThatStaysOnWithTheTorchOffIsNotALens() {
         assertEquals(0, runLens(glintWhenOff = true).size)
+    }
+
+    /**
+     * A lamp in a lit room that the torch makes a little brighter: with the torch off it is just as
+     * bright, but no longer stands out enough to pass the contrast test. It must not count as gone.
+     */
+    @Test
+    fun aLampThatDimsSlightlyWithTheTorchOffIsNotALens() {
+        val (marks, _) = runLensScene(
+            on = { frame(listOf(it), level = 190, value = 255) },
+            off = { frame(listOf(it), level = 190, value = 245) },
+        )
+        assertEquals(0, marks.size)
+    }
+
+    @Test
+    fun aGlintInALitRoomIsStillALens() {
+        val (marks, _) = runLensScene(
+            on = { frame(listOf(it), level = 150, value = 255) },
+            off = { frame(emptyList(), level = 150) },
+        )
+        assertEquals(1, marks.size)
+    }
+
+    /** Exposure locked while facing something dark, then turned to a lit room. */
+    @Test
+    fun aWashedOutPictureMarksNothingAndAsksToMeterAgain() {
+        val (marks, e) = runLensScene(
+            on = { frame(listOf(it), level = 180, value = 255) },
+            off = { frame(emptyList(), level = 240) },
+        )
+        assertEquals(0, marks.size)
+        assertTrue(e.overlay.value!!.washedOut)
     }
 }
