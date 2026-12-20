@@ -7,7 +7,7 @@
 <p align="center">
   <strong>Check any room for hidden cameras, using only your phone.</strong><br>
   Hotel and hostel rooms, PGs, washrooms, trial and changing rooms, anywhere.<br>
-  Runs entirely on the device: no account, no server, nothing uploaded.
+  The checks run on your phone, and no account is needed. <a href="docs/app.md#privacy">What goes online</a>.
 </p>
 
 <p align="center">

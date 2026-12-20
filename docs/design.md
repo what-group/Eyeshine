@@ -17,7 +17,7 @@ Three rules follow from that:
 
 1. **One eye leads each screen.** It shows what the app is doing. It is never just decoration.
 2. **One color fills each check.** People know where they are before they read.
-3. **The eyes go quiet when it gets serious.** On **Found a camera** and the report there are no eyes and no jokes.
+3. **The eyes go quiet when it gets serious.** On **Found a camera** there are no eyes and no jokes. The report has no jokes either, and its eyes only show what was checked.
 
 ## Logo
 
@@ -129,7 +129,8 @@ In English headlines, "oo" becomes a pair of eyes: Scan this r**oo**m, L**oo**k 
 - **Spacing:** 4 dp steps. Screen edges are 20 dp. Gaps inside a group are 8 dp, between groups 24 dp.
 - **Everything on a screen shares the same left edge**: headline, text, buttons and lists.
 - **Corners:** buttons, tabs and list pills are fully round. Cards and tiles are 22 dp. Sheets are 32 dp at the top.
-- **No shadows and no outlines around cards.** Blocks of color do the separating. Drawings have a thick ink outline, about 4% of their width.
+- **No shadows, and no outlines around cards.** Only buttons have an edge. Blocks of color do the separating. Drawings have a thick ink outline, about 4% of their width.
+- **Wide screens** (600 dp and up: landscape phones and tablets) work like a website. One bar across the top has the name, the tabs and, in the far corner, the settings. The tone becomes a panel beside the checks, buttons are as wide as their words and sit next to each other, and text stays under 640 dp. `LocalWide` and `LocalShort` in `ui/Chrome.kt` decide. Phones held upright keep full-width buttons, for thumbs.
 - **Icons:** the existing `Glyph` set, with the stroke raised from 2 to 2.75 so it holds up next to the type.
 
 ## The eye
@@ -206,8 +207,8 @@ These are the composables in `ui/components/Kit.kt` and `ui/Chrome.kt`.
 | Component | Design |
 |---|---|
 | `Button` `PRIMARY` | Ink pill, 60 dp tall, full width. `big` is 80 dp, for **Scan** only. One per screen |
-| `Button` `SECONDARY` | The same pill in `background`, for use on a tone |
-| `Button` `GHOST` | Text only, bold, still 48 dp tall |
+| `Button` `SECONDARY` | The same pill in `background`, with an `input` edge so it never melts into the page |
+| `Button` `GHOST` | No fill, but the same `input` edge, so it still looks like a button |
 | `Button` `DESTRUCTIVE` | Ink pill with an icon. Reserve `alarm` for the Found screen |
 | `IconButton` | 48 dp circle in `background` |
 | `BottomBar` | Floating ink pill, 20 dp from the edges, with **Check** and **Camera**. The current tab is a light pill inside it |
@@ -218,7 +219,7 @@ These are the composables in `ui/components/Kit.kt` and `ui/Chrome.kt`.
 | `Badge` | Solid tone with ink text: `alarm` for **Look here**, `light` for **Worth a look** |
 | `Progress` | Separate rounded segments, 10 dp tall, for steps. A large number for time |
 | `Switch`, `TextField` | Ink when on or focused, otherwise `input` |
-| `Dialog` | Title in `title`, the safe choice first |
+| `Dialog` | A `Sheet` at the bottom, near the thumb. Title in `title`, the safe choice first |
 
 Every target is at least 48 dp.
 
@@ -238,7 +239,7 @@ Every target is at least 48 dp.
 | Found a camera | `alarm` | "Found one? Do this.", three actions, then 112 as the largest button. All of it fits without scrolling. No eyes | `ui/help/FoundScreen.kt` |
 | Welcome | `signal` | Three points, then the terms | `ui/welcome/` |
 | Settings | `background` | Plain list. Color only in the switches | `ui/settings/` |
-| Report (PDF) | White paper | Plain black text in Figtree. It may be used as evidence, so no tones and no eyes | `report/PdfReport.kt` |
+| Report (PDF) | White paper, `signal` on top | The app’s fonts and tones, the checks as tiles, and the room with an eye shut for each place looked at. It may be used as evidence, so no jokes, every result has its time, and addresses and signal numbers go on a last page for the police | `report/PdfReport.kt`, `report/Paper.kt` |
 
 ### Look around
 

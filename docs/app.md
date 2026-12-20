@@ -8,13 +8,13 @@ There are no steps and no room types. One live room record is kept for up to 12 
 
 | Screen | What it does | Code |
 |---|---|---|
-| Splash and welcome | The logo animation (`res/raw/lottie_splash.json`), three points, and the terms of use, which must be accepted once | `ui/welcome/` |
+| Splash and welcome | The logo animation (`res/raw/lottie_splash.json`), three points, then the full terms of use (`ui/welcome/TermsGate.kt`), which must be accepted before anything else works. Raising `Prefs.TERMS_VERSION` asks everyone again | `ui/welcome/` |
 | Check tab | **Scan** runs Wi-Fi, Bluetooth LE and the room's Wi-Fi (mDNS, WS-Discovery/ONVIF, SSDP, then the camera-port check) for about 25 s. Results are grouped as **Look here** and **Worth a look**. **Is it in this room?** compares signals inside and just outside the door. **More checks** lists the other checks with their status, and **Share report** and **Start over** close the room | `ui/scan/`, `ui/room/RoomViewModel.kt` |
 | Camera tab | Picks **Lens** (torch blinks, lens glints get a ring) or **Night** (infrared points in the dark) from the light sensor. One chip switches by hand. Close look walks through the common hiding places, zoomed in | `ui/camera/`, `vision/` |
-| Power cut | Listen, switch an object off at the wall, listen again. A magnetic reading as it switches off catches wired cameras | `ui/tools/UnplugTool.kt`, `ui/tools/MagnetTool.kt` |
+| Power cut | Starts listening at once. Switch one thing off at the wall and it listens again by itself. If a signal went quiet, switch the thing back on: only a signal that comes back is flagged. Naming the thing is optional. A magnetic reading as it switches off catches wired cameras | `ui/tools/UnplugTool.kt`, `ui/tools/MagnetTool.kt` |
 | What’s inside? | Move the phone over an object; it beeps faster near batteries, magnets and motors | `ui/tools/MagnetTool.kt` |
 | Look around, paper tube, found a camera | A drawn room with 14 places to check by hand, the paper-tube trick with the torch, and what to do and who to call (112, 181, 1930) | `ui/tools/PlacesTool.kt`, `ui/tools/TubeSheet.kt`, `ui/help/FoundScreen.kt` |
-| Report | A PDF with the time and place, previewed in the app before sharing | `report/PdfReport.kt`, `ui/shared/ReportPreview.kt` |
+| Report | A PDF in the app’s own look, previewed before sharing: when and where, what to look at with photos and times, the checks, help numbers and the room. Addresses and signal numbers come last, for the police | `report/PdfReport.kt`, `ui/shared/ReportPreview.kt` |
 | Settings | Sound and feel, appearance, smart explanations, what this phone can do, permissions, limits, report a problem, terms, about | `ui/settings/` |
 
 The design system is Compose Unstyled (behaviour and accessibility) with shadcn's neutral tokens (`ui/theme/Theme.kt`). Animations are our own Lottie files in `res/raw/`, recoloured from the theme at runtime, and shown as a still frame when the phone's animations are off.
@@ -47,6 +47,8 @@ The same APK runs on any Android 12+ phone. `capability/DeviceCapabilities.kt` c
 phone each time the app starts, and every extra switches itself on or off. **What this phone
 can do** (on the home screen) lists each one as On or Off:
 
+The app turns with the phone. Sensor readings are turned to match the screen (`sensors/ScreenRotation.kt`), so camera marks stay on the right spot, and nothing restarts when the phone is turned.
+
 | Extra | Needs | Without it |
 |---|---|---|
 | Pro camera controls | Camera2 manual sensor (FULL/LEVEL_3) for long exposures; noise reduction mode OFF | IR check uses normal exposure |
@@ -59,6 +61,10 @@ can do** (on the home screen) lists each one as On or Off:
 On a phone with a multi-camera, the close look reads which physical lens is active
 (`LOGICAL_MULTI_CAMERA_ACTIVE_PHYSICAL_ID`) and labels the zoom "optical" or "digital".
 
+### Phones that hide their back camera
+
+Some Android builds, often custom ones, number the back camera 20 or higher and leave it off the list apps get, so it looks as if the phone has only a front camera. The camera still opens when asked for by number. When no back camera is listed, `vision/HiddenCameras.kt` looks through the numbers, picks the one with a light, and adds it to what CameraX knows. It uses a CameraX class meant for the library itself, so check it when you update CameraX.
+
 ## Fixed rules decide what to flag
 
 `rules/RulesEngine.kt` makes every decision. The language model only words the explanation.
@@ -70,10 +76,10 @@ On a phone with a multi-camera, the close look reads which physical lens is acti
 | Wi-Fi or Bluetooth chip | A cheap-camera chip maker (Espressif, Tuya, Beken, Bilian, HiSilicon, Ingenic) **and** signal ≥ −55 dBm. A hidden Wi-Fi name is noted too | Further away → note |
 | Room Wi-Fi | ONVIF ProbeMatch, video mDNS service (`_rtsp._tcp`, …), HomeKit camera category, camera-like SSDP/mDNS name, an RTSP reply on 554/8554, or a camera-like web page title on 80/8080/8000 | Listed only |
 | Step out | Signal inside minus signal just outside the door ≥ 8 dB, or gone outside → in this room; ≤ 3 dB → probably outside | In between → not sure |
-| Infrared | Small bright point, in view ≥ 1.2 s in ≥ 60 % of frames, in the dark | — |
+| Infrared | The picture is dark. Small bright point, in view ≥ 1.2 s in ≥ 60 % of frames, in the dark | — |
 | Lens | Bright in ≥ 3 torch-on cycles, dark in ≥ ⅔ of torch-off checks, phone moved ≥ 1.5° | Light sources (lit with torch off) are dropped |
 | Close look | Same lens rule; the mark is labelled with the spot being checked. An angle counts after 3 s held steady, and the next one only after the phone turns ≥ 8° | — |
-| Unplug | A device seen before (Wi-Fi ≥ −80 dBm) is missing from a *fresh* second scan | "Nothing disappeared" note, with its caveat |
+| Power cut | A device seen before (Wi-Fi ≥ −80 dBm) is missing from a *fresh* second scan, **and** is back in a third one after the thing is switched on again | Gone but not checked, or not back → "worth a look" note. Nothing gone → note, with its caveat |
 | Magnetic unplug | Field next to the object changes ≥ 2 µT (vector, gyroscope phones) or ≥ 3 µT (strength only) when switched off, phone turned < 2° and tilted < 3°, **and** the user said nothing was connected | Change on an object in use (clock, lamp) → note. Phone moved → not compared |
 | Magnetic scan | — (metal and magnets move the reading too) | Change ≥ 20 µT from the open-air reading → "worth a look" note; 8–20 µT shown as "some change" |
 | Tracker | A Bluetooth location tag that is away from its owner, or doesn't say (Tile, Chipolo, Pebblebee, iTAG), with max RSSI ≥ −70 dBm | Near its owner, weaker, or AirPods (always "away" when paired with Android) → note |
@@ -101,19 +107,24 @@ Data behind the rules:
 
 ### Hiding spots in the lens check
 
-`vision/SpotDetector.kt` runs a 3.7 MB YOLOX-Nano model (`assets/models/hiding_spots.onnx`,
-COCO-trained, Megvii's release 0.1.1rc0, Apache 2.0) through OpenCV's DNN module, which the
-app already ships, so the only cost is the model file. `vision/SpotWatcher.kt` turns a camera
-frame upright into a 416×416 picture about three times a second, runs the model on its own
-thread and steadies the boxes. Each box is named after a place in the close look, and tapping
-it starts the close look there. The boxes never make a finding.
+`vision/SpotDetector.kt` runs an 11 MB D-FINE-S model (`assets/models/hiding_spots.onnx`,
+trained on Objects365, from `onnx-community/dfine_s_obj365-ONNX`, the 8-bit export of
+`ustc-community/dfine-small-obj365`, Apache 2.0) with ONNX Runtime on the CPU.
+`vision/SpotWatcher.kt` turns a camera frame upright into a 416×416 picture, runs the model on its
+own thread, never more than about three times a second, and steadies the boxes. Each box is named
+after a place in the close look, and tapping it starts the close look there. The boxes never make a
+finding.
 
-COCO only knows 4 of the 14 places: clocks, TVs, plants and decorations (vases, teddy bears),
-and books for shelves. `assets/models/hiding_spots.json` maps the model's classes to places, so
-a model trained on all 14 (smoke detectors, chargers, sockets, vents…) only needs a new
-`.onnx` file and a new map: train YOLOX-Nano on the custom classes and export it with the
-YOLOX repository's `tools/export_onnx.py`. Ultralytics' YOLO models are AGPL, which doesn't fit
-this app's Apache 2.0 licence.
+`assets/models/hiding_spots.json` maps the model's classes to 12 of the 14 places: clocks, chargers,
+sockets and extension boards, TVs, lamps, AC and fans, mirrors, picture frames, plants and
+decorations, hangers, shelves, and Wi-Fi routers. Objects365 has no class for smoke detectors or for
+holes in a wall, so those two are still found by eye. A model trained on them only needs a new
+`.onnx` file with the same inputs and outputs, and a new map.
+
+The weights are published under Apache 2.0, but the Objects365 pictures they were trained on have
+their own terms, which some sites list as research-only. Check that before charging for the app, or
+train on pictures you have the rights to. Ultralytics' YOLO models are AGPL, which doesn't fit this
+app's Apache 2.0 licence.
 
 Points are tracked as world directions (rotation-vector sensor), so a mark stays on the right
 spot as you pan. The phone buzzes when you point back at one, and coverage is counted in 10°
@@ -144,17 +155,19 @@ magnetic scan only ever adds "worth a look" notes.
 
 ## Language model
 
-The rules decide every flag. A language model only words the explanation, in the phone's language, and every answer passes `explain/Guardrail.kt`, which rejects "safe", "clear", "no cameras", "nothing to worry about" and the Hindi equivalents. A rejected or failed answer falls back to the fixed sentence.
+The rules decide every flag. A language model only words the explanation, and every answer passes `explain/Guardrail.kt`, which rejects "safe", "clear", "no cameras", "nothing to worry about" and the Hindi equivalents. It can only read English and Hindi, so the model is asked to write in one of those (`explain/AppLanguage.kt`), and an answer in any other script is rejected. A rejected or failed answer falls back to the fixed sentence.
 
-Settings → **Smart explanations** offers, in this order:
+Every kind of result is explained soon after it appears. Results from the camera wait until the camera closes, so the two don't compete for the phone. If no model is set up, the Check tab offers it under the results.
 
-1. **Gemini Nano**, built into supported phones, through ML Kit's Prompt API (`com.google.mlkit:genai-prompt` 1.0.0, `explain/NanoExplainer.kt`). Android downloads and updates it.
-2. **A downloaded model**, run by LiteRT-LM on the GPU, then the CPU. The app picks one for the phone (`explain/ModelCatalog.kt`) and downloads it from Hugging Face with progress, resume and a SHA-256 check (`explain/ModelDownloader.kt`):
+Settings → **Smart explanations** offers:
+
+1. **Gemini Nano**, built into some phones, through ML Kit's Prompt API (`com.google.mlkit:genai-prompt` 1.0.0, `explain/NanoExplainer.kt`). It is off until the person says they are 18 or older and turns it on. ML Kit's start-up provider is removed from the manifest, so ML Kit doesn't start, or send Google anything, before that.
+2. **A downloaded model**, for phones set to English, run by LiteRT-LM on the GPU, then the CPU. The app picks one for the phone (`explain/ModelCatalog.kt`) and downloads it from Hugging Face with progress, resume and a SHA-256 check (`explain/ModelDownloader.kt`):
    - Qwen3 0.6B, 4-bit, 343 MB, for phones under 7 GB of RAM
    - Qwen3 1.7B, 4-bit, 977 MB, for phones with 7 GB or more
 
    Both are Apache 2.0 and need no account. Phones need a 64-bit CPU and about 3.5 GB of RAM.
-3. **Fixed sentences** everywhere else.
+3. **Fixed sentences** everywhere else, and on phones set to Hindi without Gemini Nano: on a Redmi Note 8 Pro, Qwen3 0.6B took about 12 s in English but ran out of time in Hindi.
 
 Some phones' GPU drivers crash in native code while the model loads, which closes the whole
 app with no Java exception to catch. `explain/LlmExplainer.kt` writes the backend it's loading
@@ -168,10 +181,14 @@ complete but unchecked is checked instead of re-requested.
 
 ## Privacy
 
-- **Nothing is uploaded.** No account, no analytics. The app goes online to check GitHub's releases API for a new version once a day (Settings → Updates), when the user taps **Download** for the AI model (huggingface.co), and when they open a GitHub link in the browser.
+- **Results aren't uploaded.** There is no account and no Eyeshine server. Photos, results, the location stamp and the PDF stay on the phone until the user shares them.
+- **GitHub.** The app checks the releases API for a new version once a day (Settings → Updates turns this off). Links to GitHub open in the browser.
+- **Google.** Only if the person turns on Gemini Nano. It runs on the phone, through ML Kit and Android's AICore, and Google [says](https://developers.google.com/ml-kit/terms) the input and output aren't sent to its servers. ML Kit does [send Google usage data](https://developers.google.com/ml-kit/android-data-disclosure): phone maker and model, Android version, app name and version, language, speed, input and output size, errors and an ID for the installation.
+- **Hugging Face.** The Qwen3 model is downloaded from huggingface.co only when the user taps **Download**. After that it runs without the internet.
+- **The phone's own services.** Location comes from Android, and read aloud uses the voice engine set on the phone. Either can go online, depending on the phone and its settings.
 - **Updates.** Release builds download a newer `eyeshine-vX.Y.Z-arm64.apk` on Wi-Fi, check it against the SHA-256 GitHub publishes, and install it with `PackageInstaller` when the user leaves the app (`update/`). Android asks once; after that Eyeshine is its own installer and later updates go through without a prompt. Debug builds are signed with a different key, so they never update themselves: Settings opens the release page instead.
-- **Local network.** It sends multicast discovery queries (mDNS, WS-Discovery, SSDP) and then the camera-port check above, only to devices that announced themselves. It never sweeps the network.
-- **Data stays on the phone.** The room record lives in a private database, and backup and device transfer are off (`data_extraction_rules.xml`). **Start over** deletes the results, photos and PDF. PDFs leave only when the user shares them.
+- **Local network.** It sends multicast discovery queries (mDNS, WS-Discovery, SSDP) and then the camera-port check above, only to devices that announced themselves. It never sweeps the network, but whoever runs the Wi-Fi could notice these messages.
+- **Data stays on the phone.** The room record lives in a private database, and backup and device transfer are off (`data_extraction_rules.xml`). **Start over** deletes the results, photos and PDF. A room older than 12 hours is deleted the next time the app opens. PDFs leave only when the user shares them.
 - **Crash reports.** A crash is saved on the phone (`report/CrashLog.kt`). On the next start the app shows it and offers **Copy** and **Post on GitHub**, which opens a prefilled issue form (`.github/ISSUE_TEMPLATE/crash.yml`). It holds the app version, phone model, Android version and the error trace, and nothing else. Nothing is sent unless the user posts it.
 - **Refusing a permission never stops a check.** Each one is asked only when a check needs it.
 - **Microphone.** Only the listening check uses it, after the user taps **Start listening**.
@@ -180,15 +197,11 @@ complete but unchecked is checked instead of re-requested.
 
 ## What's verified, and what still needs real hardware
 
-- **Redesign on a Redmi Note 8 Pro (Android 16):** the splash, Check tab, scan, camera tab,
-  settings, light and dark themes and Share report were run on the phone. Its ROM lets apps open
-  only the front camera, so the camera tab switches to it and says so. The step-out test, the
-  unplug and magnet flows, the model download and Gemini Nano still need a run on a phone that
-  supports them.
+- **On a Redmi Note 8 Pro (Android 16), 20 December 2026:** the terms page, the scan, both camera checks on the back camera with the torch, the front camera, the hiding-place boxes in a real room, Power cut up to the result, the report, landscape, and the Qwen3 0.6B download with its explanations in English were run on the phone, and the 10 device tests pass there. The vision model takes about 0.37 s a picture. The lens and night checks haven't been tried on a real hidden camera yet. Gemini Nano, the step-out test and switching a thing back on in Power cut haven't been run on a phone.
 
 Verified:
 
-- **Unit tests:** 52 JVM tests cover the rules engine, the unplug diff, the magnetic rules
+- **Unit tests:** 100 JVM tests cover the rules engine, the unplug diff, the magnetic rules
   (change, wobble, turned phone, re-calibration, no gyroscope), the close-look guide, the mDNS
   codec, the WS-Discovery and SSDP parsers, the guardrail (both languages), the scan budget,
   geometry and coverage.

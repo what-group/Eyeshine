@@ -5,6 +5,10 @@ This product includes camera and chip vendor MAC prefixes (app/src/main/assets/c
 taken from the IEEE Registration Authority's public OUI listings, by way of
 Wireshark's manuf file.
 
+This product includes the D-FINE-S object detector trained on Objects365
+(app/src/main/assets/models/hiding_spots.onnx), published by ustc-community under the
+Apache License 2.0, in the ONNX export by onnx-community.
+
 This product includes these fonts, each under the SIL Open Font License 1.1
 (https://openfontlicense.org), in app/src/main/res/font:
 Bagel Fat One, Copyright 2022 The Bagel Fat Project Authors

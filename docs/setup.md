@@ -87,7 +87,7 @@ To skip the cable, turn on **Wireless debugging** in Developer options, choose *
 
 ## The on-device language model
 
-Nothing to do here. On supported phones the app uses Android's built-in Gemini Nano. On others, Settings → **Smart explanations → Download** fetches a small model inside the app. See [Language model](app.md#language-model). `*.litertlm` files stay git-ignored.
+Nothing to do here. In the app, Settings → **Smart explanations** downloads a small model, or turns on Android's built-in Gemini Nano on phones that have it. Debug builds install as `app.eyeshine.debug`, next to the released app, so each keeps its own model and results. See [Language model](app.md#language-model). `*.litertlm` files stay git-ignored.
 
 ## Pinned versions
 
